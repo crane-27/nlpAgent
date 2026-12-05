@@ -192,7 +192,20 @@ class ResolvingScholarPhase:
             if isinstance(author_id, str) and author_id in by_id:
                 candidate = by_id[author_id]
                 if candidate.match.confidence == Confidence.HIGH:
-                    return _select(ctx, candidate)
+                    high = [
+                        item
+                        for item in candidates
+                        if item.match.confidence == Confidence.HIGH
+                    ]
+                    if len(high) == 1:
+                        return _select(ctx, candidate)
+                    # A model-chosen high candidate is still not unique.  Do
+                    # not select one of several plausible identities without a
+                    # human decision.
+                    return PhaseOutcome.pause(
+                        candidates,
+                        "候选不唯一，存在多个 high confidence 候选，需要人工消歧",
+                    )
                 # A low/medium confidence candidate must not be selected just
                 # because the model named it; fall through to the deterministic
                 # fallback, which will pause when no strong signal exists.
@@ -225,6 +238,11 @@ class ResolvingScholarPhase:
         high = [c for c in candidates if c.match.confidence == Confidence.HIGH]
         if len(high) == 1:
             return _select(ctx, high[0])
+        if len(high) > 1:
+            return PhaseOutcome.pause(
+                candidates,
+                "候选不唯一，存在多个 high confidence 候选，需要人工消歧",
+            )
         return PhaseOutcome.pause(candidates, "候选不唯一且没有强信号，需要人工消歧")
 
 
@@ -258,6 +276,117 @@ def _work_year(work: dict[str, Any]) -> int | None:
         return int(year)  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return None
+
+
+def _candidate_citing(candidate: dict[str, Any]) -> dict[str, Any]:
+    citing = candidate.get("citing_paper")
+    return citing if isinstance(citing, dict) else {}
+
+
+def _candidate_paper_id(candidate: dict[str, Any]) -> str:
+    citing = _candidate_citing(candidate)
+    value = candidate.get("paper_id") or citing.get("paper_id")
+    return _canonical_paper_id(value)
+
+
+def _normalize_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
+    """Add the flat fields required by the citations.json contract."""
+
+    candidate = dict(candidate)
+    citing = _candidate_citing(candidate)
+    contexts = candidate.get("contexts")
+    if not isinstance(contexts, list):
+        contexts = []
+
+    candidate["paper_id"] = _canonical_paper_id(
+        candidate.get("paper_id") or citing.get("paper_id")
+    )
+    if not candidate.get("title"):
+        candidate["title"] = citing.get("title") or ""
+    if candidate.get("year") is None:
+        candidate["year"] = citing.get("year")
+    if candidate.get("venue") in (None, ""):
+        candidate["venue"] = citing.get("venue")
+    candidate["is_influential"] = bool(candidate.get("is_influential"))
+    intents = candidate.get("intents")
+    candidate["intents"] = list(intents) if isinstance(intents, list) else []
+    if not isinstance(candidate.get("has_abstract"), bool):
+        candidate["has_abstract"] = bool(
+            citing.get("abstract") or citing.get("abstract_sha256")
+        )
+    if not isinstance(candidate.get("contexts_count"), int):
+        candidate["contexts_count"] = len(contexts)
+    if not isinstance(candidate.get("fulltext_checked"), bool):
+        candidate["fulltext_checked"] = False
+    if not isinstance(candidate.get("evidence_ids"), list):
+        candidate["evidence_ids"] = []
+    return candidate
+
+
+def _refresh_work_fulltext(work: dict[str, Any]) -> None:
+    candidates = work.get("candidates")
+    if not isinstance(candidates, list):
+        candidates = []
+    work["fulltext_checked"] = sum(
+        1
+        for candidate in candidates
+        if isinstance(candidate, dict) and candidate.get("fulltext_checked")
+    )
+
+
+def _backfill_evidence_links(ctx: PhaseContext) -> None:
+    """Write candidate ``evidence_ids`` and work-level ``unknown`` counts."""
+
+    path = ctx.store.root / "evidence.json"
+    if not path.exists():
+        return
+    try:
+        document = ctx.store.read_document("evidence.json")
+    except CiteAgentError:
+        return
+    evidence = document.get("evidence") if isinstance(document, dict) else None
+    if not isinstance(evidence, list):
+        return
+
+    links: dict[tuple[str, str], set[str]] = {}
+    unknown: dict[str, int] = {}
+    for item in evidence:
+        if not isinstance(item, dict):
+            continue
+        target = _canonical_paper_id(item.get("target_paper_id"))
+        citing = _canonical_paper_id(item.get("citing_paper_id"))
+        target_block = item.get("target")
+        if not target and isinstance(target_block, dict):
+            target = _canonical_paper_id(target_block.get("paper_id"))
+        citing_block = item.get("citing")
+        if not citing and isinstance(citing_block, dict):
+            citing = _canonical_paper_id(citing_block.get("paper_id"))
+        evidence_id = item.get("evidence_id")
+        if target and citing and isinstance(evidence_id, str) and evidence_id:
+            links.setdefault((target, citing), set()).add(evidence_id)
+        relations = item.get("relations")
+        if target and isinstance(relations, list):
+            values = [getattr(relation, "value", relation) for relation in relations]
+            if any(str(value) == "unknown" for value in values):
+                unknown[target] = unknown.get(target, 0) + 1
+
+    works = ctx.citations.get("works")
+    if not isinstance(works, list):
+        return
+    for work in works:
+        if not isinstance(work, dict):
+            continue
+        target = _canonical_paper_id(work.get("target_paper_id"))
+        candidates = work.get("candidates")
+        if isinstance(candidates, list):
+            for candidate in candidates:
+                if not isinstance(candidate, dict):
+                    continue
+                citing = _candidate_paper_id(candidate)
+                candidate["evidence_ids"] = sorted(
+                    links.get((target, citing), set())
+                )
+        work["unknown"] = unknown.get(target, 0)
 
 
 class SelectingWorksPhase:
@@ -438,7 +567,11 @@ class CollectingCitationsPhase:
             work["deduped"] = _as_int(data.get("deduped"))
             contexts_available = data.get("contexts_available")
             work["contexts_available"] = bool(contexts_available) if contexts_available is not None else True
-            work["candidates"] = candidates
+            work["candidates"] = [
+                _normalize_candidate(candidate)
+                for candidate in candidates
+                if isinstance(candidate, dict)
+            ]
             work["collected"] = True
             work.pop("error", None)
             any_success = True
@@ -602,16 +735,19 @@ class FetchingFulltextPhase:
         for work, candidate in selected:
             if done >= max_fulltexts:
                 break
-            citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
-            paper_id = citing.get("paper_id")
+            citing = _candidate_citing(candidate)
+            paper_id = _candidate_paper_id(candidate) or citing.get("paper_id")
             if not paper_id:
                 candidate["fulltext_checked"] = False
                 candidate["fulltext_error"] = "citing paper has no paper_id"
+                _refresh_work_fulltext(work)
                 done += 1
                 ctx.status.progress.fulltexts_done = done
                 coverage["fulltexts_done"] = done
                 continue
-            contexts = candidate.get("contexts") or []
+            contexts = candidate.get("contexts")
+            if not isinstance(contexts, list):
+                contexts = []
             query = str(contexts[0])[:200] if contexts else ""
             args = {"paper_id": paper_id, "query": query, "max_chars": 4000}
             try:
@@ -622,6 +758,7 @@ class FetchingFulltextPhase:
                 candidate["fulltext_checked"] = False
                 candidate["fulltext_error"] = exc.message
                 self._warn(ctx, paper_id, exc.message)
+                _refresh_work_fulltext(work)
                 done += 1
                 ctx.status.progress.fulltexts_done = done
                 coverage["fulltexts_done"] = done
@@ -632,6 +769,7 @@ class FetchingFulltextPhase:
                 candidate["fulltext_checked"] = False
                 candidate["fulltext_error"] = str(exc)
                 self._warn(ctx, paper_id, str(exc))
+                _refresh_work_fulltext(work)
                 done += 1
                 ctx.status.progress.fulltexts_done = done
                 coverage["fulltexts_done"] = done
@@ -654,12 +792,16 @@ class FetchingFulltextPhase:
                 candidate["parser_version"] = data.get("parser_version")
                 candidate["source"] = data.get("source")
                 candidate.pop("fulltext_error", None)
+            _refresh_work_fulltext(work)
             done += 1
             ctx.status.progress.fulltexts_done = done
             coverage["fulltexts_done"] = done
             ctx.write_citations()
             ctx.save_status()
 
+        for work in works:
+            if isinstance(work, dict):
+                _refresh_work_fulltext(work)
         ctx.write_citations()
         ctx.save_status()
         return PhaseOutcome.advance(Phase.RECORDING_EVIDENCE, "fulltexts fetched")
@@ -748,10 +890,12 @@ class RecordingEvidencePhase:
             allowed_tools=self.allowed_tools,
         )
         self._update_evidence_count(ctx)
+        ctx.write_citations()
         ctx.save_status()
         return PhaseOutcome.advance(Phase.WRITING_REPORT, "evidence recorded")
 
     def _update_evidence_count(self, ctx: PhaseContext) -> None:
+        _backfill_evidence_links(ctx)
         path = ctx.store.root / "evidence.json"
         if not path.exists():
             return
@@ -867,6 +1011,18 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     author_signals = author.get("signals")
     if isinstance(author_signals, list):
         author_signals = ";".join(str(item) for item in author_signals)
+    verification = str(evidence.get("verification") or "").lower()
+    source_sha256 = _first(
+        evidence.get("source_sha256"), source.get("source_sha256")
+    )
+    if source_sha256 is None:
+        # The evidence ledger stores the per-verification hash on the source
+        # object; the CSV contract calls it source_sha256.
+        source_sha256 = _first(
+            source.get("text_sha256") if verification == "fulltext" else None,
+            source.get("abstract_sha256") if verification == "abstract" else None,
+            source.get("record_sha256") if verification == "metadata_only" else None,
+        )
     values = {
         "evidence_id": evidence.get("evidence_id"),
         "target_paper_id": _first(evidence.get("target_paper_id"), target.get("paper_id")),
@@ -886,7 +1042,7 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         "source_version": _first(evidence.get("source_version"), source.get("version")),
         "pdf_sha256": _first(evidence.get("pdf_sha256"), source.get("pdf_sha256")),
         "text_sha256": _first(evidence.get("text_sha256"), source.get("text_sha256")),
-        "source_sha256": _first(evidence.get("source_sha256"), source.get("source_sha256")),
+        "source_sha256": source_sha256,
         "parser": _first(evidence.get("parser"), source.get("parser")),
         "parser_version": _first(evidence.get("parser_version"), source.get("parser_version")),
         "retrieved_at": _first(evidence.get("retrieved_at"), source.get("retrieved_at")),
@@ -1029,21 +1185,34 @@ class FinalizingPhase:
         sources: dict[str, dict[str, Any]] = {}
         for item in evidence:
             source = item.get("source") if isinstance(item.get("source"), dict) else {}
+            target = item.get("target") if isinstance(item.get("target"), dict) else {}
             entry = {
-                "source_url": _first(item.get("source_url"), source.get("url")),
-                "source_version": _first(item.get("source_version"), source.get("version")),
+                "target_paper_id": _first(
+                    item.get("target_paper_id"), target.get("paper_id")
+                ),
+                "provider": _first(source.get("provider"), item.get("provider")),
+                "url": _first(source.get("url"), item.get("source_url")),
+                "version": _first(source.get("version"), item.get("source_version")),
                 "pdf_sha256": _first(item.get("pdf_sha256"), source.get("pdf_sha256")),
                 "text_sha256": _first(item.get("text_sha256"), source.get("text_sha256")),
-                "source_sha256": _first(item.get("source_sha256"), source.get("source_sha256")),
                 "parser": _first(item.get("parser"), source.get("parser")),
-                "parser_version": _first(item.get("parser_version"), source.get("parser_version")),
-                "retrieved_at": _first(item.get("retrieved_at"), source.get("retrieved_at")),
+                "parser_version": _first(
+                    item.get("parser_version"), source.get("parser_version")
+                ),
+                "retrieved_at": _first(
+                    item.get("retrieved_at"), source.get("retrieved_at")
+                ),
             }
             if not any(
-                entry.get(key)
-                for key in ("source_url", "text_sha256", "source_sha256", "pdf_sha256")
+                entry.get(key) for key in ("url", "text_sha256", "pdf_sha256")
             ):
                 continue
-            key = str(entry.get("text_sha256") or entry.get("source_sha256") or json_dumps(entry))
+            key = str(
+                entry.get("text_sha256")
+                or entry.get("url")
+                or json_dumps(entry)
+            )
             sources.setdefault(key, entry)
-        return sorted(sources.values(), key=lambda entry: str(entry.get("text_sha256") or ""))
+        return sorted(
+            sources.values(), key=lambda entry: str(entry.get("text_sha256") or "")
+        )

@@ -38,6 +38,7 @@ from ..parsers import (
     parse_text_document,
     select_parsers,
 )
+from ..providers.base import extract_usage, usage_to_dicts
 from ..schemas import GetFulltextInput, SearchWithinPaperInput
 
 _SOURCE_ORDER = {
@@ -52,6 +53,37 @@ _RETRYABLE_CODES = {
     ErrorCode.RATE_LIMITED,
     ErrorCode.UPSTREAM_ERROR,
 }
+# A blank page, an error page or a parser stub is not a usable paper.  The
+# threshold is deliberately low: this rejects empty/boilerplate responses, not
+# short legitimate abstracts that reached the fulltext chain.
+MIN_FULLTEXT_CHARS = 20
+_PDF_MAGIC = b"%PDF-"
+_HTML_PREFIXES = (
+    b"<!doctype html",
+    b"<html",
+    b"<head",
+    b"<body",
+    b"<title",
+)
+
+
+def _looks_like_pdf(data: bytes, content_type: str | None) -> bool:
+    if content_type and "application/pdf" in content_type.casefold():
+        return True
+    return data.lstrip().startswith(_PDF_MAGIC)
+
+
+def _looks_like_html(data: bytes, content_type: str | None) -> bool:
+    if content_type:
+        lowered = content_type.casefold()
+        if "text/html" in lowered or "application/xhtml" in lowered:
+            return True
+    stripped = data.lstrip().lower()
+    return any(stripped.startswith(prefix) for prefix in _HTML_PREFIXES)
+
+
+def _text_is_empty(text: str) -> bool:
+    return len(normalize_text(text)) < MIN_FULLTEXT_CHARS
 
 
 @dataclass(frozen=True)
@@ -291,9 +323,9 @@ class FulltextService:
                 source_sha256=payload.source_sha256,
                 include_text=True,
             )
-            if row is None:
+            if row is None or _text_is_empty(row.get("text") or ""):
                 raise NotFound(
-                    "no cached fulltext matches source_sha256",
+                    "no usable cached fulltext matches source_sha256",
                     details={
                         "paper_id": paper_id,
                         "source_sha256": payload.source_sha256,
@@ -326,9 +358,14 @@ class FulltextService:
         if provider_error is None and provider_response is not None:
             api_usage = provider_response.api_usage()
         elif provider_error is not None:
-            # Provider usage is not available on an exception, but the request
-            # still happened; account for it without inventing cost.
-            api_usage = [{"provider": "fulltext_sources", "count": 1, "cost_usd": 0.0}]
+            # Failed provider discovery still consumed upstream requests.  Use
+            # the usage attached to the error when available; otherwise keep a
+            # neutral placeholder so the event ledger does not pretend the
+            # request was free.
+            error_usage = usage_to_dicts(extract_usage(provider_error))
+            api_usage = error_usage or [
+                {"provider": "fulltext_sources", "count": 1, "cost_usd": 0.0}
+            ]
         else:
             api_usage = []
 
@@ -351,24 +388,32 @@ class FulltextService:
             target = _normalize_version(payload.version)
             if target not in versions:
                 if provider_error is not None:
-                    raise FulltextUnavailable(
-                        "could not resolve the requested fulltext version",
-                        retryable=self._aggregate_retryable(
-                            [_attempt_from_error("provider", provider_error)]
+                    raise self._with_api_usage(
+                        FulltextUnavailable(
+                            "could not resolve the requested fulltext version",
+                            retryable=self._aggregate_retryable(
+                                [_attempt_from_error("provider", provider_error)]
+                            ),
+                            details={
+                                "paper_id": paper_id,
+                                "attempts": [
+                                    _attempt_from_error("provider", provider_error)
+                                ],
+                                "available_versions": versions,
+                            },
                         ),
+                        api_usage,
+                    )
+                raise self._with_api_usage(
+                    NotFound(
+                        "requested fulltext version is not available",
                         details={
                             "paper_id": paper_id,
-                            "attempts": [_attempt_from_error("provider", provider_error)],
+                            "version": target,
                             "available_versions": versions,
                         },
-                    )
-                raise NotFound(
-                    "requested fulltext version is not available",
-                    details={
-                        "paper_id": paper_id,
-                        "version": target,
-                        "available_versions": versions,
-                    },
+                    ),
+                    api_usage,
                 )
         else:
             if not versions:
@@ -377,14 +422,17 @@ class FulltextService:
                     if provider_error is not None
                     else []
                 )
-                raise FulltextUnavailable(
-                    "no fulltext source is available",
-                    retryable=self._aggregate_retryable(attempts),
-                    details={
-                        "paper_id": paper_id,
-                        "attempts": attempts,
-                        "available_versions": [],
-                    },
+                raise self._with_api_usage(
+                    FulltextUnavailable(
+                        "no fulltext source is available",
+                        retryable=self._aggregate_retryable(attempts),
+                        details={
+                            "paper_id": paper_id,
+                            "attempts": attempts,
+                            "available_versions": [],
+                        },
+                    ),
+                    api_usage,
                 )
             target = versions[0]
             for candidate_version in versions:
@@ -396,7 +444,12 @@ class FulltextService:
         row = cached_rows.get(target)
         if row is not None and self._parser_ok(row, payload.parser):
             return self._cached_result(
-                row, versions, payload, provider="cache", api_usage=api_usage
+                row,
+                versions,
+                payload,
+                provider="cache",
+                api_usage=api_usage,
+                cached=not bool(api_usage),
             )
 
         candidates = sorted(
@@ -409,13 +462,16 @@ class FulltextService:
         )
 
         if payload.parser == "grobid" and not any(item.pdf for item in candidates):
-            raise InvalidArgument(
-                "GROBID requires a PDF source; no PDF is available for this paper",
-                details={
-                    "paper_id": paper_id,
-                    "version": target,
-                    "available_versions": versions,
-                },
+            raise self._with_api_usage(
+                InvalidArgument(
+                    "GROBID requires a PDF source; no PDF is available for this paper",
+                    details={
+                        "paper_id": paper_id,
+                        "version": target,
+                        "available_versions": versions,
+                    },
+                ),
+                api_usage,
             )
 
         if not candidates:
@@ -426,14 +482,17 @@ class FulltextService:
                     "cached text exists but a different parser was requested",
                 )
             ]
-            raise FulltextUnavailable(
-                "no source can produce the requested fulltext version",
-                retryable=self._aggregate_retryable(attempts),
-                details={
-                    "paper_id": paper_id,
-                    "attempts": attempts,
-                    "available_versions": versions,
-                },
+            raise self._with_api_usage(
+                FulltextUnavailable(
+                    "no source can produce the requested fulltext version",
+                    retryable=self._aggregate_retryable(attempts),
+                    details={
+                        "paper_id": paper_id,
+                        "attempts": attempts,
+                        "available_versions": versions,
+                    },
+                ),
+                api_usage,
             )
 
         attempts: list[dict[str, Any]] = []
@@ -450,16 +509,19 @@ class FulltextService:
                     cached=False,
                 )
 
-        raise FulltextUnavailable(
-            "all fulltext sources failed",
-            retryable=self._aggregate_retryable(attempts),
-            retry_after_s=self._aggregate_retry_after(attempts),
-            details={
-                "paper_id": paper_id,
-                "version": target,
-                "attempts": attempts,
-                "available_versions": versions,
-            },
+        raise self._with_api_usage(
+            FulltextUnavailable(
+                "all fulltext sources failed",
+                retryable=self._aggregate_retryable(attempts),
+                retry_after_s=self._aggregate_retry_after(attempts),
+                details={
+                    "paper_id": paper_id,
+                    "version": target,
+                    "attempts": attempts,
+                    "available_versions": versions,
+                },
+            ),
+            api_usage,
         )
 
     async def search_within_paper(self, payload: SearchWithinPaperInput) -> ToolResult:
@@ -487,9 +549,9 @@ class FulltextService:
                 if row is not None:
                     break
 
-        if row is None:
+        if row is None or _text_is_empty(row.get("text") or ""):
             raise NotFound(
-                "no cached fulltext for this paper; call get_fulltext first",
+                "no usable cached fulltext for this paper; call get_fulltext first",
                 details={
                     "paper_id": paper_id,
                     "available_versions": versions,
@@ -540,7 +602,7 @@ class FulltextService:
             row = self.runtime.cache.get_fulltext(
                 paper_id, version=version, include_text=True
             )
-            if row is not None:
+            if row is not None and not _text_is_empty(row.get("text") or ""):
                 rows[version] = row
         return rows
 
@@ -738,7 +800,13 @@ class FulltextService:
                     )
                 )
                 return None, attempts
-            accept = "application/pdf" if source.pdf else "text/plain, text/html, application/json;q=0.9"
+            if source.pdf:
+                accept = "application/pdf"
+            elif source.source == "s2_full_document":
+                # The URL can be either a PDF or already-extracted text.
+                accept = "application/pdf, text/plain, application/json;q=0.9, text/html;q=0.1"
+            else:
+                accept = "text/plain, text/html, application/json;q=0.9"
             try:
                 data, response = await self.runtime.http.get_bytes(
                     url,
@@ -777,7 +845,11 @@ class FulltextService:
             )
             return None, attempts
 
-        if source.pdf:
+        # S2 advertises text sources by URL, but arXiv's ``/pdf/<id>`` form
+        # often has no ``.pdf`` suffix.  Trust the bytes/content type as well as
+        # the provider hint so a real PDF is never fed to the UTF-8 decoder.
+        is_pdf = source.pdf or _looks_like_pdf(data, content_type)
+        if is_pdf:
             from ...utils import sha256_bytes
 
             pdf_sha256 = sha256_bytes(data)
@@ -830,6 +902,16 @@ class FulltextService:
                         )
                     )
                     continue
+                if _text_is_empty(result.text):
+                    attempts.append(
+                        _attempt(
+                            source.source,
+                            "FULLTEXT_UNAVAILABLE",
+                            "parsed PDF text is empty or too short",
+                            parser=parser.name,
+                        )
+                    )
+                    continue
                 record = self._store_fulltext(paper_id, source, result, pdf_sha256)
                 return record, attempts
             return None, attempts
@@ -850,6 +932,15 @@ class FulltextService:
                     source.source,
                     "INVALID_ARGUMENT",
                     "S2 native text cannot be parsed as a PDF",
+                )
+            )
+            return None, attempts
+        if _looks_like_html(data, content_type):
+            attempts.append(
+                _attempt(
+                    source.source,
+                    "FULLTEXT_UNAVAILABLE",
+                    "fulltext response is an HTML page, not paper text",
                 )
             )
             return None, attempts
@@ -875,6 +966,15 @@ class FulltextService:
                     source.source,
                     "UPSTREAM_ERROR",
                     f"S2 full text is not valid UTF-8: {exc}",
+                )
+            )
+            return None, attempts
+        if _text_is_empty(text):
+            attempts.append(
+                _attempt(
+                    source.source,
+                    "FULLTEXT_UNAVAILABLE",
+                    "S2 full text is empty or too short",
                 )
             )
             return None, attempts
@@ -913,6 +1013,12 @@ class FulltextService:
     # ------------------------------------------------------------------
     # Results / excerpts
     # ------------------------------------------------------------------
+    @staticmethod
+    def _with_api_usage(error: CiteAgentError, api_usage: list[dict[str, Any]]) -> CiteAgentError:
+        if api_usage:
+            error.details["usage"] = api_usage
+        return error
+
     def _cached_result(
         self,
         row: dict[str, Any],

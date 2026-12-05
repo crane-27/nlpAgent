@@ -19,6 +19,7 @@ from ..core.errors import (
     RequestTimeout,
     UpstreamError,
 )
+from ..utils import parse_retry_after
 
 try:  # ``httpx2`` is the package used by openai in this environment.
     import httpx2 as _httpx
@@ -94,7 +95,10 @@ async def ensure_public_url(
     host = parsed.hostname
     if not host:
         raise InvalidArgument("URL must include a hostname")
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise InvalidArgument(f"invalid URL port: {url!r}") from exc
     try:
         infos = await asyncio.wait_for(
             asyncio.to_thread(
@@ -122,18 +126,43 @@ async def ensure_public_url(
             continue
         if allow_loopback and ip.is_loopback:
             continue
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_multicast
-            or ip.is_reserved
-            or ip.is_unspecified
-        ):
+        # ``is_global`` also covers shared/CGNAT (100.64.0.0/10), benchmark,
+        # documentation and other non-routable ranges that ``is_private`` does
+        # not classify as private.
+        if not ip.is_global:
             raise InvalidArgument(
-                "refusing to connect to a private or local address",
+                "refusing to connect to a non-public address",
                 details={"host": host, "address": address},
             )
+
+
+_SENSITIVE_HEADERS = frozenset(
+    {
+        "authorization",
+        "proxy-authorization",
+        "cookie",
+        "x-api-key",
+        "api-key",
+        "x-auth-token",
+    }
+)
+
+
+def _origin(url: str) -> tuple[str, str, int]:
+    try:
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+        return parts.scheme.lower(), (parts.hostname or "").lower(), port
+    except ValueError as exc:
+        raise InvalidArgument(f"invalid URL: {redact_url(url)!r}") from exc
+
+
+def _without_sensitive_headers(headers: Mapping[str, str]) -> dict[str, str]:
+    return {
+        key: value
+        for key, value in headers.items()
+        if str(key).strip().lower() not in _SENSITIVE_HEADERS
+    }
 
 
 def redact_url(url: str) -> str:
@@ -143,6 +172,11 @@ def redact_url(url: str) -> str:
         parts = urlsplit(url)
     except ValueError:
         return "<invalid-url>"
+    try:
+        hostname = parts.hostname or ""
+        port = parts.port
+    except ValueError:
+        return "<invalid-url>"
     query = []
     for key, value in parse_qsl(parts.query, keep_blank_values=True):
         lowered = key.lower()
@@ -150,9 +184,9 @@ def redact_url(url: str) -> str:
             query.append((key, "***REDACTED***"))
         else:
             query.append((key, value))
-    netloc = parts.hostname or ""
-    if parts.port:
-        netloc = f"{netloc}:{parts.port}"
+    netloc = hostname
+    if port:
+        netloc = f"{netloc}:{port}"
     return urlunsplit((parts.scheme, netloc, parts.path, urlencode(query), parts.fragment))
 
 
@@ -217,7 +251,13 @@ class HttpxTransport:
                                 "too many upstream redirects",
                                 details={"url": redact_url(current_url)},
                             )
-                        current_url = urljoin(str(response.url), location)
+                        next_url = urljoin(str(response.url), location)
+                        if _origin(next_url) != _origin(current_url):
+                            # Never forward credentials to a different origin.
+                            request_headers = _without_sensitive_headers(
+                                request_headers
+                            )
+                        current_url = next_url
                         current_params = {}
                         continue
 
@@ -260,13 +300,7 @@ class HttpxTransport:
 
 
 def _retry_after(headers: Mapping[str, str]) -> float | None:
-    value = headers.get("retry-after")
-    if value is None:
-        return None
-    try:
-        return max(0.0, float(value))
-    except ValueError:
-        return None
+    return parse_retry_after(headers.get("retry-after"))
 
 
 class HttpClient:

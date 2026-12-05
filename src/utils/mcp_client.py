@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 import os
@@ -113,10 +114,17 @@ class MCPClient:
             cwd=self._cwd,
         )
         stack = AsyncExitStack()
+        timeout_s = max(0.1, float(self.config.startup_timeout_s))
         try:
-            read_stream, write_stream = await stack.enter_async_context(stdio_client(params))
-            session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
-            await session.initialize()
+            async with asyncio.timeout(timeout_s):
+                read_stream, write_stream = await stack.enter_async_context(stdio_client(params))
+                session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
+                await session.initialize()
+        except (asyncio.TimeoutError, TimeoutError) as exc:
+            await stack.aclose()
+            raise RequestTimeout(
+                f"MCP server startup timed out after {timeout_s:g}s"
+            ) from exc
         except BaseException:
             await stack.aclose()
             raise

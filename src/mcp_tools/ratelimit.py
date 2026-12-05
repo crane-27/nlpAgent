@@ -118,8 +118,11 @@ async def retry_async(
             delay = min(max_delay_s, base_delay_s * (2 ** (attempt - 1)))
             retry_after = getattr(exc, "retry_after_s", None)
             if retry_after is not None:
-                delay = max(delay, float(retry_after))
+                # Honor the server hint, but never let a malicious/buggy header
+                # put the process to sleep for hours or years.
+                delay = min(max_delay_s, max(delay, float(retry_after)))
             delay += random.uniform(0.0, min(0.25, delay * 0.25))
+            delay = min(max_delay_s, delay)
             if on_retry is not None:
                 on_retry(attempt, exc, delay)
             await asyncio.sleep(delay)

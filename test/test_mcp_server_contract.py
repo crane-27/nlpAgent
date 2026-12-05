@@ -54,6 +54,11 @@ async def test_server_exposes_full_tool_surface(tmp_path: Path) -> None:
     try:
         tools = await client.list_tools()
         assert {tool.name for tool in tools} == EXPECTED_TOOLS
+        search_schema = next(
+            tool.input_schema for tool in tools if tool.name == "search_scholars"
+        )
+        assert search_schema["additionalProperties"] is False
+        assert search_schema["properties"]["limit"]["maximum"] == 20
 
         openai_tools = await client.openai_tools({"record_evidence"})
         assert len(openai_tools) == 1
@@ -77,6 +82,14 @@ async def test_server_exposes_full_tool_surface(tmp_path: Path) -> None:
         assert unknown.payload["ok"] is False
         assert unknown.payload["error"]["code"] == "INVALID_ARGUMENT"
         assert unknown.payload["error"]["details"]["unknown"] == ["bogus"]
+
+        wrong_type = await client.call_tool(
+            "search_scholars", {"name": "Ada", "limit": "abc"}
+        )
+        assert wrong_type.is_error is False
+        assert wrong_type.payload["ok"] is False
+        assert wrong_type.payload["error"]["code"] == "INVALID_ARGUMENT"
+        assert wrong_type.payload["meta"]["request_id"].startswith("req_")
 
         bad_relation = await client.call_tool(
             "record_evidence",

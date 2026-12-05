@@ -19,7 +19,7 @@
 - `src/mcp_server.py`：单个 stdio MCP server，注册 Search / Evidence / Writer 共 14 个工具。
 - `src/mcp_tools/`：统一 envelope、严格 Pydantic 输入、路径安全、SQLite 缓存、HTTP/限流/重试、S2/OpenAlex/arXiv provider、全文解析、证据账本、Writer 与报告矩阵。
 - 真实学术数据适配：Semantic Scholar、OpenAlex、arXiv；本地 PDF + OpenAlex/arXiv/S2 全文来源链。
-- `test/`：当前 **145 个 pytest 用例通过**；包含真实 stdio MCP server 契约、mock HTTP 全流程、证据/报告矩阵、路径安全、provider 归一化等。
+- `test/`：当前 **178 个 pytest 用例通过**；包含真实 stdio MCP server 契约、mock HTTP 全流程、证据/报告矩阵、路径安全、provider 归一化等。
 
 ### 已验证
 
@@ -28,7 +28,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 145 passed
+# 178 passed
 
 conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 # 1 passed
@@ -193,7 +193,7 @@ conda run -n nlp python -m src -- disambiguate \
 - 选一篇 OpenAlex/arXiv OA 论文，真实调用 `get_fulltext`。
 - 检查 `pdf_sha256`、`text_sha256`、`parser`、`parser_version`、locator。
 - 确认 PyMuPDF 可用；否则回退 `pdftotext`；GROBID 可选。
-- 单 PDF 下载+解析总超时默认 60s；DNS 解析有 5s 保护，不会再无限挂起。
+- 每个候选来源的下载+解析超时默认 60s（多来源会累加）；DNS 解析有 5s 保护，不会再无限挂起。
 
 ### P3：报告质量人工检查
 
@@ -276,7 +276,7 @@ server.run("stdio")
   - `EvidenceService`
   - `WriterServiceImpl`
 - 工具返回统一 envelope；业务错误用 `ok:false`，不要抛 MCP `isError`。
-- Evidence 通过 `runtime.session_id` / `CITEAGENT_SESSION_ID` 解析当前 session；Writer 的 `session_id` 由工具参数传入。
+- Evidence 通过 `runtime.session_id` / `CITEAGENT_SESSION_ID` 解析当前 session；Writer 的 `session_id` 由工具参数传入，但服务端必须已绑定当前 session（缺少绑定时返回 `session_id_required`），且参数必须等于该 session，跨 session 的 `write_report` / `read_report` / `edit_report` 返回 `INVALID_ARGUMENT`。
 
 ### 服务契约
 
@@ -334,10 +334,10 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 7. **不要修改 `refs/`**：参考代码只读，不能 import 或软链接。
 8. **API key 泄露**：配置只写 `api_key_env`；日志/事件不得出现 key。提交前检查 `git diff`。
 9. **`status.selected_scholar` 是扩展字段**：原计划 status schema 没有它，但断点恢复需要；下游如需严格 schema，请同步更新文档。
-10. **`llm_logs` 与 `events` 的 seq 对齐**：新增 LLM 调用时必须先写 log blob 再写事件，保持 ref 可解析。
+10. **`llm_logs` / `tool_logs` 与 `events` 的 seq 对齐**：新增调用时必须先写 log blob 再写事件；`verify.py` 现在要求 `request_ref` / `response_ref` 精确等于 `llm_logs/<seq>.json` 或 `tool_logs/<seq>.json`，不是仅可解析。
 11. **脱敏规则不要分叉**：新增日志/校验逻辑统一调用 `utils.is_secret_key()`；不要另写包含 `token` 子串的正则，否则会误伤 `max_tokens`。
-12. **MCP `meta` 用量**：Search MCP 应在 `meta` 返回 `api_requests` / `cost_usd` 或 `api_usage`；否则 API 预算计数保持 0，`status.budget` 与事件仍一致。
-13. **初始化失败**：LLM/MCP 构造与 `start()` 失败必须落 `FAILED` 并写 error 事件；自有 MCP 关闭，外部注入 MCP 不关闭。
+12. **MCP `meta` 用量**：Search MCP 应在 `meta.api_usage` 返回上游请求与费用；`meta.provider` 只是描述字段，不产生计费。为兼容外部 MCP，错误 envelope 的 `error.details.usage` 会作为回退；若两者都没有，API 预算计数保持 0，`status.budget` 与事件仍一致。
+13. **初始化失败**：LLM/MCP 构造与 `start()` 失败必须落 `FAILED` 并写 error 事件；MCP `start()` 受 `MCPConfig.startup_timeout_s` 限制，初始化超时抛 `RequestTimeout`；自有 MCP 关闭，外部注入 MCP 不关闭。
 14. **配置回退**：`load_config()` 负责 `config.local.json -> config.example.json -> defaults`；CLI 不再重复这套逻辑。
 15. **S2 citations 字段限制**：`/paper/{id}/citations` 不接受 `citingPaper.tldr`，已移除；`tldr` 返回 null，不要假设有值。S2 4xx 现在抛非重试 `UpstreamError`，bundle 会回退 OpenAlex。
 16. **OpenAlex select 字段**：`homepage_url` 不是合法 `select` 字段；作者作品过滤必须用 `authorships.author.id`，不能用 `author.id`。
@@ -357,7 +357,7 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 ```text
 [ ] conda run -n nlp python -m compileall -q src test
 [ ] conda run -n nlp python -m pytest -q test
-[ ] 确认 145 passed
+[ ] 确认 178 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 确认 requirements.txt 含 pymupdf / pytest
 [ ] 确认 src/、test/、docs/ 的改动范围
@@ -417,7 +417,7 @@ conda run -n nlp python -m pytest -q test
 
 ## 9. 交接结论
 
-P0–P5 已实现并集成：控制面、LLM 接入、MCP 客户端/服务端、Search/Evidence/Writer 服务、缓存、全文链、证据账本、报告矩阵、轨迹与校验均有测试覆盖；当前全量 **145 passed**，本地 mock HTTP 全流程和真实 OpenAlex key 冒烟已通过。
+P0–P5 已实现并集成：控制面、LLM 接入、MCP 客户端/服务端、Search/Evidence/Writer 服务、缓存、全文链、证据账本、报告矩阵、轨迹与校验均有测试覆盖；当前全量 **178 passed**，本地 mock HTTP 全流程和真实 OpenAlex key 冒烟已通过。
 
 下一阶段不再需要补核心 MCP 功能，重点是：
 

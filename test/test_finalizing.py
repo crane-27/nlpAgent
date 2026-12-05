@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,12 @@ from src.core.budget import BudgetTracker
 from src.config import AppConfig
 from src.core.models import Budget, Phase, ScholarInput, SessionRequest
 from src.core.orchestrator import PhaseContext
-from src.core.phases import FinalizingPhase
+from src.core.phases import (
+    FinalizingPhase,
+    _backfill_evidence_links,
+    _normalize_candidate,
+    _refresh_work_fulltext,
+)
 
 from helpers import prepare_session
 
@@ -33,6 +39,7 @@ def _evidence(session_id: str) -> dict:
                 "verification": "fulltext",
                 "locator": {"page": 3, "section": "2"},
                 "source": {
+                    "provider": "openalex_pdf",
                     "url": "https://example.invalid/x",
                     "version": "published",
                     "text_sha256": "sha256:t",
@@ -144,13 +151,130 @@ async def test_finalizing_generates_csv_and_manifest(tmp_path: Path) -> None:
         "evidence_id,target_paper_id,target_title,citing_paper_id,citing_title,year,venue,"
     )
     assert "E0001,doi:10.1/x,X,doi:10.1/y,Y,2024" in csv_text
+    row = next(csv.DictReader(csv_text.splitlines()))
+    assert row["source_sha256"] == "sha256:t"
+    assert row["text_sha256"] == "sha256:t"
 
     manifest = store.read_document("manifest.json")
     assert manifest["coverage"]["evidence_verified"] == 1
     assert manifest["coverage"]["evidence_needs_review"] == 1
     assert manifest["coverage"]["unknown"] == 1
     assert len(manifest["sources"]) == 1
-    assert manifest["sources"][0]["text_sha256"] == "sha256:t"
+    source = manifest["sources"][0]
+    assert source["target_paper_id"] == "doi:10.1/x"
+    assert source["provider"] == "openalex_pdf"
+    assert source["url"] == "https://example.invalid/x"
+    assert source["version"] == "published"
+    assert source["text_sha256"] == "sha256:t"
+    assert set(source) == {
+        "target_paper_id",
+        "provider",
+        "url",
+        "version",
+        "pdf_sha256",
+        "text_sha256",
+        "parser",
+        "parser_version",
+        "retrieved_at",
+    }
+
+
+def test_normalize_candidate_matches_citations_contract() -> None:
+    candidate = _normalize_candidate(
+        {
+            "citing_paper": {
+                "paper_id": "arxiv:2101.00001v2",
+                "title": "Citing Paper",
+                "year": 2024,
+                "venue": "Test Venue",
+                "abstract": "An abstract.",
+            },
+            "contexts": ["first", "second"],
+            "intents": ["methodology"],
+            "is_influential": True,
+        }
+    )
+
+    assert candidate["paper_id"] == "arxiv:2101.00001"
+    assert candidate["title"] == "Citing Paper"
+    assert candidate["year"] == 2024
+    assert candidate["venue"] == "Test Venue"
+    assert candidate["is_influential"] is True
+    assert candidate["intents"] == ["methodology"]
+    assert candidate["has_abstract"] is True
+    assert candidate["contexts_count"] == 2
+    assert candidate["fulltext_checked"] is False
+    assert candidate["evidence_ids"] == []
+
+
+def test_refresh_work_fulltext_counts_checked_candidates() -> None:
+    work = {
+        "candidates": [
+            {"fulltext_checked": True},
+            {"fulltext_checked": False},
+            {},
+            "not-a-candidate",
+        ]
+    }
+
+    _refresh_work_fulltext(work)
+
+    assert work["fulltext_checked"] == 1
+
+
+def test_backfill_evidence_links_updates_candidates_and_work(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_links123")
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "session_id": store.session_id,
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1/x",
+                    "candidates": [
+                        {"paper_id": "doi:10.1/y", "evidence_ids": []},
+                        {"paper_id": "doi:10.1/z", "evidence_ids": []},
+                    ],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    store.write_document(
+        "evidence.json",
+        {
+            "session_id": store.session_id,
+            "evidence": [
+                {
+                    "evidence_id": "E0001",
+                    "target_paper_id": "doi:10.1/x",
+                    "citing_paper_id": "doi:10.1/y",
+                    "relations": ["method_use"],
+                },
+                {
+                    "evidence_id": "E0002",
+                    "target_paper_id": "doi:10.1/x",
+                    "citing_paper_id": "doi:10.1/z",
+                    "relations": ["unknown"],
+                },
+                {
+                    "evidence_id": "E0003",
+                    "target_paper_id": "doi:10.1/x",
+                    "citing_paper_id": "doi:10.1/y",
+                    "relations": ["unknown"],
+                },
+            ],
+        },
+    )
+    ctx = _context(store)
+
+    _backfill_evidence_links(ctx)
+
+    work = ctx.citations["works"][0]
+    assert work["candidates"][0]["evidence_ids"] == ["E0001", "E0003"]
+    assert work["candidates"][1]["evidence_ids"] == ["E0002"]
+    assert work["unknown"] == 2
 
 
 async def test_finalizing_rejects_missing_evidence_ref(tmp_path: Path) -> None:
@@ -189,6 +313,7 @@ def _nested_evidence(session_id: str) -> dict:
                 "quote": "we adopt the method",
                 "claim_zh": "使用了该方法",
                 "source": {
+                    "provider": "openalex_pdf",
                     "url": "https://example.invalid/x",
                     "version": "published",
                     "text_sha256": "sha256:t",

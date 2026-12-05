@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
 from src.config import MCPConfig
+from src.core.errors import RequestTimeout
 from src.utils.mcp_client import MCPClient
 
 pytestmark = pytest.mark.anyio
@@ -43,6 +45,24 @@ async def test_list_tools_and_call_echo() -> None:
         assert payload["request_id"]
     finally:
         await client.close()
+
+
+async def test_startup_timeout_is_enforced() -> None:
+    client = MCPClient(
+        MCPConfig(
+            command=sys.executable,
+            args=["-c", "import time; time.sleep(60)"],
+            startup_timeout_s=0.2,
+            call_timeout_s=1,
+        )
+    )
+    started = time.monotonic()
+
+    with pytest.raises(RequestTimeout):
+        await client.start()
+
+    assert time.monotonic() - started < 10
+    await client.close()
 
 
 async def test_big_response_and_error() -> None:

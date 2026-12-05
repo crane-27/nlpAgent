@@ -25,13 +25,41 @@ from .schemas import EditReportInput, ReadReportInput, WriteReportInput
 class WriterServiceImpl(WriterService):
     """Concrete :class:`contracts.WriterService` backed by one session dir."""
 
-    def __init__(self, runtime: Runtime) -> None:
+    def __init__(self, runtime: Runtime, *, session_id: str | None = None) -> None:
         self.runtime = runtime
+        self._session_id = (
+            session_id
+            or getattr(runtime, "session_id", None)
+            or os.environ.get("CITEAGENT_SESSION_ID")
+            or None
+        )
+
+    def _check_session(self, session_id: str) -> None:
+        """Keep report tools inside the session this MCP process was started for."""
+
+        if not self._session_id:
+            raise InvalidArgument(
+                "report tools require a bound session",
+                details={
+                    "reason": "session_id_required",
+                    "hint": "set runtime.session_id or CITEAGENT_SESSION_ID",
+                },
+            )
+        if session_id != self._session_id:
+            raise InvalidArgument(
+                "report tools may only access the current session",
+                details={
+                    "reason": "session_mismatch",
+                    "expected": self._session_id,
+                    "received": session_id,
+                },
+            )
 
     # ------------------------------------------------------------------
     # Public tools
     # ------------------------------------------------------------------
     async def write_report(self, payload: WriteReportInput) -> ToolResult:
+        self._check_session(payload.session_id)
         encoded = payload.markdown.encode("utf-8")
         self._check_size(encoded)
         report_path = paths.writable_path(
@@ -60,6 +88,7 @@ class WriterServiceImpl(WriterService):
             )
 
     async def read_report(self, payload: ReadReportInput) -> ToolResult:
+        self._check_session(payload.session_id)
         report_path = paths.writable_path(
             self.runtime.config.runs_dir, payload.session_id, "report.md"
         )
@@ -82,6 +111,7 @@ class WriterServiceImpl(WriterService):
             )
 
     async def edit_report(self, payload: EditReportInput) -> ToolResult:
+        self._check_session(payload.session_id)
         report_path = paths.writable_path(
             self.runtime.config.runs_dir, payload.session_id, "report.md"
         )

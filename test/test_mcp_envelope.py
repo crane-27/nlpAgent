@@ -50,6 +50,28 @@ def test_fail_envelope_keeps_frozen_code() -> None:
     assert payload["meta"]["request_id"] == "req_test"
 
 
+def test_fail_envelope_preserves_upstream_usage() -> None:
+    from src.core.errors import UpstreamError
+
+    payload = fail(
+        UpstreamError(
+            "boom",
+            details={
+                "usage": [
+                    {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0},
+                    {"provider": "openalex", "count": 2, "cost_usd": 0.02},
+                ]
+            },
+        ),
+        request_id="req_test",
+    )
+    assert payload["ok"] is False
+    assert payload["meta"]["api_usage"] == [
+        {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0},
+        {"provider": "openalex", "count": 2, "cost_usd": 0.02},
+    ]
+
+
 @pytest.mark.anyio
 async def test_execute_tool_returns_error_envelope_instead_of_raising() -> None:
     async def crash() -> dict:

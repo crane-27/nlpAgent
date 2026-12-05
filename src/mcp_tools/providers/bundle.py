@@ -101,6 +101,7 @@ class DefaultProviderBundle:
                 responses.append(response)
         if not responses:
             if errors:
+                errors[-1].details["usage"] = usage_to_dicts(merge_usage(usage))
                 raise errors[-1]
             return ProviderResponse(
                 data={"candidates": [], "total": 0},
@@ -183,6 +184,7 @@ class DefaultProviderBundle:
                 responses.append(response)
         if not responses:
             if errors:
+                errors[-1].details["usage"] = usage_to_dicts(merge_usage(usage))
                 raise errors[-1]
             return ProviderResponse(
                 data={"candidates": [], "total": 0},

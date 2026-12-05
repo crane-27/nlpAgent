@@ -88,7 +88,11 @@ def ok(
 
 def fail(error: CiteAgentError, *, request_id: str) -> dict[str, Any]:
     payload = error.to_payload()
-    payload["meta"] = _meta(request_id=request_id)
+    usage = error.details.get("usage") if isinstance(error.details, dict) else None
+    payload["meta"] = _meta(
+        request_id=request_id,
+        api_usage=usage if isinstance(usage, list) else None,
+    )
     return payload
 
 
@@ -104,13 +108,16 @@ def raw_arguments(ctx: Any) -> dict[str, Any]:
         params = ctx.request_context.params
     except Exception:  # noqa: BLE001 - context shape is an SDK detail
         return {}
+    if hasattr(params, "arguments"):
+        arguments = getattr(params, "arguments", None)
+        return dict(arguments) if isinstance(arguments, dict) else {}
     if hasattr(params, "model_dump"):
         params = params.model_dump(mode="json")
     if not isinstance(params, dict):
         return {}
-    arguments = params.get("arguments")
-    if isinstance(arguments, dict):
-        return dict(arguments)
+    if "arguments" in params:
+        arguments = params.get("arguments")
+        return dict(arguments) if isinstance(arguments, dict) else {}
     return dict(params)
 
 

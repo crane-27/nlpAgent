@@ -28,7 +28,7 @@ from .errors import (
     RequestTimeout,
     UpstreamError,
 )
-from ..utils import json_dumps
+from ..utils import json_dumps, parse_retry_after
 
 USER_AGENT = "citeAgent/0.1.0"
 SESSION_HEADER = "x-opencode-session"
@@ -192,10 +192,7 @@ class LLMClient:
             if response is not None:
                 raw = response.headers.get("retry-after")
                 if raw:
-                    try:
-                        retry_after = float(raw)
-                    except ValueError:
-                        retry_after = None
+                    retry_after = parse_retry_after(raw)
             return LLMError.from_code(
                 ErrorCode.RATE_LIMITED,
                 f"LLM rate limited: {message}",

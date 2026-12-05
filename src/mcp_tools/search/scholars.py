@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from ...core.errors import NotFound
+from ...core.errors import CiteAgentError, NotFound
+from ..contracts import ProviderUsage
 from ..ids import canonical_author_id, canonical_paper_id, normalize_title
+from ..providers.base import extract_usage, merge_usage, usage_to_dicts
 from ..schemas import (
     GetPaperInput,
     GetScholarInput,
@@ -23,6 +25,48 @@ from .works import filter_and_sort_works, provider_tool_result
 
 _CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
 _SOURCE_ORDER = ("openalex", "semantic_scholar", "arxiv")
+
+
+def _result_usage(result: Any) -> list[ProviderUsage]:
+    entries: list[ProviderUsage] = []
+    for item in getattr(result, "api_usage", []) or []:
+        if not isinstance(item, Mapping):
+            continue
+        try:
+            entries.append(
+                ProviderUsage(
+                    provider=str(item.get("provider") or "unknown"),
+                    count=max(0, int(item.get("count") or 0)),
+                    cost_usd=max(0.0, float(item.get("cost_usd") or 0.0)),
+                )
+            )
+        except (TypeError, ValueError):
+            continue
+    return entries
+
+
+def _with_extra_usage(result: Any, extra: list[ProviderUsage]) -> Any:
+    """Add usage from failed resolution attempts to a successful tool result."""
+
+    if not extra:
+        return result
+    merged = merge_usage([*_result_usage(result), *extra])
+    result.api_usage = [
+        {
+            "provider": item.provider,
+            "count": max(0, int(item.count)),
+            "cost_usd": round(max(0.0, float(item.cost_usd)), 8),
+        }
+        for item in merged
+    ]
+    result.cost_usd = round(sum(item.cost_usd for item in merged), 8)
+    return result
+
+
+def _attach_extra_usage(exc: CiteAgentError, extra: list[ProviderUsage]) -> None:
+    combined = merge_usage([*extra, *extract_usage(exc)])
+    if combined:
+        exc.details["usage"] = usage_to_dicts(combined)
 
 
 def _norm_orcid(value: Any) -> str | None:
@@ -301,16 +345,24 @@ class ScholarServiceImpl:
         )
 
     async def resolve_paper(self, payload: ResolvePaperInput):
+        extra_usage: list[ProviderUsage] = []
+
         if payload.doi:
             try:
                 response = await self.providers.get_paper(
                     canonical_paper_id(payload.doi)
                 )
-            except NotFound:
-                pass
+            except NotFound as exc:
+                extra_usage.extend(extract_usage(exc))
+            except CiteAgentError as exc:
+                _attach_extra_usage(exc, extra_usage)
+                raise
             else:
-                return provider_tool_result(
-                    response, resolved_payload(response.data, "high")
+                return _with_extra_usage(
+                    provider_tool_result(
+                        response, resolved_payload(response.data, "high")
+                    ),
+                    extra_usage,
                 )
 
         if payload.arxiv_id:
@@ -318,45 +370,67 @@ class ScholarServiceImpl:
                 response = await self.providers.get_paper(
                     canonical_paper_id(payload.arxiv_id)
                 )
-            except NotFound:
-                pass
+            except NotFound as exc:
+                extra_usage.extend(extract_usage(exc))
+            except CiteAgentError as exc:
+                _attach_extra_usage(exc, extra_usage)
+                raise
             else:
-                return provider_tool_result(
-                    response, resolved_payload(response.data, "high")
+                return _with_extra_usage(
+                    provider_tool_result(
+                        response, resolved_payload(response.data, "high")
+                    ),
+                    extra_usage,
                 )
 
         if payload.title:
-            response = await self.providers.search_papers(
-                title=payload.title,
-                year=payload.year,
-                authors=list(payload.authors),
-                limit=10,
-            )
+            try:
+                response = await self.providers.search_papers(
+                    title=payload.title,
+                    year=payload.year,
+                    authors=list(payload.authors),
+                    limit=10,
+                )
+            except CiteAgentError as exc:
+                _attach_extra_usage(exc, extra_usage)
+                raise
             data = response.data if isinstance(response.data, Mapping) else {}
             scored = score_title_candidates(payload.title, data.get("candidates") or [])
             if not scored:
-                return provider_tool_result(
-                    response, {"resolved": False, "candidates": []}
+                return _with_extra_usage(
+                    provider_tool_result(
+                        response, {"resolved": False, "candidates": []}
+                    ),
+                    extra_usage,
                 )
             best, similarity = scored[0]
             if similarity >= RESOLVE_TITLE_THRESHOLD:
-                return provider_tool_result(
-                    response, resolved_payload(best, "high")
+                return _with_extra_usage(
+                    provider_tool_result(
+                        response, resolved_payload(best, "high")
+                    ),
+                    extra_usage,
                 )
-            return provider_tool_result(
-                response,
-                {
-                    "resolved": False,
-                    "candidates": [
-                        candidate_payload(candidate, score) for candidate, score in scored
-                    ],
-                },
+            return _with_extra_usage(
+                provider_tool_result(
+                    response,
+                    {
+                        "resolved": False,
+                        "candidates": [
+                            candidate_payload(candidate, score)
+                            for candidate, score in scored
+                        ],
+                    },
+                ),
+                extra_usage,
             )
 
-        raise NotFound(
+        error = NotFound(
             "paper could not be resolved",
             details={"doi": payload.doi, "arxiv_id": payload.arxiv_id},
         )
+        _attach_extra_usage(error, extra_usage)
+        raise error
 
     async def get_paper(self, payload: GetPaperInput):
         canonical = canonical_paper_id(payload.paper_id)

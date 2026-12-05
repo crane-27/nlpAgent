@@ -190,7 +190,7 @@ ToolResult(
 
 - 来源链：local_pdf → openalex_pdf → arxiv_pdf → s2_full_document。
 - 解析链：pymupdf（可用时）→ pdftotext（系统可用）→ grobid（可选）→ s2_native。
-- 单 PDF 下载/解析总超时 60s（`RuntimeConfig.pdf_timeout_s`）。
+- 每个候选来源的下载/解析超时 60s（`RuntimeConfig.pdf_timeout_s`），多来源会累加。
 - `pdf_sha256` 哈希原始字节；`text_sha256` 哈希解析文本；quote 校验用 `text_sha256`。
 - 版本选择：`source_sha256` > 显式 version > published > accepted > submitted > 最新 arXiv。
 - 失败返回 `FULLTEXT_UNAVAILABLE`，`details.attempts` 记录每个来源/解析器。
@@ -209,7 +209,8 @@ ToolResult(
 
 - `report_rules.py` 提供共享校验：章节解析、`[E####]`、3.x 覆盖、状态矩阵。
 - 1–6 节所有 E 必须存在；3.2/3.3 禁止 `needs_review`/`metadata_only`/`unknown`；3.4/5 允许；4 只允许 `verified`；6 允许但 `needs_review` 需标“未验证”。
-- 每个 3.x 至少一个 E，或 `3.x.1` 有 `returned=0`。
+- 每个 3.x 至少一个 E，或 `3.x.1` 有 `returned=0`；只有无证据的 3.x 才额外要求 `3.x.1` 覆盖说明。
+- `write_report` / `read_report` / `edit_report` 要求服务端绑定 session（`runtime.session_id` 或 `CITEAGENT_SESSION_ID`）；未绑定返回 `session_id_required`，参数与绑定 session 不一致返回 `session_mismatch`。
 - `write_report` 默认不覆盖；`edit_report` 字面替换 + 重新校验 + 原子替换。
 - 报告最大 200 KB；失败保留原文件。
 - FinalizingPhase 必须复用 `report_rules.py`，不要保留第二套判断。

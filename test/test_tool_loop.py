@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -65,3 +66,27 @@ async def test_tool_loop_persists_trajectory(tmp_path: Path) -> None:
 
     report = verify_session(store.root)
     assert report["ok"] is True, report
+
+
+def test_truncated_error_payload_stays_an_error() -> None:
+    loop = object.__new__(ToolLoop)
+    loop.config = AppConfig(max_tool_result_chars=500)
+    payload = {
+        "ok": False,
+        "error": {
+            "code": "UPSTREAM_ERROR",
+            "message": "x" * 2000,
+            "retryable": False,
+            "details": {"reason": "boom"},
+        },
+        "meta": {},
+    }
+
+    model_payload = loop._payload_for_model(
+        payload, SimpleNamespace(ref="tool_logs/1.json")
+    )
+
+    assert model_payload["ok"] is False
+    assert model_payload["truncated"] is True
+    assert model_payload["error"]["code"] == "UPSTREAM_ERROR"
+    assert model_payload["error"]["retryable"] is False

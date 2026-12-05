@@ -300,6 +300,20 @@ async def test_explicit_select_of_medium_confidence_pauses(tmp_path: Path) -> No
     assert [c.author_id for c in status.candidates] == ["A1"]
 
 
+async def test_explicit_select_of_one_of_two_high_candidates_pauses(
+    tmp_path: Path,
+) -> None:
+    status = await _resolve_with_candidates(
+        tmp_path,
+        "ses_twohigh123",
+        [_candidate("A1", "high"), _candidate("A2", "high")],
+        {"action": "select", "author_id": "A1"},
+    )
+    assert status.state == LifecycleState.PAUSED
+    assert status.phase == Phase.NEEDS_DISAMBIGUATION
+    assert {c.author_id for c in status.candidates} == {"A1", "A2"}
+
+
 # ------------------------------------------------------- 4.5 init failures
 
 
@@ -429,7 +443,7 @@ def test_config_explicit_and_env_priority(tmp_path: Path, monkeypatch: pytest.Mo
 # ---------------------------------------------------------- 4.8 API accounting
 
 
-async def test_meta_provider_api_requests_is_recorded(tmp_path: Path) -> None:
+async def test_meta_provider_without_api_usage_is_not_billed(tmp_path: Path) -> None:
     store, _result, budget = await _run_echo_loop(
         tmp_path,
         "ses_api123",
@@ -440,9 +454,69 @@ async def test_meta_provider_api_requests_is_recorded(tmp_path: Path) -> None:
             "meta": {"provider": "semantic_scholar", "api_requests": 1, "cost_usd": 0},
         },
     )
-    assert budget.s2_requests == 1
+    assert budget.s2_requests == 0
+    event = next(e for e in store.read_events() if e["type"] == "tool_call")
+    assert "api_usage" not in event
     sync_status_from_events(store)
     assert verify_session(store.root)["ok"] is True
+
+
+async def test_failed_tool_usage_is_billed(tmp_path: Path) -> None:
+    store, _result, budget = await _run_echo_loop(
+        tmp_path,
+        "ses_apifail123",
+        {},
+        {
+            "ok": False,
+            "error": {"code": "UPSTREAM_ERROR", "message": "boom", "details": {}},
+            "meta": {
+                "api_usage": [
+                    {"provider": "semantic_scholar", "count": 1, "cost_usd": 0},
+                    {"provider": "openalex", "count": 1, "cost_usd": 0.25},
+                ]
+            },
+        },
+    )
+    assert budget.s2_requests == 1
+    assert budget.openalex_usd == 0.25
+    event = next(e for e in store.read_events() if e["type"] == "tool_call")
+    assert event["ok"] is False
+    assert {item["provider"] for item in event["api_usage"]} == {
+        "semantic_scholar",
+        "openalex",
+    }
+    sync_status_from_events(store)
+    assert verify_session(store.root)["ok"] is True
+
+
+async def test_legacy_error_details_usage_is_billed(tmp_path: Path) -> None:
+    store, _result, budget = await _run_echo_loop(
+        tmp_path,
+        "ses_apilegacy123",
+        {},
+        {
+            "ok": False,
+            "error": {
+                "code": "UPSTREAM_ERROR",
+                "message": "boom",
+                "details": {
+                    "usage": [
+                        {"provider": "semantic_scholar", "count": 1, "cost_usd": 0},
+                        {"provider": "openalex", "api_requests": 2, "cost_usd": 0.5},
+                    ]
+                },
+            },
+            "meta": {},
+        },
+    )
+    assert budget.s2_requests == 1
+    assert budget.openalex_usd == 0.5
+    event = next(e for e in store.read_events() if e["type"] == "tool_call")
+    assert event["ok"] is False
+    assert {item["provider"] for item in event["api_usage"]} == {
+        "semantic_scholar",
+        "openalex",
+    }
 
 
 async def test_meta_api_usage_aggregates_multiple_providers(tmp_path: Path) -> None:

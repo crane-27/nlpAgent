@@ -43,6 +43,20 @@ def _as_int(value: Any) -> int | None:
         return None
 
 
+def _looks_like_pdf_url(url: str) -> bool:
+    """Recognise PDF URLs even when they omit the ``.pdf`` suffix.
+
+    Semantic Scholar commonly returns arXiv open-access URLs as
+    ``https://arxiv.org/pdf/1706.03762``; treating that as native text feeds
+    PDF bytes to the UTF-8 decoder.
+    """
+
+    lowered = url.strip().lower().split("?", 1)[0].split("#", 1)[0]
+    if lowered.endswith(".pdf"):
+        return True
+    return "/pdf/" in lowered or lowered.endswith("/pdf")
+
+
 def _external_map(raw: Mapping[str, Any] | None) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in (raw or {}).items():
@@ -568,7 +582,7 @@ class SemanticScholarProvider(ProviderBase):
                         "source": "s2_full_document",
                         "url": url,
                         "version": "s2",
-                        "pdf": str(url).lower().endswith(".pdf"),
+                        "pdf": _looks_like_pdf_url(url),
                     }
                 )
                 versions.append("s2")

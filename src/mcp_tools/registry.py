@@ -10,6 +10,9 @@ from __future__ import annotations
 from typing import Any, Awaitable, Callable
 
 from mcp.server.mcpserver import Context, MCPServer
+from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase
+from pydantic import ConfigDict, create_model
+from pydantic_core import PydanticUndefined
 
 from .envelope import ToolResult, execute_tool, new_request_id, validate_input
 from .services import build_services
@@ -32,6 +35,52 @@ from .schemas import (
 )
 
 ToolImpl = Callable[[Any], Awaitable[ToolResult | dict[str, Any]]]
+
+
+class _PermissiveArgModel(ArgModelBase):
+    """Accept raw JSON-RPC arguments before project-level validation.
+
+    The MCP SDK otherwise validates the typed Python signature with its own
+    Pydantic model and returns ``isError`` before our handler can emit the
+    project envelope.  Each registered tool gets a generated subclass with the
+    real field names but permissive types, so the SDK only routes arguments;
+    :func:`validate_input` remains the single source of INVALID_ARGUMENT.
+    """
+
+    model_config = ConfigDict(extra="allow", arbitrary_types_allowed=True)
+
+    def pre_parse_json(self, data: dict[str, Any]) -> dict[str, Any]:
+        return dict(data)
+
+
+def _field_default(field: Any) -> Any:
+    if field.default is not PydanticUndefined:
+        return field.default
+    if field.default_factory is not None:
+        return field.default_factory()
+    return None
+
+
+def _permissive_arg_model(model_cls: Any) -> type[ArgModelBase]:
+    fields = {
+        name: (Any, _field_default(field))
+        for name, field in model_cls.model_fields.items()
+    }
+    return create_model(
+        f"{model_cls.__name__}Permissive",
+        __base__=_PermissiveArgModel,
+        **fields,
+    )
+
+
+def _relax_sdk_validation(server: MCPServer, name: str, model_cls: Any) -> None:
+    tool = server._tool_manager.get_tool(name)
+    if tool is None:  # pragma: no cover - registration is local
+        return
+    tool.fn_metadata.arg_model = _permissive_arg_model(model_cls)
+    # The advertised schema comes from the strict project model, including
+    # additionalProperties=false, ge/le, Literal, pattern and maxLength.
+    tool.parameters = model_cls.model_json_schema()
 
 
 async def _dispatch(
@@ -392,3 +441,25 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
         return await _dispatch(
             "edit_report", ctx, EditReportInput, values, services.writer.edit_report
         )
+
+    # The SDK validates the Python signature before invoking the registered
+    # callable.  Replace that internal model and the advertised schema so every
+    # argument error goes through the project envelope.
+    tool_models = {
+        "search_scholars": SearchScholarsInput,
+        "get_scholar": GetScholarInput,
+        "list_author_works": ListAuthorWorksInput,
+        "resolve_paper": ResolvePaperInput,
+        "get_paper": GetPaperInput,
+        "list_citations": ListCitationsInput,
+        "get_fulltext": GetFulltextInput,
+        "search_within_paper": SearchWithinPaperInput,
+        "record_evidence": RecordEvidenceInput,
+        "list_evidence": ListEvidenceInput,
+        "get_evidence": GetEvidenceInput,
+        "write_report": WriteReportInput,
+        "read_report": ReadReportInput,
+        "edit_report": EditReportInput,
+    }
+    for tool_name, model_cls in tool_models.items():
+        _relax_sdk_validation(server, tool_name, model_cls)

@@ -231,6 +231,27 @@ def _api_calls(cache: Cache) -> list[dict[str, Any]]:
 
 
 @pytest.mark.anyio
+async def test_semantic_scholar_marks_arxiv_pdf_url_without_suffix(cache: Cache) -> None:
+    paper = dict(S2_PAPER)
+    paper["paperId"] = "nosuffix"
+    paper["openAccessPdf"] = {"url": "https://arxiv.org/pdf/1706.03762", "status": "GREEN"}
+    transport = FakeTransport(lambda url, params, headers: (200, paper))
+    runtime = FakeRuntime(transport, cache)
+    provider = SemanticScholarProvider(runtime, retry_attempts=1)
+
+    response = await provider.fulltext_sources("s2:nosuffix")
+
+    assert response.data["sources"] == [
+        {
+            "source": "s2_full_document",
+            "url": "https://arxiv.org/pdf/1706.03762",
+            "version": "s2",
+            "pdf": True,
+        }
+    ]
+
+
+@pytest.mark.anyio
 async def test_semantic_scholar_normalizes_and_caches(cache: Cache) -> None:
     transport = FakeTransport(lambda url, params, headers: (200, S2_PAPER))
     runtime = FakeRuntime(transport, cache)
@@ -354,6 +375,21 @@ async def test_provider_error_mapping_and_failed_usage(cache: Cache) -> None:
 
     providers = {row["provider"] for row in _api_calls(cache)}
     assert {"semantic_scholar", "openalex", "arxiv"} <= providers
+
+
+@pytest.mark.anyio
+async def test_bundle_all_failures_keep_every_provider_usage(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (429, {}))
+    bundle = DefaultProviderBundle(FakeRuntime(transport, cache), retry_attempts=1)
+
+    with pytest.raises(RateLimited) as exc_info:
+        await bundle.search_authors(name="Ada Lovelace", limit=5)
+
+    usage = {
+        item["provider"]: item["count"]
+        for item in exc_info.value.details["usage"]
+    }
+    assert usage == {"openalex": 1, "semantic_scholar": 1}
 
 
 @pytest.mark.anyio

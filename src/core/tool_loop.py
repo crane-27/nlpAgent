@@ -78,44 +78,50 @@ _REPORT_TOOLS = {"write_report", "edit_report"}
 _LARGE_TEXT_ARGUMENTS = {"markdown", "find", "replace"}
 
 
-def _extract_api_usage(payload: Any) -> list[dict[str, Any]]:
-    """Normalize `meta.api_usage` or `meta.provider/api_requests/cost_usd`."""
-    if not isinstance(payload, dict):
+def _normalize_usage(raw_usage: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_usage, list):
         return []
-    meta = payload.get("meta")
-    if not isinstance(meta, dict):
-        return []
-
     entries: list[dict[str, Any]] = []
-    raw_usage = meta.get("api_usage")
-    if isinstance(raw_usage, list):
-        for item in raw_usage:
-            if not isinstance(item, dict) or not item.get("provider"):
-                continue
-            try:
-                count = int(item.get("count", item.get("api_requests", 1)) or 0)
-            except (TypeError, ValueError):
-                count = 0
-            try:
-                cost_usd = float(item.get("cost_usd") or 0.0)
-            except (TypeError, ValueError):
-                cost_usd = 0.0
-            entries.append(
-                {"provider": str(item["provider"]), "count": count, "cost_usd": cost_usd}
-            )
-    elif meta.get("provider"):
+    for item in raw_usage:
+        if not isinstance(item, dict) or not item.get("provider"):
+            continue
         try:
-            count = int(meta.get("api_requests") or 1)
+            count = int(item.get("count", item.get("api_requests", 1)) or 0)
         except (TypeError, ValueError):
-            count = 1
+            count = 0
         try:
-            cost_usd = float(meta.get("cost_usd") or 0.0)
+            cost_usd = float(item.get("cost_usd") or 0.0)
         except (TypeError, ValueError):
             cost_usd = 0.0
         entries.append(
-            {"provider": str(meta["provider"]), "count": count, "cost_usd": cost_usd}
+            {"provider": str(item["provider"]), "count": count, "cost_usd": cost_usd}
         )
     return entries
+
+
+def _extract_api_usage(payload: Any) -> list[dict[str, Any]]:
+    """Normalize explicit upstream usage from a tool payload.
+
+    ``meta.provider`` is descriptive only: cache hits and internal tools also
+    carry a provider name, so inferring one request from it would bill work
+    that never touched an upstream API.  Usage is read from ``meta.api_usage``
+    and, for older external MCP servers, from ``error.details.usage``.
+    """
+
+    if not isinstance(payload, dict):
+        return []
+    meta = payload.get("meta")
+    if isinstance(meta, dict):
+        entries = _normalize_usage(meta.get("api_usage"))
+        if entries:
+            return entries
+
+    error = payload.get("error")
+    if isinstance(error, dict):
+        details = error.get("details")
+        if isinstance(details, dict):
+            return _normalize_usage(details.get("usage"))
+    return []
 
 
 def _sanitize_request_for_log(request: dict[str, Any]) -> dict[str, Any]:
@@ -424,9 +430,31 @@ class ToolLoop:
         if len(text) <= limit:
             return payload
         preview, truncated = truncate_text(text, limit)
-        return {
-            "ok": True,
+        result: dict[str, Any] = {
             "truncated": truncated,
             "note": f"full MCP response is stored at {blob.ref}",
             "preview": preview,
         }
+        if isinstance(payload, dict) and payload.get("ok") is False:
+            # A large error must stay an error.  Flattening it to ok=true makes
+            # the model retry a successful-looking call or report success.
+            error = payload.get("error")
+            if isinstance(error, dict):
+                summary: dict[str, Any] = {
+                    key: error.get(key)
+                    for key in ("code", "retryable")
+                    if error.get(key) is not None
+                }
+                message = error.get("message")
+                if message is not None:
+                    summary["message"] = truncate_text(str(message), min(1000, limit))[0]
+                details = error.get("details")
+                if isinstance(details, dict):
+                    details_text = json_dumps(details)
+                    if len(details_text) <= min(2000, limit):
+                        summary["details"] = details
+                result["error"] = summary
+            result["ok"] = False
+        else:
+            result["ok"] = True
+        return result

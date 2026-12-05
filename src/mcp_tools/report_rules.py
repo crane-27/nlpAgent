@@ -24,7 +24,7 @@ from typing import Any, Mapping, Sequence
 
 from ..core.errors import InvalidArgument
 
-EVIDENCE_REF_RE = re.compile(r"\[E(\d{4,})\]")
+EVIDENCE_REF_RE = re.compile(r"\[E(\d+)\]")
 _HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)\s*$")
 _NUMBER_RE = re.compile(r"^(\d+(?:[.．]\d+)*)(?:[.．、]|\s|$)")
 _RETURNED_ZERO_RE = re.compile(r"returned\s*=\s*0\b", re.IGNORECASE)
@@ -152,28 +152,31 @@ def _role_of(ref: _Ref) -> str | None:
     return ref.section
 
 
-def _scan(markdown: str) -> tuple[list[_Ref], set[str], set[str]]:
+def _scan(
+    markdown: str,
+) -> tuple[list[_Ref], set[str], set[str], set[str], set[str]]:
     refs: list[_Ref] = []
     work_subsections: set[str] = set()
     returned_zero: set[str] = set()
+    coverage_blocks: set[str] = set()
+    top_sections: set[str] = set()
     section: str | None = None
     for block in _iter_blocks(markdown):
         section = _section_of(block.path, section)
         label = _label_of(block.path, section)
+
+        if block.path and len(block.path) == 1 and block.path[0] in range(1, 7):
+            top_sections.add(str(block.path[0]))
 
         work = _work_key(block.path)
         if work is not None:
             work_subsections.add(work)
 
         # ``3.x.1`` coverage block may explain a work with zero citations.
-        if (
-            block.path
-            and len(block.path) == 3
-            and block.path[0] == 3
-            and block.path[2] == 1
-            and _RETURNED_ZERO_RE.search("\n".join(block.lines))
-        ):
-            returned_zero.add(f"3.{block.path[1]}")
+        if block.path and len(block.path) == 3 and block.path[0] == 3 and block.path[2] == 1:
+            coverage_blocks.add(f"3.{block.path[1]}")
+            if _RETURNED_ZERO_RE.search("\n".join(block.lines)):
+                returned_zero.add(f"3.{block.path[1]}")
 
         for line in block.lines:
             for match in EVIDENCE_REF_RE.finditer(line):
@@ -186,7 +189,7 @@ def _scan(markdown: str) -> tuple[list[_Ref], set[str], set[str]]:
                         line=line,
                     )
                 )
-    return refs, work_subsections, returned_zero
+    return refs, work_subsections, returned_zero, coverage_blocks, top_sections
 
 
 def _evidence_items(evidence: Any) -> list[Mapping[str, Any]]:
@@ -251,12 +254,15 @@ def validate_report(
     list) or the list itself.  No file or cache access happens here.
     """
 
-    refs, work_subsections, returned_zero = _scan(markdown)
+    refs, work_subsections, returned_zero, coverage_blocks, top_sections = _scan(
+        markdown
+    )
     all_refs = [ref for ref in refs if ref.section in VALIDATED_SECTIONS]
     cited_ids = sorted({ref.evidence_id for ref in all_refs}, key=_evidence_key)
 
     records: dict[str, Mapping[str, Any]] = {}
-    for item in _evidence_items(evidence):
+    evidence_items = _evidence_items(evidence)
+    for item in evidence_items:
         evidence_id = item.get("evidence_id")
         if isinstance(evidence_id, str) and evidence_id:
             records[evidence_id] = item
@@ -285,6 +291,55 @@ def validate_report(
 
     if not all_refs:
         add("no_evidence_citations", None, None, "sections 1-6 contain no [E####]")
+
+    for section in sorted({"1", "2", "3", "5", "6"} - top_sections, key=int):
+        add(
+            "missing_section",
+            section,
+            None,
+            "required report section is missing",
+        )
+    if "3" in top_sections and not work_subsections:
+        add(
+            "missing_work_subsections",
+            "3",
+            None,
+            "section 3 must contain at least one 3.x representative-work subsection",
+        )
+    # A coverage block is only required when it carries the returned=0
+    # exception or when the work has no evidence at all.  A work that already
+    # cites evidence (even from 3.x.2) does not need a redundant 3.x.1 block.
+    for work in sorted(work_subsections, key=_subsection_key):
+        has_evidence = any(_work_key(ref.path) == work for ref in all_refs)
+        if work not in returned_zero and has_evidence:
+            continue
+        if work not in coverage_blocks:
+            add(
+                "missing_coverage_block",
+                work,
+                None,
+                "3.x work subsection without evidence needs a 3.x.1 coverage block",
+            )
+
+    # The Writer and FinalizingPhase share one schema; an evidence record
+    # without an id/status must fail at write time, not only at finalization.
+    for item in evidence_items:
+        evidence_id = item.get("evidence_id")
+        if not isinstance(evidence_id, str) or not evidence_id:
+            add(
+                "invalid_evidence_record",
+                None,
+                None,
+                "every evidence item must have evidence_id and status",
+            )
+        status = _status(item)
+        if status not in {"verified", "needs_review"}:
+            add(
+                "invalid_evidence_status",
+                None,
+                evidence_id if isinstance(evidence_id, str) else None,
+                "evidence status must be verified or needs_review",
+            )
 
     for ref in all_refs:
         if ref.evidence_id not in records:
@@ -321,6 +376,14 @@ def validate_report(
         if verification == "metadata_only" and role not in UNVERIFIED_ALLOWED:
             add("metadata_only_forbidden", ref.label, ref.evidence_id)
         if "unknown" in relations and role not in UNVERIFIED_ALLOWED:
+            add("unknown_relation_forbidden", ref.label, ref.evidence_id)
+        if (
+            "unknown" in relations
+            and role == "6"
+            and verification != "metadata_only"
+        ):
+            # Section 6 is the evidence table; only metadata_only rows may use
+            # the unknown relation there, and they are marked 未验证 below.
             add("unknown_relation_forbidden", ref.label, ref.evidence_id)
         if ref.section == "4" and status != "verified":
             add("section_requires_verified", ref.label, ref.evidence_id)

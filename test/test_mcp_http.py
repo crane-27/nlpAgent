@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 from typing import Any, Mapping
 
 import pytest
@@ -9,10 +11,13 @@ from src.core.errors import CiteAgentError, InvalidArgument, NotFound, RateLimit
 from src.mcp_tools.http import (
     HttpClient,
     HttpResponse,
+    _origin,
+    _without_sensitive_headers,
     ensure_public_url,
     redact_url,
 )
 from src.mcp_tools.ratelimit import TokenBucket, retry_async
+from src.utils import parse_retry_after
 
 
 class FakeTransport:
@@ -91,6 +96,90 @@ async def test_size_limit() -> None:
         await client.get_json("https://api.example.test/resource", max_bytes=10)
 
 
+def test_invalid_port_is_rejected_cleanly() -> None:
+    with pytest.raises(InvalidArgument):
+        _origin("https://api.example.test:bad/resource")
+    assert (
+        redact_url("https://api.example.test:bad/resource?api_key=secret")
+        == "<invalid-url>"
+    )
+
+
+@pytest.mark.anyio
+async def test_invalid_port_is_rejected_before_dns() -> None:
+    with pytest.raises(InvalidArgument):
+        await ensure_public_url("https://api.example.test:bad/resource")
+
+
+def test_retry_after_accepts_http_date() -> None:
+    when = datetime.now(timezone.utc) + timedelta(seconds=30)
+    seconds = parse_retry_after(format_datetime(when, usegmt=True))
+
+    assert seconds is not None
+    assert 25 <= seconds <= 35
+    assert parse_retry_after("not-a-date") is None
+
+
+@pytest.mark.anyio
+async def test_rate_limit_parses_http_date_retry_after() -> None:
+    when = datetime.now(timezone.utc) + timedelta(seconds=30)
+    response = HttpResponse(
+        url="https://api.example.test/resource",
+        status_code=429,
+        headers={
+            "content-type": "application/json",
+            "retry-after": format_datetime(when, usegmt=True),
+        },
+        content=b"{}",
+    )
+    client = HttpClient(FakeTransport(response))
+
+    with pytest.raises(RateLimited) as exc:
+        await client.get_json("https://api.example.test/resource")
+
+    assert exc.value.retry_after_s is not None
+    assert 25 <= exc.value.retry_after_s <= 35
+
+
+@pytest.mark.anyio
+async def test_retry_after_is_capped(monkeypatch: pytest.MonkeyPatch) -> None:
+    delays: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        delays.append(delay)
+
+    monkeypatch.setattr("src.mcp_tools.ratelimit.asyncio.sleep", fake_sleep)
+
+    async def always_limited() -> str:
+        raise RateLimited("429", retry_after_s=10**9)
+
+    with pytest.raises(RateLimited):
+        await retry_async(
+            always_limited,
+            attempts=2,
+            base_delay_s=0.001,
+            max_delay_s=0.5,
+        )
+    assert delays
+    assert max(delays) <= 0.5
+
+
+def test_redirect_header_stripping() -> None:
+    filtered = _without_sensitive_headers(
+        {
+            "Accept": "application/json",
+            "x-api-key": "secret",
+            "Authorization": "Bearer secret",
+            "Cookie": "session=1",
+            "User-Agent": "citeAgent/0.1.0",
+        }
+    )
+    assert filtered == {
+        "Accept": "application/json",
+        "User-Agent": "citeAgent/0.1.0",
+    }
+
+
 @pytest.mark.anyio
 async def test_retry_async_honors_retry_after() -> None:
     attempts = 0
@@ -132,6 +221,8 @@ async def test_public_url_rejects_private_and_bad_scheme() -> None:
         await ensure_public_url("http://127.0.0.1/secret")
     with pytest.raises(InvalidArgument):
         await ensure_public_url("http://localhost/secret")
+    with pytest.raises(InvalidArgument):
+        await ensure_public_url("http://100.64.0.1/secret")
     with pytest.raises(InvalidArgument):
         await ensure_public_url("ftp://example.com/file")
     with pytest.raises(InvalidArgument):

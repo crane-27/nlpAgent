@@ -26,7 +26,7 @@
 - 全局缓存：SQLite `cache/cache.db`，authors / papers / aliases / citation_edges / fulltexts / api_calls / negative_cache。
 - 轨迹系统：`events.jsonl`、`status.json`、`llm_logs/`、`tool_logs/`。
 - 校验器：`src/verify.py`，检查序号、引用、hash、请求头、消息合法性、reasoning 保留、脱敏和预算一致性。
-- 测试：当前 145 个 pytest 用例通过。
+- 测试：当前 178 个 pytest 用例通过。
 
 **尚未完成 / 本轮不包含**：
 
@@ -47,7 +47,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 145 passed
+# 178 passed
 
 conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 # 1 passed
@@ -99,7 +99,7 @@ src/
     schemas.py          # 14 个工具的严格 Pydantic 输入
     paths.py            # session 路径、原子写、大小限制
     ids.py              # DOI/arXiv/S2/OpenAlex 规范化、稳定 hash
-    cache.py            # SQLite 缓存、TTL、负缓存、api_calls
+    cache.py            # SQLite 缓存、TTL、负缓存接口、api_calls
     http.py             # HTTP、SSRF 防护、大小/超时/重定向
     ratelimit.py        # 令牌桶、退避、熔断
     runtime.py          # 环境配置、provider 限流、session 锁
@@ -119,7 +119,7 @@ test/
     academic_mock.py    # 本地 S2/OpenAlex/arXiv/PDF mock
     tiny_paper.pdf
     s2_fulltext.txt
-  test_*.py             # 145 个测试
+  test_*.py             # 178 个测试
 ```
 
 ---
@@ -198,7 +198,7 @@ CITEAGENT_OPENALEX_BASE_URL
 CITEAGENT_ARXIV_API_URL
 CITEAGENT_ALLOW_LOOPBACK  # 仅本地 mock 测试；默认关闭
 CITEAGENT_HTTP_TIMEOUT_S
-CITEAGENT_PDF_TIMEOUT_S   # 单 PDF 下载+解析总超时，默认 60
+CITEAGENT_PDF_TIMEOUT_S   # 每个候选来源下载+解析超时，默认 60
 CITEAGENT_MAX_PDF_MB      # 默认 50
 ```
 
@@ -287,13 +287,7 @@ ctx.request_context.params
 
 已验证 echo server 返回的 `raw_params` 与客户端发送的 `arguments` 一致。客户端日志记录 `mcp_request = {"name", "arguments"}`；完整 JSON-RPC 包可由服务端 `ctx.request_context.request_id/method/params` 重组。MCP 库分配的 JSON-RPC id 不保证在客户端可见。
 
-**API 用量约定**：MCP 工具应在返回 envelope 的 `meta` 中报告上游请求与费用，支持两种写法：
-
-```json
-"meta": {"provider": "semantic_scholar", "api_requests": 1, "cost_usd": 0.0}
-```
-
-或一次返回多个 provider：
+**API 用量约定**：MCP 工具应在返回 envelope 的 `meta.api_usage` 中报告上游请求与费用，一次可返回多个 provider：
 
 ```json
 "meta": {"api_usage": [
@@ -302,7 +296,9 @@ ctx.request_context.params
 ]}
 ```
 
-`ToolLoop` 会调用 `BudgetTracker.record_api_request()`，并把规范化后的 `api_usage` 写入 `tool_call` 事件。未报告时对应计数保持 0。
+`meta.provider` 仅用于描述来源，不表示发生过上游请求：缓存命中和内部工具也会带 provider，因此不能据此推断计费。`ToolLoop` 只按 `meta.api_usage` 计费，并兼容外部 MCP 旧格式的 `error.details.usage`；规范化后的 `api_usage` 写入 `tool_call` 事件。未报告时对应计数保持 0。
+
+`MCPClient.start()` 使用 `MCPConfig.startup_timeout_s` 包住 stdio 启动与 `initialize()`；初始化超时抛 `RequestTimeout`，不会无限挂起。
 
 ### 7.1 MCP 服务端结构
 
@@ -334,19 +330,19 @@ src/mcp_server.py
 
 ### 7.3 Provider 与限流
 
-- S2：`/author/search`、`/author/{id}`、`/author/{id}/papers`、`/paper/{id}`、`/paper/search/match`、`/paper/{id}/citations`、`/paper/{id}/full-document`；默认 1 RPS 串行，`x-api-key`。
+- S2：`/author/search`、`/author/{id}`、`/author/{id}/papers`、`/paper/{id}`、`/paper/search`、`/paper/{id}/citations`；全文来源使用 `paper.openAccessPdf`，未调用 `/paper/search/match` 或 `/paper/{id}/full-document`；默认 1 RPS 串行，`x-api-key`。
 - OpenAlex：`/authors`、`/authors/{id}`、`/works`（`authorships.author.id`、`cites:`、`search`）、单条 `/works/{id}`；匿名 10 RPS / 有 key 30 RPS，按端点估算成本并写 `api_usage`。
 - arXiv：`export.arxiv.org/api/query`，1 请求 / 3 秒；只提供元数据/PDF，无引文网络。
 - 429/5xx/超时指数退避 + jitter；S2 失败回退 OpenAlex；缓存命中不产生 usage。
-- `CITEAGENT_S2_BASE_URL` / `OPENALEX_BASE_URL` / `ARXIV_API_URL` 仅用于测试代理或本地 mock；`CITEAGENT_ALLOW_LOOPBACK=1` 只放宽 loopback，不放宽其他私网，且默认关闭。
+- `CITEAGENT_S2_BASE_URL` / `CITEAGENT_OPENALEX_BASE_URL` / `CITEAGENT_ARXIV_API_URL` 仅用于测试代理或本地 mock；`CITEAGENT_ALLOW_LOOPBACK=1` 只放宽 loopback，不放宽其他私网，且默认关闭。
 
 ### 7.4 缓存与全文
 
-- `cache/cache.db`：authors、papers、aliases、citation_edges、fulltexts、api_calls、negative_cache；WAL、TTL、负缓存。
+- `cache/cache.db`：authors、papers、aliases、citation_edges、fulltexts、api_calls、negative_cache；WAL、TTL；`negative_cache` 目前仅有存储接口，provider 尚未调用。
 - 全文文本存 `cache/fulltexts/<text_sha256>.txt`，PDF 存 `cache/pdfs/<pdf_sha256>.pdf`；Evidence 只读缓存做校验。
 - 来源链：local_pdf → openalex_pdf → arxiv_pdf → s2_full_document。
 - 解析链：PyMuPDF（可用时）→ pdftotext（当前环境可用）→ GROBID（可选）→ s2_native。
-- 单 PDF 下载+解析总超时 60s；`pdf_sha256` 哈希原始字节，`text_sha256` 哈希抽取文本；quote 校验使用 `text_sha256`。
+- 每个候选来源的下载+解析超时 60s（多来源会累加）；`pdf_sha256` 哈希原始字节，`text_sha256` 哈希抽取文本；quote 校验使用 `text_sha256`。
 - 显式版本不可用返回 `NOT_FOUND`；全部来源失败返回 `FULLTEXT_UNAVAILABLE`，`details.attempts` 逐项记录。
 
 ---
@@ -545,7 +541,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 校验器**不**做：
 
 - 引用语义是否支持 claim（仍需人工抽查）；
-- 报告章节与证据状态的完整矩阵校验：该职责已由 `src/mcp_tools/report_rules.py` 执行，Writer 与 `FinalizingPhase` 共用；`verify.py` 只校验轨迹结构、引用可达和预算一致性；
+- 报告章节与证据状态的完整矩阵校验：该职责已由 `src/mcp_tools/report_rules.py` 执行，Writer 与 `FinalizingPhase` 共用；`verify.py` 只校验轨迹结构、blob ref 与事件 seq 的一致性、引用可达和预算一致性；
 - `needs_review` / `metadata_only` / `unknown` 的章节位置判断：同样在 `report_rules.py`，不在 `verify.py`。
 
 ---
@@ -603,7 +599,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] OpenAlex：OPENALEX_API_KEY（可选 OPENALEX_MAILTO）
 [ ] S2：S2_API_KEY（未配置时接受 OpenAlex 兜底、contexts_available=false）
 [ ] conda run -n nlp python -m compileall -q src test
-[ ] conda run -n nlp python -m pytest -q test          # 当前 145 passed
+[ ] conda run -n nlp python -m pytest -q test          # 当前 178 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 真实 OpenAlex 冒烟：search_authors / get_author / list_author_works / list_citations
 [ ] 选一个 runs/ses_xxx，运行 python -m src -- verify --session ...

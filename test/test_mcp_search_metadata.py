@@ -290,6 +290,35 @@ async def test_resolve_paper_prefers_exact_doi() -> None:
 
 
 @pytest.mark.anyio
+async def test_resolve_paper_keeps_usage_from_failed_doi_lookup() -> None:
+    failed = NotFound(
+        "missing doi",
+        details={
+            "usage": [
+                {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0}
+            ]
+        },
+    )
+    exact = _paper("doi:10.1/a", title="Attention Is All You Need")
+    response = ProviderResponse(
+        data={"candidates": [exact]},
+        provider="openalex",
+        usage=_usage("openalex", 0.001),
+    )
+    bundle = FakeProviderBundle(get_paper=failed, search_papers=response)
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    result = await service.resolve_paper(
+        ResolvePaperInput(doi="10.1/missing", title="Attention Is All You Need")
+    )
+
+    assert result.data["resolved"] is True
+    usage = {item["provider"]: item["count"] for item in result.api_usage}
+    assert usage == {"semantic_scholar": 1, "openalex": 1}
+    assert result.cost_usd == 0.001
+
+
+@pytest.mark.anyio
 async def test_resolve_paper_title_uses_similarity_threshold() -> None:
     exact = _paper("doi:10.1/a", title="Attention Is All You Need")
     medium = _paper("doi:10.1/b", title="Attention Is All You Need Today")

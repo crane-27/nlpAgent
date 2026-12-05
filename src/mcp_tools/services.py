@@ -29,7 +29,7 @@ def build_services(runtime: Runtime, *, session_id: str | None = None) -> Servic
         citations=CitationServiceImpl(runtime, providers),
         fulltext=FulltextService(runtime, providers),
         evidence=EvidenceService(runtime, session_id=effective_session),
-        writer=WriterServiceImpl(runtime),
+        writer=WriterServiceImpl(runtime, session_id=effective_session),
     )
 
 

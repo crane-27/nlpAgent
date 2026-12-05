@@ -5,11 +5,12 @@ import shutil
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+import pymupdf
 import pytest
 
-from src.core.errors import FulltextUnavailable, InvalidArgument, NotFound
+from src.core.errors import FulltextUnavailable, InvalidArgument, NotFound, UpstreamError
 from src.mcp_tools.cache import Cache
-from src.mcp_tools.contracts import ProviderResponse
+from src.mcp_tools.contracts import ProviderResponse, ProviderUsage
 from src.mcp_tools.http import HttpClient, HttpResponse
 from src.mcp_tools.runtime import Runtime, RuntimeConfig
 from src.mcp_tools.schemas import GetFulltextInput, SearchWithinPaperInput
@@ -59,16 +60,23 @@ class FakeTransport:
 
 
 class FakeProvider:
-    def __init__(self, data: dict[str, Any] | None = None, *, error: BaseException | None = None) -> None:
+    def __init__(
+        self,
+        data: dict[str, Any] | None = None,
+        *,
+        error: BaseException | None = None,
+        usage: list[ProviderUsage] | None = None,
+    ) -> None:
         self.data = data or {"sources": [], "available_versions": []}
         self.error = error
+        self.usage = list(usage or [])
         self.calls: list[str] = []
 
     async def fulltext_sources(self, paper_id: str) -> ProviderResponse:
         self.calls.append(paper_id)
         if self.error is not None:
             raise self.error
-        return ProviderResponse(data=self.data, provider="fake")
+        return ProviderResponse(data=self.data, provider="fake", usage=self.usage)
 
 
 def response(url: str, status: int = 200, content: bytes = b"", headers: dict[str, str] | None = None) -> HttpResponse:
@@ -205,6 +213,35 @@ async def test_source_sha256_selects_cached_version_before_provider(runtime_fact
     assert data["text_sha256"] == row["text_sha256"]
     assert result.cached is True
     assert provider.calls == []
+
+
+@pytest.mark.anyio
+async def test_cached_result_after_provider_discovery_is_not_marked_cached(
+    runtime_factory,
+) -> None:
+    runtime = runtime_factory()
+    body = "Cached body.\n\nWe adopt the proposed method in our pipeline.\n"
+    runtime.cache.put_fulltext(
+        paper_id=PAPER_ID,
+        version="arxiv:v3",
+        parser="pdftotext",
+        parser_version="24.02.0",
+        text=body,
+        pdf_sha256="sha256:" + "2" * 64,
+        provider="arxiv_pdf",
+        url="https://example.test/paper-v3.pdf",
+    )
+    provider = FakeProvider(
+        {"sources": [], "available_versions": ["arxiv:v3"]},
+        usage=[ProviderUsage(provider="arxiv", count=1, cost_usd=0.0)],
+    )
+    service = FulltextService(runtime, provider)
+
+    result = await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+
+    assert provider.calls == [PAPER_ID]
+    assert result.api_usage == [{"provider": "arxiv", "count": 1, "cost_usd": 0.0}]
+    assert result.cached is False
 
 
 @pytest.mark.anyio
@@ -519,3 +556,140 @@ async def test_grobid_without_pdf_is_rejected(runtime_factory) -> None:
         await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID, parser="grobid"))
     assert "GROBID" in exc.value.message
     assert transport.calls == []
+
+
+def _blank_pdf() -> bytes:
+    document = pymupdf.open()
+    document.new_page()
+    data = document.tobytes()
+    document.close()
+    return data
+
+
+@pytest.mark.anyio
+async def test_empty_pdf_is_not_cached_as_fulltext(runtime_factory) -> None:
+    runtime = runtime_factory()
+    url = "https://example.test/blank.pdf"
+    transport = FakeTransport(
+        {url: response(url, content=_blank_pdf(), headers={"content-type": "application/pdf"})}
+    )
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "openalex_pdf", "url": url, "version": "published", "pdf": True}
+            ],
+            "available_versions": ["published"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    with pytest.raises(FulltextUnavailable) as exc:
+        await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    assert any(item["code"] == "FULLTEXT_UNAVAILABLE" for item in exc.value.details["attempts"])
+    assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
+
+
+@pytest.mark.anyio
+async def test_html_error_page_is_not_cached_as_s2_text(runtime_factory) -> None:
+    runtime = runtime_factory()
+    url = "https://example.test/fulltext"
+    html = b"<!doctype html><html><body>Access Denied</body></html>"
+    transport = FakeTransport(
+        {url: response(url, content=html, headers={"content-type": "text/html"})}
+    )
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "s2_full_document", "url": url, "version": "s2", "pdf": False}
+            ],
+            "available_versions": ["s2"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    with pytest.raises(FulltextUnavailable) as exc:
+        await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    assert any(item["code"] == "FULLTEXT_UNAVAILABLE" for item in exc.value.details["attempts"])
+    assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
+
+
+@pytest.mark.anyio
+async def test_failed_source_discovery_keeps_usage(runtime_factory) -> None:
+    runtime = runtime_factory()
+    provider = FakeProvider(
+        error=UpstreamError(
+            "provider failed",
+            details={
+                "usage": [
+                    {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0}
+                ]
+            },
+        )
+    )
+    service = FulltextService(runtime, provider)
+
+    with pytest.raises(FulltextUnavailable) as exc:
+        await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+
+    assert exc.value.details["usage"] == [
+        {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0}
+    ]
+
+
+@pytest.mark.anyio
+async def test_empty_cached_fulltext_is_ignored(runtime_factory) -> None:
+    runtime = runtime_factory()
+    put_paper(runtime)
+    runtime.cache.put_fulltext(
+        paper_id=PAPER_ID,
+        version="published",
+        parser="s2_native",
+        parser_version="s2",
+        text="",
+        pdf_sha256=None,
+        provider="s2_full_document",
+        url="https://example.test/empty",
+    )
+    url = "https://example.test/paper.pdf"
+    pdf_bytes = (FIXTURES / "tiny_paper.pdf").read_bytes()
+    transport = FakeTransport({url: response(url, content=pdf_bytes)})
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "openalex_pdf", "url": url, "version": "published", "pdf": True}
+            ],
+            "available_versions": ["published"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    result = await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    assert result.data["text_sha256"] != sha256_text("")
+    assert "adopt" in normalize_text(result.data["excerpt"]).lower()
+
+
+@pytest.mark.anyio
+async def test_s2_arxiv_pdf_url_without_suffix_is_parsed_as_pdf(runtime_factory) -> None:
+    runtime = runtime_factory()
+    url = "https://arxiv.org/pdf/2101.00001"
+    pdf_bytes = (FIXTURES / "tiny_paper.pdf").read_bytes()
+    transport = FakeTransport(
+        {url: response(url, content=pdf_bytes, headers={"content-type": "application/pdf"})}
+    )
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "s2_full_document", "url": url, "version": "s2", "pdf": False}
+            ],
+            "available_versions": ["s2"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    result = await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    assert result.data["pdf_sha256"] == sha256_bytes(pdf_bytes)
+    assert result.data["parser"] in {"pymupdf", "pdftotext"}

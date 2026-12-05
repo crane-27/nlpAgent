@@ -266,6 +266,23 @@ def verify_session(path: str | Path) -> dict[str, Any]:
             llm_tokens += _usage_tokens(event.get("usage"))
             request_ref = event.get("request_ref")
             response_ref = event.get("response_ref")
+            expected_ref = f"llm_logs/{seq}.json"
+            if isinstance(response_ref, str) and response_ref and response_ref != expected_ref:
+                _error(
+                    errors,
+                    "REF_SEQ_MISMATCH",
+                    f"response_ref {response_ref!r} must be {expected_ref!r}",
+                    seq=seq,
+                    path=response_ref,
+                )
+            if isinstance(request_ref, str) and request_ref and request_ref != expected_ref:
+                _error(
+                    errors,
+                    "REF_SEQ_MISMATCH",
+                    f"request_ref {request_ref!r} must be {expected_ref!r}",
+                    seq=seq,
+                    path=request_ref,
+                )
             log = read_blob(response_ref, seq)
             if request_ref != response_ref:
                 read_blob(request_ref, seq)
@@ -381,6 +398,15 @@ def verify_session(path: str | Path) -> dict[str, Any]:
             tool_calls += 1
             seq = event.get("seq") if isinstance(event.get("seq"), int) else 0
             response_ref = event.get("response_ref")
+            expected_ref = f"tool_logs/{seq}.json"
+            if isinstance(response_ref, str) and response_ref and response_ref != expected_ref:
+                _error(
+                    errors,
+                    "REF_SEQ_MISMATCH",
+                    f"response_ref {response_ref!r} must be {expected_ref!r}",
+                    seq=seq,
+                    path=response_ref,
+                )
             log = read_blob(response_ref, seq)
             if isinstance(log, dict):
                 _scan_secret_keys(log, errors, seq=seq, path=str(response_ref or "tool_logs"))

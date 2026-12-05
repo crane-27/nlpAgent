@@ -7,6 +7,7 @@ import pytest
 from src.core.errors import InvalidArgument, NotFound
 from src.core.session import SessionStore
 from src.mcp_tools.report import WriterServiceImpl
+from src.mcp_tools.report_rules import validate_report
 from src.mcp_tools.runtime import Runtime, RuntimeConfig
 from src.mcp_tools.schemas import EditReportInput, ReadReportInput, WriteReportInput
 from src.utils import sha256_text
@@ -120,7 +121,7 @@ def _setup(tmp_path: Path) -> tuple[SessionStore, WriterServiceImpl]:
         "evidence.json", {"session_id": SESSION_ID, "evidence": _evidence()}
     )
     runtime = Runtime(RuntimeConfig(runs_dir=runs, cache_dir=tmp_path / "cache"))
-    return store, WriterServiceImpl(runtime)
+    return store, WriterServiceImpl(runtime, session_id=SESSION_ID)
 
 
 def _write(markdown: str, *, overwrite: bool = False) -> WriteReportInput:
@@ -141,6 +142,55 @@ def _issue_sections(exc, reason: str) -> set[str]:
         for item in error.details.get("issues", [])
         if item["reason"] == reason
     }
+
+
+async def test_write_report_rejects_other_session(tmp_path: Path) -> None:
+    store, _writer = _setup(tmp_path)
+    other = SessionStore.create(tmp_path / "runs", "ses_writer002")
+    writer = WriterServiceImpl(
+        _writer.runtime, session_id=SESSION_ID
+    )
+
+    with pytest.raises(InvalidArgument) as exc:
+        await writer.write_report(
+            WriteReportInput(
+                session_id=other.session_id,
+                markdown=VALID_REPORT,
+            )
+        )
+
+    assert exc.value.details["reason"] == "session_mismatch"
+    assert not (other.root / "report.md").exists()
+    assert not (store.root / "report.md").exists()
+
+
+async def test_write_report_requires_required_sections(tmp_path: Path) -> None:
+    _store, writer = _setup(tmp_path)
+    markdown = "## 1. 调研范围与方法\n\n方法 [E0001]\n"
+
+    with pytest.raises(InvalidArgument) as exc:
+        await writer.write_report(_write(markdown))
+
+    reasons = _reason_set(exc.value)
+    assert "missing_section" in reasons
+    assert {"2", "3", "5", "6"} == _issue_sections(exc.value, "missing_section")
+
+
+async def test_write_report_rejects_short_evidence_id(tmp_path: Path) -> None:
+    _store, writer = _setup(tmp_path)
+    markdown = VALID_REPORT.replace("[E0001]", "[E1]", 1)
+
+    with pytest.raises(InvalidArgument) as exc:
+        await writer.write_report(_write(markdown))
+
+    unknown = [
+        item
+        for item in exc.value.details["issues"]
+        if item["reason"] == "unknown_evidence"
+    ]
+    assert unknown == [
+        {"section": "1", "evidence_id": "E1", "reason": "unknown_evidence"}
+    ]
 
 
 async def test_write_report_accepts_full_matrix(tmp_path: Path) -> None:
@@ -216,6 +266,32 @@ async def test_write_report_rejects_matrix_violations(
         await writer.write_report(_write(markdown))
 
     assert expected_reasons <= _reason_set(exc.value)
+
+
+async def test_write_report_requires_bound_session(tmp_path: Path) -> None:
+    store, _writer = _setup(tmp_path)
+    unbound = WriterServiceImpl(
+        Runtime(
+            RuntimeConfig(
+                runs_dir=store.runs_dir, cache_dir=tmp_path / "cache"
+            )
+        )
+    )
+
+    with pytest.raises(InvalidArgument) as exc:
+        await unbound.write_report(_write(VALID_REPORT))
+
+    assert exc.value.details["reason"] == "session_id_required"
+    assert not (store.root / "report.md").exists()
+
+
+async def test_write_report_allows_evidence_without_coverage_block(tmp_path: Path) -> None:
+    _store, writer = _setup(tmp_path)
+    markdown = VALID_REPORT.replace(
+        "#### 3.1.1 检索与覆盖\n\nscanned=10 returned=5\n\n", "", 1
+    )
+
+    await writer.write_report(_write(markdown))
 
 
 async def test_write_report_rejects_missing_work_evidence(tmp_path: Path) -> None:
@@ -391,3 +467,39 @@ async def test_edit_report_missing_is_not_found(tmp_path: Path) -> None:
         await writer.edit_report(
             EditReportInput(session_id=SESSION_ID, find="x", replace="y")
         )
+
+
+def test_unknown_relation_in_section_6_requires_metadata_only() -> None:
+    evidence = _evidence() + [
+        {
+            "evidence_id": "E0004",
+            "session_id": SESSION_ID,
+            "status": "verified",
+            "verification": "fulltext",
+            "relations": ["unknown"],
+        }
+    ]
+    markdown = VALID_REPORT.replace("| [E0001] | verified |", "| [E0004] | verified |", 1)
+
+    validation = validate_report(markdown, evidence, session_id=SESSION_ID)
+
+    assert not validation.ok
+    assert any(
+        issue.reason == "unknown_relation_forbidden"
+        and issue.section == "6"
+        and issue.evidence_id == "E0004"
+        for issue in validation.issues
+    )
+
+
+def test_writer_and_finalizer_reject_missing_evidence_status() -> None:
+    evidence = [{"evidence_id": "E0001", "relations": ["background"], "verification": "abstract"}]
+
+    validation = validate_report(VALID_REPORT, evidence, session_id=SESSION_ID)
+
+    assert not validation.ok
+    assert any(
+        issue.reason == "invalid_evidence_status"
+        and issue.evidence_id == "E0001"
+        for issue in validation.issues
+    )
