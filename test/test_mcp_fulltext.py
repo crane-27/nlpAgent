@@ -190,7 +190,13 @@ async def test_local_pdf_double_hash_and_quote_locator(tmp_path: Path, runtime_f
 @pytest.mark.anyio
 async def test_source_sha256_selects_cached_version_before_provider(runtime_factory) -> None:
     runtime = runtime_factory()
-    body = "Cached body.\n\nWe adopt the proposed method in our pipeline.\n"
+    body = (
+        "Cached body.\n\n"
+        "We adopt the proposed method in our pipeline.\n"
+        "The evaluation covers three datasets and three random seeds.\n"
+        "Results are stable across runs and reproduce the reported gains.\n"
+        "We also release the protocol and the implementation artifacts.\n"
+    )
     row = runtime.cache.put_fulltext(
         paper_id=PAPER_ID,
         version="arxiv:v3",
@@ -220,7 +226,13 @@ async def test_cached_result_after_provider_discovery_is_not_marked_cached(
     runtime_factory,
 ) -> None:
     runtime = runtime_factory()
-    body = "Cached body.\n\nWe adopt the proposed method in our pipeline.\n"
+    body = (
+        "Cached body.\n\n"
+        "We adopt the proposed method in our pipeline.\n"
+        "The evaluation covers three datasets and three random seeds.\n"
+        "Results are stable across runs and reproduce the reported gains.\n"
+        "We also release the protocol and the implementation artifacts.\n"
+    )
     runtime.cache.put_fulltext(
         paper_id=PAPER_ID,
         version="arxiv:v3",
@@ -566,6 +578,17 @@ def _blank_pdf() -> bytes:
     return data
 
 
+def _pdf_with_text(text: str) -> bytes:
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_textbox(
+        pymupdf.Rect(72, 72, 540, 770), text, fontsize=10, fontname="helv"
+    )
+    data = document.tobytes()
+    document.close()
+    return data
+
+
 @pytest.mark.anyio
 async def test_empty_pdf_is_not_cached_as_fulltext(runtime_factory) -> None:
     runtime = runtime_factory()
@@ -587,6 +610,45 @@ async def test_empty_pdf_is_not_cached_as_fulltext(runtime_factory) -> None:
     with pytest.raises(FulltextUnavailable) as exc:
         await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
     assert any(item["code"] == "FULLTEXT_UNAVAILABLE" for item in exc.value.details["attempts"])
+    assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
+
+
+@pytest.mark.anyio
+async def test_boilerplate_pdf_text_is_not_cached_as_fulltext(runtime_factory) -> None:
+    runtime = runtime_factory()
+    url = "https://example.test/boilerplate.pdf"
+    boilerplate = "Preparing to download ...\n" + (
+        "This is filler text for a failed download page. " * 20
+    )
+    transport = FakeTransport(
+        {
+            url: response(
+                url,
+                content=_pdf_with_text(boilerplate),
+                headers={"content-type": "application/pdf"},
+            )
+        }
+    )
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "openalex_pdf", "url": url, "version": "published", "pdf": True}
+            ],
+            "available_versions": ["published"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    with pytest.raises(FulltextUnavailable) as exc:
+        await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    attempts = exc.value.details["attempts"]
+    assert any(
+        item["source"] == "openalex_pdf"
+        and item["code"] == "FULLTEXT_UNAVAILABLE"
+        and "download/error page" in item["message"]
+        for item in attempts
+    )
     assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
 
 
@@ -613,6 +675,41 @@ async def test_html_error_page_is_not_cached_as_s2_text(runtime_factory) -> None
         await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
     assert any(item["code"] == "FULLTEXT_UNAVAILABLE" for item in exc.value.details["attempts"])
     assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
+
+
+@pytest.mark.anyio
+async def test_html_error_page_is_not_cached_as_pdf(runtime_factory) -> None:
+    runtime = runtime_factory()
+    url = "https://example.test/paper.pdf"
+    html = (
+        b"<!doctype html><html><head><title>Preparing to download ...</title>"
+        b"</head><body>HHS Vulnerability Disclosure</body></html>"
+    )
+    transport = FakeTransport(
+        {url: response(url, content=html, headers={"content-type": "application/pdf"})}
+    )
+    runtime.http = HttpClient(transport)
+    provider = FakeProvider(
+        {
+            "sources": [
+                {"source": "openalex_pdf", "url": url, "version": "published", "pdf": True}
+            ],
+            "available_versions": ["published"],
+        }
+    )
+    service = FulltextService(runtime, provider)
+
+    with pytest.raises(FulltextUnavailable) as exc:
+        await service.get_fulltext(GetFulltextInput(paper_id=PAPER_ID))
+    attempts = exc.value.details["attempts"]
+    assert any(
+        item["source"] == "openalex_pdf"
+        and item["code"] == "FULLTEXT_UNAVAILABLE"
+        and "HTML" in item["message"]
+        for item in attempts
+    )
+    assert runtime.cache.list_fulltext_versions(PAPER_ID) == []
+    assert list(runtime.cache.pdfs_dir.glob("*.pdf")) == []
 
 
 @pytest.mark.anyio

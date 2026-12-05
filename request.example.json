@@ -1,0 +1,26 @@
+{
+  "scholar": {
+    "name": "陈谐",
+    "orcid": "0000-0001-7423-617X",
+    "affiliation": "Shanghai Jiao Tong University",
+    "aliases": ["Xie Chen", "陈 谐"]
+  },
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "max_works": 1,
+    "max_citations_per_work": 10,
+    "max_fulltexts": 5,
+    "triage_top_k": 10
+  },
+  "budget": {
+    "max_wall_minutes": 30,
+    "max_llm_calls": 80,
+    "max_llm_tokens": 500000,
+    "max_tool_calls": 400,
+    "max_triage_llm_calls": 30,
+    "max_s2_requests": 300,
+    "max_openalex_usd": 0.5,
+    "max_arxiv_requests": 50
+  }
+}

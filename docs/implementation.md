@@ -1,7 +1,8 @@
 # citeAgent Orchestrator 与 LLM 接入说明
 
+> **状态说明（2026-12-05）**：本文档记录 0.2.0 的实现细节；真实端到端运行、最新修复与当前测试数（180 passed）见 `README.md` 和 `docs/handover.md`。
 > 版本：0.2.0
-> 日期：2026-12-05  
+> 日期：2026-12-05
 > 对应代码：`src/`、`test/`、`src/mcp_tools/`
 > 配套契约：`docs/mcp-contracts.md`、`docs/initialPlan.md`
 > 说明文档用途：记录已实现内容、接口契约、轨迹格式与验证方法，供人工与后续 Agent 交叉核对。
@@ -10,7 +11,7 @@
 
 ## 1. 本次完成范围
 
-本次完成“控制面 + MCP 服务端 + 学术数据适配 + 证据/报告链路”，P0–P5 已集成；本地 mock HTTP 全流程可端到端跑通。
+本次完成“控制面 + MCP 服务端 + 学术数据适配 + 证据/报告链路”，P0–P5 已集成；本地 mock HTTP 全流程与真实端到端均可跑通。
 
 已完成：
 
@@ -26,13 +27,13 @@
 - 全局缓存：SQLite `cache/cache.db`，authors / papers / aliases / citation_edges / fulltexts / api_calls / negative_cache。
 - 轨迹系统：`events.jsonl`、`status.json`、`llm_logs/`、`tool_logs/`。
 - 校验器：`src/verify.py`，检查序号、引用、hash、请求头、消息合法性、reasoning 保留、脱敏和预算一致性。
-- 测试：当前 178 个 pytest 用例通过。
+- 测试：当前 180 个 pytest 用例通过。
 
 **尚未完成 / 本轮不包含**：
 
-- 真实 LLM 端到端运行（测试使用 fake LLM / fake HTTP；真实 provider 的 reasoning、429、超时仍需实测）。
+- 真实 LLM 端到端已在 `runs/ses_e2e002` 跑通；极端限流、超时和不同 provider 的 reasoning 差异仍可能影响稳定性。
 - 真实 S2 API key 尚未配置；匿名 `paper/{id}` 可用，`citations` 可能 400/429，系统会按设计回退 OpenAlex（缺失 `contexts`）。
-- 真实 S2 + 真实 OpenAlex + 真实 LLM 的完整纵向切片尚未跑；当前全流程由本地 mock HTTP + 真实 MCP/服务代码验证。
+- 真实 S2 + 真实 OpenAlex + 真实 LLM 已跑通一次（S2 为匿名）；有 key 后仍需补验 contexts/intents 与 `/paper/{id}/full-document`。
 - 报告语义支持性校验：Writer 只保证引用结构、E 编号与状态矩阵；quote 是否真正支持 claim 仍需人工抽查。
 - 前端文件协议 / 轮询界面未实现。
 
@@ -47,7 +48,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 178 passed
+# 180 passed
 
 conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 # 1 passed
@@ -61,12 +62,13 @@ conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
   - `list_citations` 返回 citing papers，方向正确；S2 失败时 `contexts_available=false`。
 - **S2 匿名冒烟**：`paper/{id}` 成功；`citations` 因匿名/字段限制可能 400/429，系统会回退 OpenAlex。
 - **本地 mock HTTP 全流程**：真实 `src.mcp_server` + provider + cache + 全文 + evidence + writer + Finalizing，生成 `evidence.csv` / `manifest.json`；仅上游数据是 mock。
+- **真实 LLM + OpenAlex 端到端**：`runs/ses_e2e002` 最终 `completed / COMPLETED`，`verify ok: true`；11 条证据、19 KB 报告。
 
 说明：
 
-- `pytest` 结果包含真实 stdio MCP echo server、MCP server 契约、provider/服务单测、报告矩阵、路径安全、全流程 mock 等测试。
-- 历史控制面冒烟 `/tmp/opencode/e2e_phases/...` 不再作为当前验收样本；以 `test/test_mcp_full_flow.py` 和真实 OpenAlex 冒烟为准。
-- 当前 `src/`、`test/`、`docs/` 均已纳入 git；运行产物 `runs/`、`cache/` 仍被忽略。
+- `pytest` 结果包含真实 stdio MCP echo server、MCP server 契约、provider/服务单测、报告矩阵、路径安全、全流程 mock、HTML/占位页拒绝等测试。
+- 历史控制面冒烟 `/tmp/opencode/e2e_phases/...` 不再作为当前验收样本；以 `test/test_mcp_full_flow.py`、真实 OpenAlex 冒烟和 `runs/ses_e2e002` 为准。
+- 当前 `src/`、`test/`、`docs/`、`README.md` 均已纳入 git；运行产物 `runs/`、`cache/` 仍被忽略。
 
 ---
 
@@ -119,7 +121,7 @@ test/
     academic_mock.py    # 本地 S2/OpenAlex/arXiv/PDF mock
     tiny_paper.pdf
     s2_fulltext.txt
-  test_*.py             # 178 个测试
+  test_*.py             # 180 个测试
 ```
 
 ---
@@ -578,16 +580,18 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 
 ## 12. 已知限制与后续
 
-1. **真实 LLM 端到端未验证**：测试使用 fake LLM / fake HTTP server；真实 provider 的 reasoning 兼容性、429、超时、tool call 格式仍需实测。
+1. **真实 LLM 端到端已验证一次**：`runs/ses_e2e002` 完成 `completed / COMPLETED` 且 `verify ok: true`；不同 provider 的 reasoning 兼容性、429、超时仍需持续观察。
 2. **S2 API key 未配置**：匿名 `paper/{id}` 可用；`citations` 可能 400/429，系统按设计回退 OpenAlex，`contexts_available=false`，报告只能得到无语境证据。
-3. **真实双 API + 真实 LLM 全流程未跑**：OpenAlex key 已可用，S2 仍待 key；当前全流程由本地 mock HTTP + 真实 MCP/服务代码验证。
+3. **真实双 API + 真实 LLM 全流程已跑通一次**（S2 为匿名）：OpenAlex key 已可用；S2 有 key 后仍需补验 contexts/intents 与 `/paper/{id}/full-document`。
 4. **OpenAlex 预算/限流**：匿名共享 `$0.10/天`，key 为 `$1/天`、30 RPS；单条 work 免费，list/search/PDF 有成本。`OpenAlexProvider` 目前按端点估算成本，未读取所有 `x-ratelimit-*` 响应头。
 5. **全文解析器依赖环境**：PyMuPDF 已安装；否则回退 `pdftotext`；GROBID 可选，未部署时不能单独作为全文来源。
 6. **通用阶段策略**：`RECORDING_EVIDENCE` / `WRITING_REPORT` 仍是通用 tool loop；“证据不足时补查/换版本”由模型在循环中决定，未做独立规则引擎。
 7. **报告语义支持性**：Writer 只保证引用结构、E 编号、章节矩阵；quote 是否真正支持 claim 仍需人工抽查。
 8. **`x-stainless-*` 未移除**：只替换了 `User-Agent`；如需完全自定义指纹，需要自定义 HTTP transport。
 9. **前端未实现**：`status.json` / `events.jsonl` 文件协议仍在，但没有 HTTP 前端/轮询界面。
-10. **Git 状态**：`src/`、`test/`、`docs/` 已纳入版本控制；运行产物 `runs/`、`cache/` 被忽略。
+10. **Git 状态**：`src/`、`test/`、`docs/`、`README.md` 已纳入版本控制；运行产物 `runs/`、`cache/` 被忽略。
+11. **HTML 假全文已修复**：PDF 分支先检查 HTML/占位页；`MIN_FULLTEXT_CHARS` 为 200。不要把阈值调低。
+12. **证据 relation 与报告一致性待复核**：真实样本中已核验证据均为 `background`，报告将其中 3 条解释为“实质性正向（作为基线被评测）”；需要统一字段或明确说明检索标签与正文归类的区别。
 
 ---
 
@@ -599,7 +603,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] OpenAlex：OPENALEX_API_KEY（可选 OPENALEX_MAILTO）
 [ ] S2：S2_API_KEY（未配置时接受 OpenAlex 兜底、contexts_available=false）
 [ ] conda run -n nlp python -m compileall -q src test
-[ ] conda run -n nlp python -m pytest -q test          # 当前 178 passed
+[ ] conda run -n nlp python -m pytest -q test          # 当前 180 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 真实 OpenAlex 冒烟：search_authors / get_author / list_author_works / list_citations
 [ ] 选一个 runs/ses_xxx，运行 python -m src -- verify --session ...

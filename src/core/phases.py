@@ -841,6 +841,8 @@ def _selected_candidate_summary(ctx: PhaseContext) -> list[dict[str, Any]]:
                     "triage_score": candidate.get("triage_score"),
                     "fulltext_checked": bool(candidate.get("fulltext_checked")),
                     "text_sha256": candidate.get("text_sha256"),
+                    "abstract_sha256": citing.get("abstract_sha256"),
+                    "record_sha256": citing.get("record_sha256"),
                     "abstract": (citing.get("abstract") or "")[:1200],
                     "tldr": citing.get("tldr"),
                 }
@@ -863,10 +865,18 @@ class RecordingEvidencePhase:
             "你正在为引用调研报告记录可回查的证据。规则：\n"
             "1. 每条 claim 对应一条证据，证据必须能回到工具返回的原文；\n"
             "2. quote 必须逐字来自工具返回，不得改写；\n"
-            "3. metadata_only 证据只能使用 unknown 关系，且 status 必须为 needs_review；\n"
-            "4. 先调用 search_within_paper 或 get_fulltext 定位原文，再调用 record_evidence；\n"
-            "5. 不要编造 paper_id、hash 或引文；\n"
-            "6. 完成必要证据后停止调用工具并输出简短总结。"
+            "3. metadata_only 证据只能使用 relations=['unknown']、needs_review=true、"
+            "quote 必须为空字符串，source_sha256 必须等于该 citing 论文的 record_sha256；\n"
+            "4. abstract 证据的 quote 必须逐字来自摘要，source_sha256 必须等于 "
+            "abstract_sha256；\n"
+            "5. fulltext 证据的 quote 必须逐字来自 get_fulltext / search_within_paper "
+            "返回的文本，source_sha256 必须等于 text_sha256；\n"
+            "6. 先调用 search_within_paper 或 get_fulltext 定位原文，再调用 "
+            "record_evidence；\n"
+            "7. 全文确实不可得时，直接使用 metadata_only + unknown + 空 quote 记录，"
+            "不要反复重试同一个错误；\n"
+            "8. 不要编造 paper_id、hash 或引文；\n"
+            "9. 完成必要证据后停止调用工具并输出简短总结。"
         )
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
@@ -875,7 +885,9 @@ class RecordingEvidencePhase:
             f"session_id: {ctx.store.session_id}\n"
             "以下是 triage 后进入核查的候选（target 表示被调研的代表作，citing 表示引用它的论文）：\n"
             + json_dumps(summary, pretty=True)
-            + "\n\n请为关键引用关系记录证据。"
+            + "\n\n每条候选已给出 record_sha256 / abstract_sha256 / text_sha256；"
+            "请按 verification 选择对应 hash。\n"
+            "请为关键引用关系记录证据。"
         )
         loop = ToolLoop(
             llm=ctx.llm,

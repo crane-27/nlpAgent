@@ -53,10 +53,19 @@ _RETRYABLE_CODES = {
     ErrorCode.RATE_LIMITED,
     ErrorCode.UPSTREAM_ERROR,
 }
-# A blank page, an error page or a parser stub is not a usable paper.  The
-# threshold is deliberately low: this rejects empty/boilerplate responses, not
-# short legitimate abstracts that reached the fulltext chain.
-MIN_FULLTEXT_CHARS = 20
+# A blank page, an error page or a parser stub is not a usable paper.  Real
+# article fulltexts are much longer; this threshold rejects download/error
+# pages that still contain a few lines of boilerplate.
+MIN_FULLTEXT_CHARS = 200
+_PLACEHOLDER_MARKERS = (
+    "preparing to download",
+    "hhs vulnerability disclosure",
+    "access denied",
+    "enable javascript",
+    "just a moment",
+    "checking your browser",
+    "cf-browser-verification",
+)
 _PDF_MAGIC = b"%PDF-"
 _HTML_PREFIXES = (
     b"<!doctype html",
@@ -84,6 +93,14 @@ def _looks_like_html(data: bytes, content_type: str | None) -> bool:
 
 def _text_is_empty(text: str) -> bool:
     return len(normalize_text(text)) < MIN_FULLTEXT_CHARS
+
+
+def _looks_like_placeholder(text: str) -> bool:
+    """Reject download/error pages that survive the byte-length check."""
+    normalized = normalize_text(text).casefold()
+    if len(normalized) >= 2000:
+        return False
+    return any(marker in normalized for marker in _PLACEHOLDER_MARKERS)
 
 
 @dataclass(frozen=True)
@@ -845,6 +862,20 @@ class FulltextService:
             )
             return None, attempts
 
+        # A provider may advertise a PDF URL but return an HTML interstitial
+        # (e.g. PMC's "Preparing to download ..." page).  Reject it before the
+        # PDF parser or cache sees it.
+        if _looks_like_html(data, content_type):
+            attempts.append(
+                _attempt(
+                    source.source,
+                    "FULLTEXT_UNAVAILABLE",
+                    "fulltext response is an HTML page, not paper text",
+                    retryable=False,
+                )
+            )
+            return None, attempts
+
         # S2 advertises text sources by URL, but arXiv's ``/pdf/<id>`` form
         # often has no ``.pdf`` suffix.  Trust the bytes/content type as well as
         # the provider hint so a real PDF is never fed to the UTF-8 decoder.
@@ -912,6 +943,16 @@ class FulltextService:
                         )
                     )
                     continue
+                if _looks_like_placeholder(result.text):
+                    attempts.append(
+                        _attempt(
+                            source.source,
+                            "FULLTEXT_UNAVAILABLE",
+                            "parsed PDF text is a download/error page",
+                            parser=parser.name,
+                        )
+                    )
+                    continue
                 record = self._store_fulltext(paper_id, source, result, pdf_sha256)
                 return record, attempts
             return None, attempts
@@ -932,15 +973,6 @@ class FulltextService:
                     source.source,
                     "INVALID_ARGUMENT",
                     "S2 native text cannot be parsed as a PDF",
-                )
-            )
-            return None, attempts
-        if _looks_like_html(data, content_type):
-            attempts.append(
-                _attempt(
-                    source.source,
-                    "FULLTEXT_UNAVAILABLE",
-                    "fulltext response is an HTML page, not paper text",
                 )
             )
             return None, attempts
@@ -975,6 +1007,15 @@ class FulltextService:
                     source.source,
                     "FULLTEXT_UNAVAILABLE",
                     "S2 full text is empty or too short",
+                )
+            )
+            return None, attempts
+        if _looks_like_placeholder(text):
+            attempts.append(
+                _attempt(
+                    source.source,
+                    "FULLTEXT_UNAVAILABLE",
+                    "S2 full text is a download/error page",
                 )
             )
             return None, attempts
