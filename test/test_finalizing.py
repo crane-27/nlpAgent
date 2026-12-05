@@ -167,3 +167,90 @@ async def test_finalizing_rejects_missing_evidence_ref(tmp_path: Path) -> None:
     assert outcome.error is not None
     assert outcome.error.code.value == "INVALID_ARGUMENT"
     assert not (store.root / "evidence.csv").exists()
+
+
+def _nested_evidence(session_id: str) -> dict:
+    return {
+        "session_id": session_id,
+        "evidence": [
+            {
+                "evidence_id": "E0001",
+                "session_id": session_id,
+                "target": {"paper_id": "doi:10.1/x", "title": "X nested"},
+                "citing": {
+                    "paper_id": "doi:10.1/y",
+                    "title": "Y nested",
+                    "year": 2023,
+                    "venue": "Venue",
+                },
+                "status": "verified",
+                "verification": "fulltext",
+                "relations": ["method_use"],
+                "quote": "we adopt the method",
+                "claim_zh": "使用了该方法",
+                "source": {
+                    "url": "https://example.invalid/x",
+                    "version": "published",
+                    "text_sha256": "sha256:t",
+                    "pdf_sha256": "sha256:p",
+                    "parser": "pymupdf",
+                    "parser_version": "1",
+                    "retrieved_at": "2026-12-05T00:00:00Z",
+                },
+            },
+            {
+                "evidence_id": "E0002",
+                "session_id": session_id,
+                "target": {"paper_id": "doi:10.1/x", "title": "X nested"},
+                "citing": {
+                    "paper_id": "doi:10.1/z",
+                    "title": "Z nested",
+                    "year": 2025,
+                },
+                "status": "needs_review",
+                "verification": "metadata_only",
+                "relations": ["unknown"],
+                "claim_zh": "未核查",
+            },
+        ],
+    }
+
+
+async def test_finalizing_accepts_nested_target_citing_shape(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_final789", phase=Phase.WRITING_REPORT)
+    store.write_document(
+        "citations.json",
+        {"schema_version": "1.0", "session_id": store.session_id, "works": [], "coverage": {}},
+    )
+    store.write_document("evidence.json", _nested_evidence(store.session_id))
+    store.write_document("report.md", _report(missing=False))
+
+    outcome = await FinalizingPhase().run(_context(store))
+
+    assert outcome.error is None
+    assert outcome.next_phase == Phase.COMPLETED
+    csv_text = store.read_document("evidence.csv")
+    assert "E0001,doi:10.1/x,X nested,doi:10.1/y,Y nested,2023,Venue" in csv_text
+    assert "E0002,doi:10.1/x,X nested,doi:10.1/z,Z nested,2025" in csv_text
+    manifest = store.read_document("manifest.json")
+    assert len(manifest["sources"]) == 1
+    assert manifest["sources"][0]["text_sha256"] == "sha256:t"
+
+
+async def test_finalizing_rejects_matrix_violation(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_final999", phase=Phase.WRITING_REPORT)
+    store.write_document(
+        "citations.json",
+        {"schema_version": "1.0", "session_id": store.session_id, "works": [], "coverage": {}},
+    )
+    store.write_document("evidence.json", _evidence(store.session_id))
+    report = _report(missing=False).replace("使用了方法 [E0001]", "使用了方法 [E0002]")
+    store.write_document("report.md", report)
+
+    outcome = await FinalizingPhase().run(_context(store))
+
+    assert outcome.error is not None
+    assert outcome.error.code.value == "INVALID_ARGUMENT"
+    reasons = {item["reason"] for item in outcome.error.details["issues"]}
+    assert "needs_review_forbidden" in reasons
+    assert not (store.root / "evidence.csv").exists()

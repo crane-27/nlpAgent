@@ -66,6 +66,7 @@ class AppConfig(ConfigModel):
     mcp: MCPConfig | None = None
     runs_dir: str = "runs"
     cache_dir: str = "cache"
+    local_pdf_dir: str = ""
     max_tool_result_chars: int = Field(default=20_000, ge=500)
     max_agent_steps: int = Field(default=12, ge=1, le=100)
 
@@ -194,5 +195,8 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     cache_dir = os.environ.get("CACHE_DIR")
     if cache_dir:
         config.cache_dir = cache_dir
+    local_pdf_dir = os.environ.get("CITEAGENT_LOCAL_PDF_DIR") or os.environ.get("LOCAL_PDF_DIR")
+    if local_pdf_dir:
+        config.local_pdf_dir = local_pdf_dir
 
     return config

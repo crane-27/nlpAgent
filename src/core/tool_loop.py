@@ -372,13 +372,16 @@ class ToolLoop:
             "duration_ms": result.duration_ms,
         }
         summary = _summarize_payload(result.payload)
+        payload_ok = not (
+            isinstance(result.payload, dict) and result.payload.get("ok") is False
+        )
         next_seq = self.store.seq + 1
         event = {
             "type": "tool_call",
             "tool": result.name,
             "mcp_request": event_request,
             "mcp_request_sha256": sha256_text(json_dumps(event_request)),
-            "ok": not result.is_error,
+            "ok": not result.is_error and payload_ok,
             "duration_ms": result.duration_ms,
             "response_summary": summary,
             "response_ref": f"tool_logs/{next_seq}.json",

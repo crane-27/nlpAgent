@@ -78,8 +78,19 @@ class RateLimited(CiteAgentError):
 
 
 class UpstreamError(CiteAgentError):
-    def __init__(self, message: str, *, details: dict[str, Any] | None = None) -> None:
-        super().__init__(ErrorCode.UPSTREAM_ERROR, message, retryable=True, details=details)
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = True,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            ErrorCode.UPSTREAM_ERROR,
+            message,
+            retryable=retryable,
+            details=details,
+        )
 
 
 class RequestTimeout(CiteAgentError):

@@ -1,0 +1,355 @@
+"""Default provider facade combining Semantic Scholar, OpenAlex and arXiv."""
+
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+from ...core.errors import CiteAgentError, NotFound
+from ..contracts import ProviderResponse, ProviderUsage
+from ..ids import canonical_author_id, canonical_paper_id
+from .arxiv import ArxivProvider
+from .base import (
+    FALLBACK_ERRORS,
+    extract_usage,
+    merge_usage,
+    usage_to_dicts,
+)
+from .openalex import OpenAlexProvider
+from .semantic_scholar import SemanticScholarProvider
+
+
+def _provider_label(payload: dict[str, Any]) -> str | None:
+    sources = payload.get("sources")
+    if isinstance(sources, list) and sources:
+        return "+".join(str(item) for item in sources if item)
+    source = payload.get("source")
+    return str(source) if source else None
+
+
+def _combine_provider_names(responses: Iterable[ProviderResponse]) -> str:
+    parts: list[str] = []
+    for response in responses:
+        for part in str(response.provider or "").split("+"):
+            if part and part not in parts:
+                parts.append(part)
+    return "+".join(parts) or "unknown"
+
+
+def _combine_usage(responses: Iterable[ProviderResponse]) -> list[ProviderUsage]:
+    items: list[ProviderUsage] = []
+    for response in responses:
+        items.extend(response.usage)
+    return merge_usage(items)
+
+
+class DefaultProviderBundle:
+    """Facade over the three upstream academic APIs.
+
+    Provider methods only handle HTTP, normalization, cache reads/writes and
+    usage accounting.  Source selection/fallback that belongs to the facade
+    (S2 citations -> OpenAlex) is handled here so services stay source-agnostic.
+    """
+
+    def __init__(
+        self,
+        runtime: Any,
+        *,
+        retry_attempts: int = 3,
+        retry_base_delay_s: float = 1.0,
+        retry_max_delay_s: float = 8.0,
+    ) -> None:
+        self.runtime = runtime
+        self.cache = runtime.cache
+        provider_kwargs = {
+            "retry_attempts": retry_attempts,
+            "retry_base_delay_s": retry_base_delay_s,
+            "retry_max_delay_s": retry_max_delay_s,
+        }
+        self.openalex = OpenAlexProvider(runtime, **provider_kwargs)
+        self.semantic_scholar = SemanticScholarProvider(runtime, **provider_kwargs)
+        self.arxiv = ArxivProvider(runtime, **provider_kwargs)
+
+    # ------------------------------------------------------------------
+    # Authors
+    # ------------------------------------------------------------------
+    async def search_authors(
+        self,
+        *,
+        name: str | None = None,
+        orcid: str | None = None,
+        affiliation: str | None = None,
+        homepage: str | None = None,
+        limit: int = 10,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        responses: list[ProviderResponse] = []
+        errors: list[CiteAgentError] = []
+        for provider in (self.openalex, self.semantic_scholar):
+            try:
+                response = await provider.search_authors(
+                    name=name,
+                    orcid=orcid,
+                    affiliation=affiliation,
+                    homepage=homepage,
+                    limit=limit,
+                )
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                errors.append(exc)
+            else:
+                usage.extend(response.usage)
+                responses.append(response)
+        if not responses:
+            if errors:
+                raise errors[-1]
+            return ProviderResponse(
+                data={"candidates": [], "total": 0},
+                provider="openalex+semantic_scholar",
+            )
+        candidates: list[dict[str, Any]] = []
+        for response in responses:
+            data = response.data if isinstance(response.data, dict) else {}
+            candidates.extend(data.get("candidates") or [])
+        cached = all(response.cached for response in responses) and not usage
+        return ProviderResponse(
+            data={"candidates": candidates},
+            provider=_combine_provider_names(responses),
+            usage=[] if cached else usage,
+            cached=cached,
+        )
+
+    async def get_author(self, author_id: str) -> ProviderResponse:
+        canonical = canonical_author_id(author_id)
+        if canonical.startswith("openalex:"):
+            provider = self.openalex
+        elif canonical.startswith("s2:"):
+            provider = self.semantic_scholar
+        else:  # pragma: no cover - canonical_author_id only emits these
+            raise NotFound("unsupported author id", details={"author_id": canonical})
+        return await provider.get_author(canonical)
+
+    async def list_author_works(
+        self,
+        author_id: str,
+        *,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        sort: str = "cited_by_count",
+        order: str = "desc",
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> ProviderResponse:
+        canonical = canonical_author_id(author_id)
+        if canonical.startswith("openalex:"):
+            provider = self.openalex
+        elif canonical.startswith("s2:"):
+            provider = self.semantic_scholar
+        else:  # pragma: no cover
+            raise NotFound("unsupported author id", details={"author_id": canonical})
+        return await provider.list_author_works(
+            canonical,
+            year_from=year_from,
+            year_to=year_to,
+            sort=sort,
+            order=order,
+            limit=limit,
+            cursor=cursor,
+        )
+
+    # ------------------------------------------------------------------
+    # Papers
+    # ------------------------------------------------------------------
+    async def search_papers(
+        self,
+        *,
+        title: str | None = None,
+        year: int | None = None,
+        authors: list[str] | None = None,
+        limit: int = 10,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        responses: list[ProviderResponse] = []
+        errors: list[CiteAgentError] = []
+        for provider in (self.semantic_scholar, self.openalex):
+            try:
+                response = await provider.search_papers(
+                    title=title, year=year, authors=authors, limit=limit
+                )
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                errors.append(exc)
+            else:
+                usage.extend(response.usage)
+                responses.append(response)
+        if not responses:
+            if errors:
+                raise errors[-1]
+            return ProviderResponse(
+                data={"candidates": [], "total": 0},
+                provider="semantic_scholar+openalex",
+            )
+        candidates: list[dict[str, Any]] = []
+        for response in responses:
+            data = response.data if isinstance(response.data, dict) else {}
+            candidates.extend(data.get("candidates") or [])
+        cached = all(response.cached for response in responses) and not usage
+        return ProviderResponse(
+            data={"candidates": candidates},
+            provider=_combine_provider_names(responses),
+            usage=[] if cached else usage,
+            cached=cached,
+        )
+
+    async def get_paper(self, paper_id: str) -> ProviderResponse:
+        canonical = canonical_paper_id(paper_id)
+        cached = self.cache.get_paper(canonical)
+        if cached is not None:
+            return ProviderResponse(
+                data=cached,
+                provider=_provider_label(cached) or "cache",
+                usage=[],
+                cached=True,
+            )
+        prefix = canonical.split(":", 1)[0]
+        if prefix == "openalex":
+            providers = (self.openalex,)
+        elif prefix == "s2":
+            providers = (self.semantic_scholar,)
+        elif prefix == "arxiv":
+            providers = (self.semantic_scholar, self.arxiv)
+        elif prefix == "doi":
+            providers = (self.openalex, self.semantic_scholar)
+        elif prefix == "pmid":
+            providers = (self.openalex, self.semantic_scholar)
+        else:  # pragma: no cover
+            raise NotFound("unsupported paper id", details={"paper_id": canonical})
+
+        usage: list[ProviderUsage] = []
+        last_error: CiteAgentError | None = None
+        for provider in providers:
+            try:
+                response = await provider.get_paper(canonical)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                last_error = exc
+                continue
+            usage.extend(response.usage)
+            cached_flag = response.cached and not usage
+            return ProviderResponse(
+                data=response.data,
+                provider=response.provider,
+                usage=[] if cached_flag else usage,
+                cached=cached_flag,
+            )
+        if last_error is not None:
+            last_error.details["usage"] = usage_to_dicts(merge_usage(usage))
+            raise last_error
+        raise NotFound("paper was not found", details={"paper_id": canonical})
+
+    # ------------------------------------------------------------------
+    # Citations
+    # ------------------------------------------------------------------
+    async def list_citations(
+        self,
+        paper_id: str,
+        *,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        limit: int = 200,
+        cursor: str | None = None,
+        include_contexts: bool = True,
+        include_intents: bool = True,
+        include_abstract: bool = True,
+        include_tldr: bool = True,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            response = await self.semantic_scholar.list_citations(
+                paper_id,
+                year_from=year_from,
+                year_to=year_to,
+                limit=limit,
+                cursor=cursor,
+                include_contexts=include_contexts,
+                include_intents=include_intents,
+                include_abstract=include_abstract,
+                include_tldr=include_tldr,
+            )
+        except FALLBACK_ERRORS as exc:
+            usage.extend(extract_usage(exc))
+            try:
+                fallback = await self.openalex.list_citations(
+                    paper_id,
+                    year_from=year_from,
+                    year_to=year_to,
+                    limit=limit,
+                    cursor=cursor,
+                    include_contexts=False,
+                    include_intents=False,
+                    include_abstract=include_abstract,
+                    include_tldr=False,
+                )
+            except CiteAgentError as fallback_exc:
+                usage.extend(extract_usage(fallback_exc))
+                fallback_exc.details["usage"] = usage_to_dicts(merge_usage(usage))
+                raise
+            usage.extend(fallback.usage)
+            return ProviderResponse(
+                data=fallback.data,
+                provider="openalex",
+                usage=usage,
+                cached=False,
+            )
+        return response
+
+    # ------------------------------------------------------------------
+    # Fulltext sources
+    # ------------------------------------------------------------------
+    async def fulltext_sources(self, paper_id: str) -> ProviderResponse:
+        canonical = canonical_paper_id(paper_id)
+        prefix = canonical.split(":", 1)[0]
+        if prefix == "openalex":
+            providers = (self.openalex,)
+        elif prefix == "s2":
+            providers = (self.semantic_scholar,)
+        elif prefix == "arxiv":
+            providers = (self.arxiv, self.semantic_scholar)
+        else:
+            providers = (self.openalex, self.arxiv, self.semantic_scholar)
+        usage: list[ProviderUsage] = []
+        responses: list[ProviderResponse] = []
+        for provider in providers:
+            try:
+                response = await provider.fulltext_sources(canonical)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                continue
+            usage.extend(response.usage)
+            responses.append(response)
+
+        sources: list[dict[str, Any]] = []
+        versions: list[str] = []
+        seen_sources: set[tuple[Any, Any, Any]] = set()
+        for response in responses:
+            data = response.data if isinstance(response.data, dict) else {}
+            for item in data.get("sources") or []:
+                if not isinstance(item, dict):
+                    continue
+                key = (item.get("source"), item.get("url"), item.get("version"))
+                if key in seen_sources:
+                    continue
+                seen_sources.add(key)
+                sources.append(item)
+            for version in data.get("available_versions") or []:
+                if version not in versions:
+                    versions.append(version)
+        return ProviderResponse(
+            data={
+                "paper_id": canonical,
+                "sources": sources,
+                "available_versions": versions,
+            },
+            provider=_combine_provider_names(responses) if responses else "openalex+arxiv+semantic_scholar",
+            usage=merge_usage(usage),
+            cached=bool(responses) and all(item.cached for item in responses) and not usage,
+        )

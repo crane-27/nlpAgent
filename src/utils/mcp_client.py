@@ -69,15 +69,29 @@ class MCPClient:
     orchestrator decides how to persist and summarize it.
     """
 
-    def __init__(self, config: MCPConfig) -> None:
+    def __init__(
+        self,
+        config: MCPConfig,
+        *,
+        env_overrides: Mapping[str, str] | None = None,
+        cwd: str | None = None,
+    ) -> None:
         self.config = config
+        self._env_overrides = dict(env_overrides or {})
+        self._cwd = cwd or config.cwd
         self._stack: AsyncExitStack | None = None
         self._session: ClientSession | None = None
         self._tools: list[Any] | None = None
 
     @classmethod
-    def from_config(cls, config: MCPConfig) -> "MCPClient":
-        return cls(config)
+    def from_config(
+        cls,
+        config: MCPConfig,
+        *,
+        env_overrides: Mapping[str, str] | None = None,
+        cwd: str | None = None,
+    ) -> "MCPClient":
+        return cls(config, env_overrides=env_overrides, cwd=cwd)
 
     @property
     def session(self) -> ClientSession:
@@ -91,11 +105,12 @@ class MCPClient:
         command = self.config.command or sys.executable
         env = dict(os.environ)
         env.update(self.config.env)
+        env.update(self._env_overrides)
         params = StdioServerParameters(
             command=command,
             args=list(self.config.args),
             env=env,
-            cwd=self.config.cwd,
+            cwd=self._cwd,
         )
         stack = AsyncExitStack()
         try:

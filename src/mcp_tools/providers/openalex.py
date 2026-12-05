@@ -1,0 +1,659 @@
+"""OpenAlex provider: authors, works, citations and OA locations."""
+
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+from ...core.errors import CiteAgentError, NotFound, UpstreamError
+from ...utils import utc_now
+from ..contracts import ProviderResponse, ProviderUsage
+from ..ids import (
+    canonical_author_id,
+    canonical_paper_id,
+    normalize_external_ids,
+)
+from .base import (
+    ProviderBase,
+    attach_usage,
+    build_paper_record,
+    clean_text,
+    dedupe_dicts,
+    reconstruct_abstract,
+    strip_orcid,
+)
+
+OPENALEX_BASE = "https://api.openalex.org"
+
+_AUTHOR_SELECT = (
+    "id,orcid,display_name,display_name_alternatives,works_count,cited_by_count,"
+    "summary_stats,affiliations,last_known_institutions,ids"
+)
+_WORK_SELECT = (
+    "id,doi,title,display_name,publication_year,publication_date,cited_by_count,"
+    "referenced_works_count,authorships,abstract_inverted_index,ids,"
+    "primary_location,best_oa_location,locations,type"
+)
+
+COST_WORK_LIST = 0.0001
+COST_SEARCH = 0.001
+COST_SINGLE = 0.0
+
+
+def _as_int(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class OpenAlexProvider(ProviderBase):
+    name = "openalex"
+
+    def __init__(self, runtime: Any, **kwargs: Any) -> None:
+        super().__init__(runtime, **kwargs)
+        config = getattr(runtime, "config", None)
+        self.api_key = getattr(config, "openalex_api_key", None) or None
+        self.mailto = getattr(config, "openalex_mailto", None) or None
+        self.base_url = str(
+            getattr(config, "openalex_base_url", OPENALEX_BASE) or OPENALEX_BASE
+        ).rstrip("/")
+        self.bucket = getattr(runtime, "openalex_bucket", None)
+        self.breaker = getattr(runtime, "openalex_breaker", None)
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+    def _auth_params(self) -> dict[str, Any]:
+        params: dict[str, Any] = {}
+        if self.api_key:
+            params["api_key"] = self.api_key
+        if self.mailto:
+            params["mailto"] = self.mailto
+        return params
+
+    def _normalize_author(self, raw: Mapping[str, Any]) -> dict[str, Any]:
+        raw_ids = raw.get("ids") if isinstance(raw.get("ids"), Mapping) else {}
+        author_id = canonical_author_id(str(raw.get("id") or raw_ids.get("openalex")))
+        affiliations: list[str] = []
+        for item in raw.get("affiliations") or []:
+            if isinstance(item, Mapping):
+                institution = item.get("institution") or {}
+                name = clean_text(institution.get("display_name") or item.get("display_name"))
+            else:
+                name = clean_text(item)
+            if name and name not in affiliations:
+                affiliations.append(name)
+        for item in raw.get("last_known_institutions") or []:
+            name = clean_text(item.get("display_name") if isinstance(item, Mapping) else item)
+            if name and name not in affiliations:
+                affiliations.append(name)
+        aliases = [
+            clean_text(alias)
+            for alias in (raw.get("display_name_alternatives") or [])
+            if clean_text(alias)
+        ]
+        summary = raw.get("summary_stats") if isinstance(raw.get("summary_stats"), Mapping) else {}
+        return {
+            "author_id": author_id,
+            "name": clean_text(raw.get("display_name")) or author_id,
+            "aliases": sorted(set(aliases)),
+            "orcid": strip_orcid(raw.get("orcid") or raw_ids.get("orcid")),
+            "affiliations": affiliations,
+            "homepage": clean_text(raw.get("homepage_url")),
+            "works_count": _as_int(raw.get("works_count")),
+            "cited_by_count": _as_int(raw.get("cited_by_count")),
+            "h_index": _as_int(summary.get("h_index")),
+            "sources": ["openalex"],
+            "match": {"confidence": "low", "reasons": []},
+        }
+
+    @staticmethod
+    def _extract_arxiv(raw: Mapping[str, Any]) -> str | None:
+        ids = raw.get("ids") if isinstance(raw.get("ids"), Mapping) else {}
+        # Prefer the explicit ``arxiv`` key.  OpenAlex also stores the DOI
+        # ``10.48550/arXiv.*``; matching the substring "arxiv" in every value
+        # would mistake the DOI URL for an arXiv identifier.
+        for key, value in ids.items():
+            if str(key).lower() == "arxiv" and isinstance(value, str) and value.strip():
+                return value
+        for value in ids.values():
+            if isinstance(value, str) and "arxiv.org/" in value.lower():
+                return value
+        for location in raw.get("locations") or []:
+            if not isinstance(location, Mapping):
+                continue
+            for key in ("landing_page_url", "pdf_url"):
+                value = location.get(key)
+                if isinstance(value, str) and "arxiv.org/" in value.lower():
+                    return value
+        return None
+
+    def _normalize_work(
+        self, raw: Mapping[str, Any], *, author_id: str | None = None, abstract_source: str = "openalex"
+    ) -> dict[str, Any]:
+        raw_ids = raw.get("ids") if isinstance(raw.get("ids"), Mapping) else {}
+        work_id = raw.get("id") or raw_ids.get("openalex")
+        if not work_id:
+            raise UpstreamError("OpenAlex work is missing an id")
+        external_raw: dict[str, Any] = {
+            "doi": raw_ids.get("doi") or raw.get("doi"),
+            "openalex": work_id,
+            "pmid": raw_ids.get("pmid"),
+        }
+        arxiv = self._extract_arxiv(raw)
+        if arxiv:
+            external_raw["arxiv"] = arxiv
+        external_ids = normalize_external_ids(external_raw)
+        if not external_ids.get("openalex"):
+            raise UpstreamError("OpenAlex work has no usable work id", details={"id": work_id})
+        paper_id = canonical_paper_id("openalex:" + str(external_ids["openalex"]))
+        # Prefer DOI/arXiv canonical ids when present.
+        if external_ids.get("doi"):
+            paper_id = canonical_paper_id("doi:" + str(external_ids["doi"]))
+        elif external_ids.get("arxiv"):
+            paper_id = canonical_paper_id("arxiv:" + str(external_ids["arxiv"]))
+
+        authors: list[dict[str, Any]] = []
+        author_position: str | None = None
+        for authorship in raw.get("authorships") or []:
+            if not isinstance(authorship, Mapping):
+                continue
+            author = authorship.get("author") or {}
+            name = clean_text(author.get("display_name") or authorship.get("raw_author_name"))
+            aid_raw = author.get("id")
+            aid: str | None = None
+            if aid_raw:
+                try:
+                    aid = canonical_author_id(str(aid_raw))
+                except CiteAgentError:
+                    aid = None
+            if name or aid:
+                authors.append({"name": name or "", "author_id": aid})
+            if author_id and aid == author_id:
+                author_position = clean_text(authorship.get("author_position"))
+        if author_position is None and author_id:
+            for authorship in raw.get("authorships") or []:
+                if not isinstance(authorship, Mapping):
+                    continue
+                author = authorship.get("author") or {}
+                try:
+                    aid = canonical_author_id(str(author.get("id")))
+                except CiteAgentError:
+                    continue
+                if aid == author_id:
+                    author_position = clean_text(authorship.get("author_position"))
+                    break
+
+        venue = None
+        for key in ("primary_location", "best_oa_location", "host_venue"):
+            location = raw.get(key)
+            if isinstance(location, Mapping):
+                source = location.get("source")
+                if isinstance(source, Mapping):
+                    venue = clean_text(source.get("display_name"))
+                if not venue:
+                    venue = clean_text(location.get("display_name"))
+                if venue:
+                    break
+
+        oa_locations: list[dict[str, Any]] = []
+        versions: list[dict[str, Any]] = []
+        seen_locations: set[tuple[str | None, str | None]] = set()
+        for location in raw.get("locations") or []:
+            if not isinstance(location, Mapping):
+                continue
+            landing = clean_text(location.get("landing_page_url"))
+            pdf = clean_text(location.get("pdf_url"))
+            if not landing and not pdf:
+                continue
+            key = (landing, pdf)
+            if key in seen_locations:
+                continue
+            seen_locations.add(key)
+            version = clean_text(location.get("version"))
+            oa_locations.append(
+                {
+                    "url": landing or pdf,
+                    "version": version,
+                    "pdf_url": pdf,
+                    "source": "openalex",
+                }
+            )
+            if version:
+                versions.append(
+                    {
+                        "paper_id": paper_id,
+                        "version": version,
+                        "source": "openalex",
+                        "url": landing or pdf,
+                    }
+                )
+        if not oa_locations:
+            for key in ("best_oa_location", "primary_location"):
+                location = raw.get(key)
+                if not isinstance(location, Mapping):
+                    continue
+                landing = clean_text(location.get("landing_page_url"))
+                pdf = clean_text(location.get("pdf_url"))
+                if not landing and not pdf:
+                    continue
+                version = clean_text(location.get("version"))
+                oa_locations.append(
+                    {"url": landing or pdf, "version": version, "pdf_url": pdf, "source": "openalex"}
+                )
+                if version:
+                    versions.append(
+                        {
+                            "paper_id": paper_id,
+                            "version": version,
+                            "source": "openalex",
+                            "url": landing or pdf,
+                        }
+                    )
+        if arxiv:
+            try:
+                arxiv_canonical = canonical_paper_id("arxiv:" + str(arxiv))
+                versions.append(
+                    {
+                        "paper_id": arxiv_canonical,
+                        "version": "arxiv",
+                        "source": "arxiv",
+                        "url": "https://arxiv.org/abs/" + str(external_ids.get("arxiv")),
+                    }
+                )
+            except CiteAgentError:
+                pass
+
+        paper = build_paper_record(
+            paper_id=paper_id,
+            external_ids=external_ids,
+            title=clean_text(raw.get("title") or raw.get("display_name")),
+            abstract=reconstruct_abstract(raw.get("abstract_inverted_index")),
+            authors=authors,
+            year=_as_int(raw.get("publication_year")),
+            venue=venue,
+            publication_date=clean_text(raw.get("publication_date")),
+            citation_count=_as_int(raw.get("cited_by_count")),
+            reference_count=_as_int(raw.get("referenced_works_count")),
+            oa_locations=dedupe_dicts(oa_locations, ("url", "version", "pdf_url")),
+            versions=dedupe_dicts(versions, ("paper_id", "version", "source", "url")),
+            source="openalex",
+            abstract_source=abstract_source,
+        )
+        paper["author_position"] = author_position
+        paper["type"] = raw.get("type")
+        return paper
+
+    def _normalize_citation(self, raw: Mapping[str, Any], target_id: str) -> dict[str, Any]:
+        citing = self._normalize_work(raw)
+        citing["abstract_source"] = "openalex"
+        return {
+            "target_paper_id": target_id,
+            "citing_paper": citing,
+            "contexts": [],
+            "contexts_available": False,
+            "intents": [],
+            "is_influential": None,
+            "source": "openalex",
+            "fetched_at": utc_now(),
+        }
+
+    # ------------------------------------------------------------------
+    # Provider API
+    # ------------------------------------------------------------------
+    async def search_authors(
+        self,
+        *,
+        name: str | None = None,
+        orcid: str | None = None,
+        affiliation: str | None = None,
+        homepage: str | None = None,
+        limit: int = 10,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            params: dict[str, Any] = {
+                "per-page": max(1, min(int(limit), 50)),
+                "select": _AUTHOR_SELECT,
+                **self._auth_params(),
+            }
+            cost = COST_SEARCH
+            clean_orcid = strip_orcid(orcid)
+            if clean_orcid:
+                params["filter"] = "orcid:" + str(clean_orcid)
+                cost = COST_WORK_LIST
+            elif name:
+                params["search"] = name
+            else:
+                return self._response({"candidates": [], "total": 0}, usage)
+            payload = await self._get_json(
+                self.base_url + "/authors",
+                params=params,
+                usage=usage,
+                endpoint="authors_search",
+                cost_usd=cost,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            results = payload.get("results") or []
+            candidates = []
+            for raw in results:
+                if not isinstance(raw, Mapping):
+                    continue
+                author = self._normalize_author(raw)
+                self._put_author(author)
+                candidates.append(author)
+            total = (payload.get("meta") or {}).get("count")
+            return self._response({"candidates": candidates, "total": total}, usage)
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def get_author(self, author_id: str) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            canonical = canonical_author_id(author_id)
+            if not canonical.startswith("openalex:"):
+                raise NotFound("author id is not an OpenAlex id", details={"author_id": canonical})
+            cached = self._cached_author(canonical)
+            if cached is not None:
+                return self._response(cached, usage, cached=True, provider="openalex")
+            work_id = canonical.split(":", 1)[1]
+            payload = await self._get_json(
+                f"{self.base_url}/authors/{work_id}",
+                params={"select": _AUTHOR_SELECT, **self._auth_params()},
+                usage=usage,
+                endpoint="author",
+                cost_usd=COST_SINGLE,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            if not isinstance(payload, Mapping):
+                raise UpstreamError("OpenAlex author response is not an object")
+            author = self._normalize_author(payload)
+            self._put_author(author)
+            return self._response(author, usage)
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def list_author_works(
+        self,
+        author_id: str,
+        *,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        sort: str = "cited_by_count",
+        order: str = "desc",
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            canonical = canonical_author_id(author_id)
+            if not canonical.startswith("openalex:"):
+                raise NotFound("author id is not an OpenAlex id", details={"author_id": canonical})
+            work_author = canonical.split(":", 1)[1]
+            page = 1
+            if cursor:
+                try:
+                    page = max(1, int(cursor))
+                except (TypeError, ValueError):
+                    page = 1
+            per_page = max(1, min(int(limit), 100))
+            filters = [f"authorships.author.id:{work_author}"]
+            if year_from is not None and year_to is not None:
+                filters.append(f"publication_year:{int(year_from)}-{int(year_to)}")
+            elif year_from is not None:
+                filters.append(f"publication_year:>{int(year_from) - 1}")
+            elif year_to is not None:
+                filters.append(f"publication_year:<{int(year_to) + 1}")
+            sort_field = {
+                "cited_by_count": "cited_by_count",
+                "year": "publication_year",
+                "title": "display_name",
+            }.get(sort, "cited_by_count")
+            params: dict[str, Any] = {
+                "filter": ",".join(filters),
+                "sort": f"{sort_field}:{'desc' if order == 'desc' else 'asc'}",
+                "per-page": per_page,
+                "page": page,
+                "select": _WORK_SELECT,
+                **self._auth_params(),
+            }
+            payload = await self._get_json(
+                self.base_url + "/works",
+                params=params,
+                usage=usage,
+                endpoint="author_works",
+                cost_usd=COST_WORK_LIST,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            results = payload.get("results") or []
+            works = []
+            for raw in results:
+                if not isinstance(raw, Mapping):
+                    continue
+                work = self._normalize_work(raw, author_id=canonical)
+                self._put_paper(work)
+                works.append(work)
+            meta = payload.get("meta") or {}
+            total = _as_int(meta.get("count"))
+            fetched = (page - 1) * per_page + len(works)
+            next_cursor = str(page + 1) if total is not None and fetched < total else None
+            return self._response(
+                {
+                    "author_id": canonical,
+                    "works": works,
+                    "total": total,
+                    "next_cursor": next_cursor,
+                },
+                usage,
+            )
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def search_papers(
+        self,
+        *,
+        title: str | None = None,
+        year: int | None = None,
+        authors: list[str] | None = None,
+        limit: int = 10,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            if not title:
+                return self._response({"candidates": [], "total": 0}, usage)
+            params: dict[str, Any] = {
+                "search": title,
+                "per-page": max(1, min(int(limit), 50)),
+                "select": _WORK_SELECT,
+                **self._auth_params(),
+            }
+            if year is not None:
+                params["filter"] = f"publication_year:{int(year)}"
+            payload = await self._get_json(
+                self.base_url + "/works",
+                params=params,
+                usage=usage,
+                endpoint="works_search",
+                cost_usd=COST_SEARCH,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            results = payload.get("results") or []
+            candidates = []
+            for raw in results:
+                if not isinstance(raw, Mapping):
+                    continue
+                paper = self._normalize_work(raw)
+                self._put_paper(paper)
+                candidates.append(paper)
+            total = (payload.get("meta") or {}).get("count")
+            return self._response({"candidates": candidates, "total": total}, usage)
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def get_paper(self, paper_id: str) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            canonical = canonical_paper_id(paper_id)
+            cached = self._cached_paper(canonical)
+            if cached is not None:
+                return self._response(cached, usage, cached=True, provider="openalex")
+            prefix, _, value = canonical.partition(":")
+            if prefix == "openalex":
+                url = f"{self.base_url}/works/{value}"
+            elif prefix == "doi":
+                url = f"{self.base_url}/works/https://doi.org/{value}"
+            elif prefix == "pmid":
+                url = f"{self.base_url}/works/pmid:{value}"
+            else:
+                raise NotFound(
+                    "OpenAlex cannot resolve this paper id directly",
+                    details={"paper_id": canonical},
+                )
+            payload = await self._get_json(
+                url,
+                params={"select": _WORK_SELECT, **self._auth_params()},
+                usage=usage,
+                endpoint="work",
+                cost_usd=COST_SINGLE,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            if not isinstance(payload, Mapping):
+                raise UpstreamError("OpenAlex work response is not an object")
+            paper = self._normalize_work(payload)
+            self._put_paper(paper)
+            return self._response(paper, usage)
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def list_citations(
+        self,
+        paper_id: str,
+        *,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        limit: int = 200,
+        cursor: str | None = None,
+        include_contexts: bool = True,
+        include_intents: bool = True,
+        include_abstract: bool = True,
+        include_tldr: bool = True,
+    ) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            canonical = canonical_paper_id(paper_id)
+            if canonical.startswith("openalex:"):
+                work_id = canonical.split(":", 1)[1]
+                target_paper: dict[str, Any] = {"external_ids": {"openalex": work_id}}
+            else:
+                paper_resp = await self.get_paper(canonical)
+                usage.extend(paper_resp.usage)
+                target_paper = paper_resp.data if isinstance(paper_resp.data, Mapping) else {}
+                work_id = (target_paper.get("external_ids") or {}).get("openalex")
+                if not work_id:
+                    raise NotFound(
+                        "OpenAlex work id could not be resolved",
+                        details={"paper_id": canonical},
+                    )
+            filters = [f"cites:{work_id}"]
+            if year_from is not None and year_to is not None:
+                filters.append(f"publication_year:{int(year_from)}-{int(year_to)}")
+            elif year_from is not None:
+                filters.append(f"publication_year:>{int(year_from) - 1}")
+            elif year_to is not None:
+                filters.append(f"publication_year:<{int(year_to) + 1}")
+            params: dict[str, Any] = {
+                "filter": ",".join(filters),
+                "per-page": max(1, min(int(limit), 100)),
+                "cursor": cursor or "*",
+                "select": _WORK_SELECT,
+                **self._auth_params(),
+            }
+            payload = await self._get_json(
+                self.base_url + "/works",
+                params=params,
+                usage=usage,
+                endpoint="works_cites",
+                cost_usd=COST_WORK_LIST,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+            results = payload.get("results") or []
+            citations = []
+            for raw in results:
+                if not isinstance(raw, Mapping):
+                    continue
+                citation = self._normalize_citation(raw, canonical)
+                if not include_abstract:
+                    citation["citing_paper"]["abstract"] = None
+                    citation["citing_paper"]["abstract_sha256"] = None
+                    citation["citing_paper"]["abstract_source"] = None
+                if not include_tldr:
+                    citation["citing_paper"]["tldr"] = None
+                citations.append(citation)
+            meta = payload.get("meta") or {}
+            return self._response(
+                {
+                    "paper_id": canonical,
+                    "citations": citations,
+                    "total": _as_int(meta.get("count")),
+                    "next": clean_text(meta.get("next_cursor")),
+                    "contexts_available": False,
+                },
+                usage,
+            )
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def fulltext_sources(self, paper_id: str) -> ProviderResponse:
+        usage: list[ProviderUsage] = []
+        try:
+            canonical = canonical_paper_id(paper_id)
+            if canonical.startswith("openalex:"):
+                work_id = canonical.split(":", 1)[1]
+                paper_resp = await self.get_paper("openalex:" + work_id)
+            else:
+                paper_resp = await self.get_paper(canonical)
+            usage.extend(paper_resp.usage)
+            paper = paper_resp.data if isinstance(paper_resp.data, Mapping) else {}
+            sources: list[dict[str, Any]] = []
+            versions: list[str] = []
+            for location in paper.get("oa_locations") or []:
+                if not isinstance(location, Mapping):
+                    continue
+                pdf_url = clean_text(location.get("pdf_url"))
+                if not pdf_url:
+                    continue
+                version = clean_text(location.get("version")) or "unknown"
+                sources.append(
+                    {
+                        "source": "openalex_pdf",
+                        "url": pdf_url,
+                        "version": version,
+                        "pdf": True,
+                    }
+                )
+                if version not in versions:
+                    versions.append(version)
+            sources = dedupe_dicts(sources, ("source", "url", "version"))
+            return self._response(
+                {
+                    "paper_id": canonical,
+                    "sources": sources,
+                    "available_versions": versions,
+                },
+                usage,
+            )
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise

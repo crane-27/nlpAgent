@@ -1,2 +1,4 @@
 openai
 mcp
+pymupdf
+pytest

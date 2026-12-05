@@ -1,0 +1,239 @@
+# MCP P1–P5 实现契约
+
+> 状态：实现契约，P1–P5 并行开发依据。  
+> 代码接口以 `src/mcp_tools/contracts.py` 为准；本文件补充数据形状、语义和文件归属。  
+> 不在本阶段修改 `docs/initialPlan.md` 的冻结契约；如有冲突，以 `initialPlan.md` 为准并先报告。
+
+---
+
+## 1. 分层与调用方向
+
+```text
+registry.py（工具名/参数校验）
+  → Services（ScholarService / CitationService / FulltextService / EvidenceService / WriterService）
+    → ProviderBundle（Semantic Scholar / OpenAlex / arXiv 的 facade）
+      → runtime.http + runtime.cache + 限流器
+```
+
+- `registry.py` 只做参数校验、request_id、异常转 envelope；领域逻辑在 service。
+- Provider 只做上游请求、字段归一化、缓存读写和 `ProviderUsage` 统计；不写 session 文件。
+- Evidence/Writer 只读写 session 文件；Evidence 读 cache，不写 cache。
+- 所有 service 方法接收 Pydantic 输入模型，返回 `ToolResult`（见 `envelope.py`）。
+
+---
+
+## 2. 统一数据形状
+
+### 2.1 Scholar
+
+```json
+{
+  "author_id": "openalex:A123",
+  "name": "Ada Lovelace",
+  "aliases": [],
+  "orcid": null,
+  "affiliations": [],
+  "homepage": null,
+  "works_count": 120,
+  "cited_by_count": 8000,
+  "h_index": 45,
+  "sources": ["openalex"],
+  "match": {"confidence": "high", "reasons": ["ORCID 精确匹配"]}
+}
+```
+
+`search_authors` 返回 `{"candidates": [Scholar, ...]}`。
+`get_author` 返回 `Scholar`。
+`confidence` 只能是 `high/medium/low`；只有 ORCID 精确匹配为 `high`。
+
+### 2.2 Paper
+
+```json
+{
+  "paper_id": "doi:10.1000/abc",
+  "external_ids": {"doi": "...", "arxiv": "...", "s2": "...", "openalex": "...", "pmid": null},
+  "title": "...",
+  "abstract": "...",
+  "abstract_sha256": "sha256:...",
+  "record_sha256": "sha256:...",
+  "authors": [{"name": "...", "author_id": "..."}],
+  "year": 2020,
+  "venue": "...",
+  "publication_date": "2020-01-01",
+  "citation_count": 100,
+  "reference_count": 40,
+  "oa_locations": [{"url": "...", "version": "publishedVersion", "pdf_url": "...", "source": "openalex"}],
+  "versions": [{"paper_id": "...", "version": "publishedVersion", "source": "openalex", "url": "..."}],
+  "source": "openalex",
+  "fetched_at": "2026-12-05T10:00:00Z"
+}
+```
+
+- `paper_id` 用 `ids.canonical_paper_id`；版本后缀不进入规范 ID。
+- `abstract_sha256` 为摘要 hash；无摘要为 `null`。
+- `record_sha256` 用 `ids.stable_record_sha256`，排除 `fetched_at` / `citation_count`。
+- `list_author_works` 返回 `{"author_id": "...", "works": [Paper/Work], "total": 120, "next_cursor": null}`。
+- `search_papers` 返回 `{"resolved": true, "paper_id": "...", "match_confidence": "high", "candidates": []}` 或 `{"resolved": false, "candidates": [...]}`。
+- `get_paper` 返回 `Paper`。
+
+### 2.3 Citation
+
+```json
+{
+  "citing_paper": {
+    "paper_id": "doi:...",
+    "title": "...",
+    "year": 2024,
+    "venue": "...",
+    "authors": [{"name": "...", "author_id": "..."}],
+    "abstract": "...",
+    "abstract_sha256": "sha256:...",
+    "abstract_source": "semantic_scholar",
+    "tldr": "...",
+    "external_ids": {},
+    "versions": [],
+    "citation_count": 42
+  },
+  "contexts": ["..."],
+  "contexts_available": true,
+  "intents": ["methodology"],
+  "is_influential": true,
+  "source": "semantic_scholar"
+}
+```
+
+`list_citations` provider 返回：
+
+```json
+{
+  "paper_id": "doi:...",
+  "citations": [Citation, ...],
+  "total": 321,
+  "next": "200",
+  "contexts_available": true
+}
+```
+
+- 方向必须是 `citations`（谁引用了目标论文），不是 `references`。
+- OpenAlex 兜底时 `contexts=[]`、`contexts_available=false`、`abstract_source="openalex"`。
+- `next` 是本页之后的上游 cursor/offset；service 负责 scan_limit、去重、排序、截断。
+
+### 2.4 Fulltext source
+
+`fulltext_sources` provider 返回：
+
+```json
+{
+  "paper_id": "doi:...",
+  "sources": [
+    {"source": "openalex_pdf", "url": "https://...pdf", "version": "published", "pdf": true},
+    {"source": "arxiv_pdf", "url": "https://...pdf", "version": "arxiv:v7", "pdf": true},
+    {"source": "s2_full_document", "url": "https://...", "version": "s2", "pdf": false}
+  ],
+  "available_versions": ["published", "arxiv:v7"]
+}
+```
+
+`source` 只能是 `openalex_pdf` / `arxiv_pdf` / `s2_full_document`；本地 PDF 由 FulltextService 自己加，不出现在 provider 返回中。
+
+### 2.5 ToolResult
+
+```python
+ToolResult(
+    data={...},
+    provider="semantic_scholar+openalex",
+    cached=False,
+    cost_usd=0.0001,
+    api_usage=[{"provider": "openalex", "count": 1, "cost_usd": 0.0001}],
+)
+```
+
+- `api_usage` 必须覆盖失败的上游请求；缓存命中不产生 usage。
+- `cached=True` 只表示本次工具调用没有上游请求。
+- 预算只通过 `meta.api_usage` 传达，service 不直接改 BudgetTracker。
+
+---
+
+## 3. Search 语义
+
+### 3.1 `search_scholars`
+
+- 同时查 OpenAlex / S2；任一失败可用另一来源。
+- 合并只用 ORCID、姓名+机构、主页、别名；`match.reasons` 不写未使用信号。
+- 不自动选第一条；候选为空返回 `NOT_FOUND`。
+
+### 3.2 `list_author_works`
+
+- 只返回目标 author_id 的作品。
+- 年份过滤、排序、游标分页。
+- 合并 arXiv/published 版本；规范 ID 不带 `vN`。
+
+### 3.3 `resolve_paper` / `get_paper`
+
+- DOI/arXiv 精确匹配优先；标题只做候选，低于阈值返回 `resolved=false`。
+- `record_sha256` 必须稳定；同一论文重复查询 hash 不变。
+
+### 3.4 `list_citations`
+
+- S2 首选，OpenAlex `cites:` 兜底。
+- `scan_limit` 默认 `min(4*limit, 200)`，最大 200。
+- 先去重（按 citing paper_id），再排序，再截断到 `limit`。
+- 排序 tie-breaker：`year desc`、`paper_id asc`；`sort=provider` 保留上游顺序。
+- 返回 `scanned/returned/deduped` 与 `citations.json` 一致。
+- 每次返回的 citation 写入 `cache.put_citation_edge`。
+
+---
+
+## 4. Fulltext / Evidence / Writer 语义
+
+### 4.1 Fulltext
+
+- 来源链：local_pdf → openalex_pdf → arxiv_pdf → s2_full_document。
+- 解析链：pymupdf（可用时）→ pdftotext（系统可用）→ grobid（可选）→ s2_native。
+- 单 PDF 下载/解析总超时 60s（`RuntimeConfig.pdf_timeout_s`）。
+- `pdf_sha256` 哈希原始字节；`text_sha256` 哈希解析文本；quote 校验用 `text_sha256`。
+- 版本选择：`source_sha256` > 显式 version > published > accepted > submitted > 最新 arXiv。
+- 失败返回 `FULLTEXT_UNAVAILABLE`，`details.attempts` 记录每个来源/解析器。
+- `search_within_paper` 只读缓存，不触发下载。
+
+### 4.2 Evidence
+
+- `record_evidence` 强制：引用边存在、quote 子串匹配、source hash 匹配、关系/证据等级匹配。
+- `metadata_only` + `unknown` + 空 quote；status 固定 `needs_review`。
+- `needs_review=true` 允许 fulltext 证据标记待复核。
+- 去重键 `(citing,target,version,quote_hash)`；冲突返回 `EVIDENCE_CONFLICT`；同键 hash 不同返回 `SOURCE_MISMATCH`。
+- `evidence.json` 顶层 `{session_id, evidence:[...]}`；原子写；session 锁；最大 5MB。
+- 证据对象统一使用 `target` / `citing` / `source`，同时保留顶层 `target_paper_id` / `citing_paper_id` 便于现有 finalizer 兼容。
+
+### 4.3 Writer
+
+- `report_rules.py` 提供共享校验：章节解析、`[E####]`、3.x 覆盖、状态矩阵。
+- 1–6 节所有 E 必须存在；3.2/3.3 禁止 `needs_review`/`metadata_only`/`unknown`；3.4/5 允许；4 只允许 `verified`；6 允许但 `needs_review` 需标“未验证”。
+- 每个 3.x 至少一个 E，或 `3.x.1` 有 `returned=0`。
+- `write_report` 默认不覆盖；`edit_report` 字面替换 + 重新校验 + 原子替换。
+- 报告最大 200 KB；失败保留原文件。
+- FinalizingPhase 必须复用 `report_rules.py`，不要保留第二套判断。
+
+---
+
+## 5. 错误、预算与缓存
+
+- 只使用 `src/core/errors.py` 冻结错误码；不要新增错误码。
+- Provider 429 → `RateLimited`；5xx/解析失败 → `UpstreamError`；超时 → `RequestTimeout`；404 → `NotFound`。
+- 只对 `RATE_LIMITED` / `UPSTREAM_ERROR` / `TIMEOUT` 重试，最多 3 次，指数退避 + jitter。
+- 缓存只由 Search/Provider 写；Evidence 只读；Writer 不访问 cache。
+- `api_calls` 每次上游请求写一条；不记录 API key。
+- API key 只从环境变量读取：`S2_API_KEY`、`OPENALEX_API_KEY`、`OPENALEX_MAILTO`。
+
+---
+
+## 6. 本阶段文件归属
+
+| Lane | 任务 | 允许写 |
+|---|---|---|
+| A | P1+P2：providers + 学者/作品/论文/被引 | `src/mcp_tools/providers/*`、`src/mcp_tools/search/{scholars,works,papers,citations}.py`、`src/mcp_tools/search/__init__.py`、对应测试 |
+| B | P3+P4：全文 + 证据 | `src/mcp_tools/search/fulltext.py`、`src/mcp_tools/parsers.py`、`src/mcp_tools/evidence.py`、对应测试 |
+| C | P5：Writer + Finalizing | `src/mcp_tools/report.py`、`src/mcp_tools/report_rules.py`、`src/core/phases.py`、对应测试 |
+| Integration | 装配 Services、替换 registry stub、e2e | `src/mcp_tools/services.py`、`src/mcp_tools/registry.py`、`test/test_mcp_integration.py` |
+
+禁止修改：`src/mcp_tools/contracts.py`、`schemas.py`、`cache.py`、`runtime.py`、`http.py`、`paths.py`、`ids.py`、`envelope.py`，除非先报告并由 Integration 统一改。

@@ -1,0 +1,177 @@
+"""Server runtime: configuration, cache, HTTP client and provider limiters."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .cache import Cache
+from .http import HttpClient, HttpxTransport
+from .ratelimit import CircuitBreaker, MinIntervalLimiter, TokenBucket
+
+
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name)
+    return value if value not in (None, "") else default
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
+def _env_int(name: str, default: int) -> int:
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        return int(raw)
+    except ValueError:
+        return default
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = _env(name)
+    if not raw:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class RuntimeConfig:
+    runs_dir: Path
+    cache_dir: Path
+    local_pdf_dir: Path | None = None
+    session_id: str | None = None
+    offline: bool = False
+    s2_api_key: str | None = None
+    openalex_api_key: str | None = None
+    openalex_mailto: str | None = None
+    grobid_url: str | None = None
+    s2_base_url: str = "https://api.semanticscholar.org/graph/v1"
+    openalex_base_url: str = "https://api.openalex.org"
+    arxiv_api_url: str = "https://export.arxiv.org/api/query"
+    allow_loopback: bool = False
+    http_timeout_s: float = 30.0
+    pdf_timeout_s: float = 60.0
+    max_pdf_bytes: int = 50 * 1024 * 1024
+    metadata_ttl_days: int = 30
+    citations_ttl_days: int = 7
+    negative_ttl_minutes: int = 10
+
+    @classmethod
+    def from_env(cls) -> "RuntimeConfig":
+        runs_dir = Path(_env("CITEAGENT_RUNS_DIR", _env("RUNS_DIR", "runs"))).expanduser()
+        cache_dir = Path(_env("CITEAGENT_CACHE_DIR", _env("CACHE_DIR", "cache"))).expanduser()
+        local_pdf = _env("CITEAGENT_LOCAL_PDF_DIR", _env("LOCAL_PDF_DIR", ""))
+        return cls(
+            runs_dir=runs_dir,
+            cache_dir=cache_dir,
+            local_pdf_dir=Path(local_pdf).expanduser() if local_pdf else None,
+            session_id=os.environ.get("CITEAGENT_SESSION_ID") or None,
+            offline=_env_bool("CITEAGENT_OFFLINE"),
+            s2_api_key=os.environ.get("S2_API_KEY") or None,
+            openalex_api_key=os.environ.get("OPENALEX_API_KEY") or None,
+            openalex_mailto=(
+                os.environ.get("OPENALEX_MAILTO")
+                or os.environ.get("CITEAGENT_OPENALEX_MAILTO")
+                or None
+            ),
+            grobid_url=os.environ.get("GROBID_URL") or None,
+            s2_base_url=_env(
+                "CITEAGENT_S2_BASE_URL", "https://api.semanticscholar.org/graph/v1"
+            ).rstrip("/"),
+            openalex_base_url=_env(
+                "CITEAGENT_OPENALEX_BASE_URL", "https://api.openalex.org"
+            ).rstrip("/"),
+            arxiv_api_url=_env(
+                "CITEAGENT_ARXIV_API_URL", "https://export.arxiv.org/api/query"
+            ),
+            allow_loopback=_env_bool("CITEAGENT_ALLOW_LOOPBACK"),
+            http_timeout_s=max(1.0, _env_float("CITEAGENT_HTTP_TIMEOUT_S", 30.0)),
+            pdf_timeout_s=max(1.0, _env_float("CITEAGENT_PDF_TIMEOUT_S", 60.0)),
+            max_pdf_bytes=max(1024, _env_int("CITEAGENT_MAX_PDF_MB", 50) * 1024 * 1024),
+            metadata_ttl_days=max(0, _env_int("CITEAGENT_METADATA_TTL_DAYS", 30)),
+            citations_ttl_days=max(0, _env_int("CITEAGENT_CITATIONS_TTL_DAYS", 7)),
+            negative_ttl_minutes=max(0, _env_int("CITEAGENT_NEGATIVE_TTL_MINUTES", 10)),
+        )
+
+
+class Runtime:
+    def __init__(
+        self,
+        config: RuntimeConfig,
+        *,
+        cache: Cache | None = None,
+        http: HttpClient | None = None,
+        transport: Any | None = None,
+    ) -> None:
+        self.config = config
+        self.session_id = config.session_id
+        self.cache = cache or Cache(
+            config.cache_dir,
+            metadata_ttl_days=config.metadata_ttl_days,
+            citations_ttl_days=config.citations_ttl_days,
+            negative_ttl_minutes=config.negative_ttl_minutes,
+        )
+        if http is not None:
+            self.http = http
+        elif transport is not None:
+            self.http = HttpClient(
+                transport,
+                timeout_s=config.http_timeout_s,
+                max_download_bytes=config.max_pdf_bytes,
+            )
+        else:
+            self.http = HttpClient(
+                HttpxTransport(
+                    timeout_s=config.http_timeout_s,
+                    allow_loopback=config.allow_loopback,
+                ),
+                timeout_s=config.http_timeout_s,
+                max_download_bytes=config.max_pdf_bytes,
+            )
+
+        # Provider limits follow docs/initialPlan.md 7.2.  S2 is serialized at
+        # 1 RPS when keyed; anonymous requests still go through the same bucket
+        # so retries cannot stampede the shared pool.
+        self.s2_bucket = TokenBucket(1.0, capacity=1.0)
+        self.s2_interval = MinIntervalLimiter(1.0)
+        self.openalex_bucket = TokenBucket(
+            30.0 if config.openalex_api_key else 10.0,
+            capacity=1.0,
+        )
+        self.arxiv_interval = MinIntervalLimiter(3.0)
+        self.grobid_semaphore = asyncio.Semaphore(2)
+        self.s2_breaker = CircuitBreaker()
+        self.openalex_breaker = CircuitBreaker()
+        self.arxiv_breaker = CircuitBreaker()
+        self._locks: dict[str, asyncio.Lock] = {}
+
+    @classmethod
+    def from_env(cls) -> "Runtime":
+        return cls(RuntimeConfig.from_env())
+
+    def lock_for(self, key: str) -> asyncio.Lock:
+        lock = self._locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[key] = lock
+        return lock
+
+    def evidence_lock(self, session_id: str) -> asyncio.Lock:
+        return self.lock_for(f"evidence:{session_id}")
+
+    def report_lock(self, session_id: str) -> asyncio.Lock:
+        return self.lock_for(f"report:{session_id}")
+
+    def close(self) -> None:
+        self.cache.close()

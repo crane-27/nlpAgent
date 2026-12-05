@@ -1,0 +1,365 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from src.core.errors import NotFound
+from src.mcp_tools.contracts import ProviderResponse, ProviderUsage
+from src.mcp_tools.schemas import (
+    GetPaperInput,
+    GetScholarInput,
+    ListAuthorWorksInput,
+    ResolvePaperInput,
+    SearchScholarsInput,
+)
+from src.mcp_tools.search.scholars import ScholarServiceImpl
+
+
+class FakeProviderBundle:
+    def __init__(self, **handlers: Any) -> None:
+        self.handlers = handlers
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    async def _run(self, method: str, **kwargs: Any):
+        self.calls.append((method, kwargs))
+        value = self.handlers.get(method)
+        if value is None:
+            raise AssertionError(f"no handler for {method}")
+        if callable(value):
+            value = value(**kwargs)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    async def search_authors(self, **kwargs: Any):
+        return await self._run("search_authors", **kwargs)
+
+    async def get_author(self, author_id: str):
+        return await self._run("get_author", author_id=author_id)
+
+    async def list_author_works(self, author_id: str, **kwargs: Any):
+        return await self._run("list_author_works", author_id=author_id, **kwargs)
+
+    async def search_papers(self, **kwargs: Any):
+        return await self._run("search_papers", **kwargs)
+
+    async def get_paper(self, paper_id: str):
+        return await self._run("get_paper", paper_id=paper_id)
+
+
+def _usage(provider: str = "openalex", cost: float = 0.0) -> list[ProviderUsage]:
+    return [ProviderUsage(provider=provider, count=1, cost_usd=cost)]
+
+
+def _paper(
+    paper_id: str = "doi:10.1/a",
+    *,
+    title: str = "Attention Is All You Need",
+    year: int = 2017,
+    citation_count: int = 100,
+) -> dict[str, Any]:
+    return {
+        "paper_id": paper_id,
+        "external_ids": {"doi": paper_id.split(":", 1)[1] if ":" in paper_id else None},
+        "title": title,
+        "abstract": "An abstract.",
+        "abstract_sha256": "sha256:" + "a" * 64,
+        "record_sha256": "sha256:" + "b" * 64,
+        "authors": [{"name": "Ada", "author_id": "openalex:A1"}],
+        "year": year,
+        "venue": "NeurIPS",
+        "publication_date": f"{year}-01-01",
+        "citation_count": citation_count,
+        "reference_count": 10,
+        "oa_locations": [],
+        "versions": [],
+        "source": "openalex",
+        "fetched_at": "2026-12-05T00:00:00Z",
+    }
+
+
+@pytest.mark.anyio
+async def test_search_scholars_merges_candidates_without_auto_selecting() -> None:
+    candidates = [
+        {
+            "author_id": "openalex:A1",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": "0000-0002-1825-0097",
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": "https://ada.example",
+            "works_count": 120,
+            "cited_by_count": 8000,
+            "h_index": 45,
+            "sources": ["openalex"],
+            "match": {"confidence": "low", "reasons": []},
+        },
+        {
+            "author_id": "s2:abc",
+            "name": "Ada Lovelace",
+            "aliases": ["A. Lovelace"],
+            "orcid": "0000-0002-1825-0097",
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": "https://ada.example",
+            "works_count": 130,
+            "cited_by_count": 9000,
+            "h_index": 46,
+            "sources": ["semantic_scholar"],
+            "match": {"confidence": "low", "reasons": []},
+        },
+        {
+            "author_id": "openalex:A2",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Other Lab"],
+            "homepage": None,
+            "works_count": 3,
+            "cited_by_count": 10,
+            "h_index": 2,
+            "sources": ["openalex"],
+            "match": {"confidence": "low", "reasons": []},
+        },
+    ]
+    response = ProviderResponse(
+        data={"candidates": candidates},
+        provider="openalex+semantic_scholar",
+        usage=_usage("openalex", 0.001) + _usage("semantic_scholar"),
+    )
+    bundle = FakeProviderBundle(search_authors=response)
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    result = await service.search_scholars(
+        SearchScholarsInput(
+            name="Ada Lovelace",
+            orcid="0000-0002-1825-0097",
+            affiliation="Analytical Engine Lab",
+            limit=10,
+        )
+    )
+    merged = result.data["candidates"]
+    assert len(merged) == 2  # ORCID duplicate merged, same-name/no-ORCID kept separate
+    first = merged[0]
+    assert first["orcid"] == "0000-0002-1825-0097"
+    assert first["sources"] == ["openalex", "semantic_scholar"]
+    assert first["aliases"] == ["A. Lovelace"]
+    assert first["cited_by_count"] == 9000
+    assert first["match"]["confidence"] == "high"
+    assert first["match"]["reasons"] == ["ORCID 精确匹配"]
+    second = merged[1]
+    assert second["author_id"] == "openalex:A2"
+    assert second["match"]["confidence"] == "low"
+    assert result.provider == "openalex+semantic_scholar"
+    assert result.cached is False
+
+
+@pytest.mark.anyio
+async def test_search_scholars_name_and_affiliation_is_medium() -> None:
+    candidates = [
+        {
+            "author_id": "openalex:A1",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": None,
+            "works_count": 10,
+            "cited_by_count": 100,
+            "h_index": 5,
+            "sources": ["openalex"],
+        }
+    ]
+    response = ProviderResponse(
+        data={"candidates": candidates}, provider="openalex", usage=_usage()
+    )
+    service = ScholarServiceImpl(SimpleNamespace(), FakeProviderBundle(search_authors=response))
+    result = await service.search_scholars(
+        SearchScholarsInput(
+            name="Ada Lovelace", affiliation="Analytical Engine Lab", limit=10
+        )
+    )
+    candidate = result.data["candidates"][0]
+    assert candidate["match"]["confidence"] == "medium"
+    assert candidate["match"]["reasons"] == ["姓名与机构一致"]
+
+
+@pytest.mark.anyio
+async def test_search_scholars_empty_returns_not_found() -> None:
+    response = ProviderResponse(
+        data={"candidates": []}, provider="openalex+semantic_scholar"
+    )
+    service = ScholarServiceImpl(SimpleNamespace(), FakeProviderBundle(search_authors=response))
+    with pytest.raises(NotFound):
+        await service.search_scholars(SearchScholarsInput(name="Nobody", limit=5))
+
+
+@pytest.mark.anyio
+async def test_list_author_works_dedupes_and_merges_versions() -> None:
+    works = [
+        {
+            "paper_id": "doi:10.1/a",
+            "title": "A",
+            "year": 2020,
+            "citation_count": 100,
+            "external_ids": {"doi": "10.1/a"},
+            "versions": [
+                {
+                    "paper_id": "doi:10.1/a",
+                    "version": "publishedVersion",
+                    "source": "openalex",
+                    "url": "https://example.org/a",
+                }
+            ],
+            "oa_locations": [
+                {"url": "https://example.org/a", "version": "publishedVersion", "pdf_url": None}
+            ],
+            "author_position": "first",
+        },
+        {
+            "paper_id": "doi:10.1/a",
+            "title": "A",
+            "year": 2020,
+            "citation_count": 120,
+            "external_ids": {"doi": "10.1/a", "arxiv": "2001.00001"},
+            "versions": [
+                {
+                    "paper_id": "arxiv:2001.00001",
+                    "version": "v2",
+                    "source": "arxiv",
+                    "url": "https://arxiv.org/abs/2001.00001v2",
+                }
+            ],
+            "oa_locations": [],
+        },
+        {
+            "paper_id": "doi:10.1/b",
+            "title": "B",
+            "year": 2010,
+            "citation_count": 50,
+            "external_ids": {"doi": "10.1/b"},
+            "versions": [],
+            "oa_locations": [],
+        },
+    ]
+    response = ProviderResponse(
+        data={
+            "author_id": "openalex:A1",
+            "works": works,
+            "total": 2,
+            "next_cursor": "2",
+        },
+        provider="openalex",
+        usage=_usage(),
+    )
+    service = ScholarServiceImpl(SimpleNamespace(), FakeProviderBundle(list_author_works=response))
+    result = await service.list_author_works(
+        ListAuthorWorksInput(
+            author_id="openalex:A1",
+            year_from=2015,
+            sort="cited_by_count",
+            order="desc",
+            limit=10,
+        )
+    )
+    assert result.data["author_id"] == "openalex:A1"
+    assert result.data["total"] == 2
+    assert result.data["next_cursor"] == "2"
+    merged = result.data["works"]
+    assert len(merged) == 1
+    assert merged[0]["citation_count"] == 120
+    assert {item["version"] for item in merged[0]["versions"]} == {
+        "publishedVersion",
+        "v2",
+    }
+
+
+@pytest.mark.anyio
+async def test_resolve_paper_prefers_exact_doi() -> None:
+    paper = _paper("doi:10.1/a")
+    response = ProviderResponse(data=paper, provider="openalex", usage=_usage())
+    bundle = FakeProviderBundle(get_paper=response)
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    result = await service.resolve_paper(ResolvePaperInput(doi="10.1/A"))
+    assert result.data["resolved"] is True
+    assert result.data["paper_id"] == "doi:10.1/a"
+    assert result.data["match_confidence"] == "high"
+    assert bundle.calls[0] == ("get_paper", {"paper_id": "doi:10.1/a"})
+
+
+@pytest.mark.anyio
+async def test_resolve_paper_title_uses_similarity_threshold() -> None:
+    exact = _paper("doi:10.1/a", title="Attention Is All You Need")
+    medium = _paper("doi:10.1/b", title="Attention Is All You Need Today")
+    different = _paper("doi:10.1/c", title="A Completely Different Topic")
+    response = ProviderResponse(
+        data={"candidates": [exact, medium, different]},
+        provider="semantic_scholar+openalex",
+        usage=_usage("semantic_scholar"),
+    )
+    bundle = FakeProviderBundle(search_papers=response)
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    resolved = await service.resolve_paper(
+        ResolvePaperInput(title="Attention Is All You Need")
+    )
+    assert resolved.data["resolved"] is True
+    assert resolved.data["paper_id"] == "doi:10.1/a"
+    assert resolved.data["match_confidence"] == "high"
+
+    unresolved = await service.resolve_paper(
+        ResolvePaperInput(title="A Completely Different Topic")
+    )
+    assert unresolved.data["resolved"] is True
+    assert unresolved.data["paper_id"] == "doi:10.1/c"
+
+
+@pytest.mark.anyio
+async def test_resolve_paper_below_threshold_returns_candidates() -> None:
+    exact = _paper("doi:10.1/a", title="Attention Is All You Need")
+    different = _paper("doi:10.1/c", title="Unrelated Graph Theory")
+    response = ProviderResponse(
+        data={"candidates": [exact, different]},
+        provider="semantic_scholar",
+        usage=_usage("semantic_scholar"),
+    )
+    service = ScholarServiceImpl(SimpleNamespace(), FakeProviderBundle(search_papers=response))
+
+    result = await service.resolve_paper(ResolvePaperInput(title="Quantum Cooking Recipes"))
+    assert result.data["resolved"] is False
+    assert len(result.data["candidates"]) == 2
+    assert all(
+        item["match_confidence"] in {"high", "medium", "low"}
+        for item in result.data["candidates"]
+    )
+
+
+@pytest.mark.anyio
+async def test_get_scholar_and_get_paper_return_provider_data() -> None:
+    author = {
+        "author_id": "openalex:A1",
+        "name": "Ada Lovelace",
+        "aliases": [],
+        "orcid": None,
+        "affiliations": [],
+        "homepage": None,
+        "works_count": 1,
+        "cited_by_count": 1,
+        "h_index": 1,
+        "sources": ["openalex"],
+    }
+    paper = _paper()
+    bundle = FakeProviderBundle(
+        get_author=ProviderResponse(data=author, provider="openalex", usage=_usage()),
+        get_paper=ProviderResponse(data=paper, provider="openalex", usage=_usage()),
+    )
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    scholar_result = await service.get_scholar(GetScholarInput(author_id="A1"))
+    assert scholar_result.data["author_id"] == "openalex:A1"
+    assert scholar_result.data["match"] == {"confidence": "low", "reasons": []}
+
+    paper_result = await service.get_paper(GetPaperInput(paper_id="doi:10.1/a"))
+    assert paper_result.data["paper_id"] == "doi:10.1/a"

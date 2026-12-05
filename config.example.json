@@ -21,6 +21,7 @@
   },
   "runs_dir": "runs",
   "cache_dir": "cache",
+  "local_pdf_dir": "",
   "max_tool_result_chars": 20000,
   "max_agent_steps": 12
 }

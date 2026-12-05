@@ -1,0 +1,364 @@
+"""Scholar, work and paper search service implementations."""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Mapping
+
+from ...core.errors import NotFound
+from ..ids import canonical_author_id, canonical_paper_id, normalize_title
+from ..schemas import (
+    GetPaperInput,
+    GetScholarInput,
+    ListAuthorWorksInput,
+    ResolvePaperInput,
+    SearchScholarsInput,
+)
+from .papers import (
+    RESOLVE_TITLE_THRESHOLD,
+    candidate_payload,
+    resolved_payload,
+    score_title_candidates,
+)
+from .works import filter_and_sort_works, provider_tool_result
+
+_CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
+_SOURCE_ORDER = ("openalex", "semantic_scholar", "arxiv")
+
+
+def _norm_orcid(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    text = str(value).strip()
+    lowered = text.lower()
+    if "orcid.org/" in lowered:
+        text = text.split("orcid.org/", 1)[1]
+    text = text.strip("/ ").lower()
+    return text or None
+
+
+def _norm_url(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    text = str(value).strip().lower().rstrip("/")
+    return text or None
+
+
+def _candidate_sources(candidate: Mapping[str, Any]) -> list[str]:
+    sources = [str(item) for item in (candidate.get("sources") or []) if item]
+    if sources:
+        return sources
+    prefix = str(candidate.get("author_id") or "").split(":", 1)[0]
+    if prefix == "openalex":
+        return ["openalex"]
+    if prefix == "s2":
+        return ["semantic_scholar"]
+    return []
+
+
+def _compute_match(
+    payload: SearchScholarsInput, merged: Mapping[str, Any]
+) -> dict[str, Any]:
+    reasons: list[str] = []
+    confidence = "low"
+    merged_orcid = _norm_orcid(merged.get("orcid"))
+    orcid_match = bool(payload.orcid and merged_orcid and _norm_orcid(payload.orcid) == merged_orcid)
+    names = {normalize_title(merged.get("name"))}
+    names.update(normalize_title(alias) for alias in (merged.get("aliases") or []))
+    names.discard("")
+    name_match = bool(payload.name and normalize_title(payload.name) in names)
+    affiliations = [
+        normalize_title(item) for item in (merged.get("affiliations") or []) if normalize_title(item)
+    ]
+    affiliation_match = False
+    if payload.affiliation:
+        wanted = normalize_title(payload.affiliation)
+        affiliation_match = bool(
+            wanted
+            and any(wanted in item or item in wanted for item in affiliations)
+        )
+    homepage_match = bool(
+        payload.homepage
+        and merged.get("homepage")
+        and _norm_url(payload.homepage) == _norm_url(merged.get("homepage"))
+    )
+
+    if orcid_match:
+        confidence = "high"
+        reasons.append("ORCID 精确匹配")
+    else:
+        if name_match and affiliation_match:
+            confidence = "medium"
+            reasons.append("姓名与机构一致")
+        elif homepage_match:
+            confidence = "medium"
+            reasons.append("主页一致")
+        elif name_match:
+            confidence = "low"
+            reasons.append("仅姓名匹配")
+        elif affiliation_match:
+            confidence = "low"
+            reasons.append("机构一致")
+        else:
+            confidence = "low"
+            reasons.append("来源候选")
+    return {"confidence": confidence, "reasons": reasons}
+
+
+def _merge_group(
+    group: list[Mapping[str, Any]], payload: SearchScholarsInput
+) -> dict[str, Any]:
+    def _primary_score(candidate: Mapping[str, Any]) -> tuple[int, int, int]:
+        orcid_match = int(
+            bool(
+                payload.orcid
+                and candidate.get("orcid")
+                and _norm_orcid(payload.orcid) == _norm_orcid(candidate.get("orcid"))
+            )
+        )
+        return (
+            orcid_match,
+            int(candidate.get("cited_by_count") or 0),
+            int(candidate.get("works_count") or 0),
+        )
+
+    primary = max(group, key=_primary_score)
+    aliases: set[str] = set()
+    affiliations: list[str] = []
+    sources: list[str] = []
+    orcid: str | None = None
+    homepage: str | None = None
+    works_count: int | None = None
+    cited_by_count: int | None = None
+    h_index: int | None = None
+    for candidate in group:
+        name = candidate.get("name")
+        if name and name != primary.get("name"):
+            aliases.add(str(name))
+        for alias in candidate.get("aliases") or []:
+            if alias and alias != primary.get("name"):
+                aliases.add(str(alias))
+        for item in candidate.get("affiliations") or []:
+            if item and item not in affiliations:
+                affiliations.append(str(item))
+        for source in _candidate_sources(candidate):
+            if source not in sources:
+                sources.append(source)
+        candidate_orcid = candidate.get("orcid")
+        if candidate_orcid:
+            if orcid is None or (
+                payload.orcid and _norm_orcid(candidate_orcid) == _norm_orcid(payload.orcid)
+            ):
+                orcid = str(candidate_orcid)
+        if homepage is None and candidate.get("homepage"):
+            homepage = str(candidate.get("homepage"))
+        for field in ("works_count", "cited_by_count", "h_index"):
+            value = candidate.get(field)
+            if value is not None:
+                if field == "works_count":
+                    works_count = max(works_count or 0, int(value))
+                elif field == "cited_by_count":
+                    cited_by_count = max(cited_by_count or 0, int(value))
+                else:
+                    h_index = max(h_index or 0, int(value))
+    order = {name: index for index, name in enumerate(_SOURCE_ORDER)}
+    sources.sort(key=lambda item: order.get(item, len(order)))
+    merged: dict[str, Any] = {
+        "author_id": primary.get("author_id"),
+        "name": primary.get("name"),
+        "aliases": sorted(aliases),
+        "orcid": orcid,
+        "affiliations": affiliations,
+        "homepage": homepage,
+        "works_count": works_count,
+        "cited_by_count": cited_by_count,
+        "h_index": h_index,
+        "sources": sources,
+    }
+    merged["match"] = _compute_match(payload, merged)
+    return merged
+
+
+def merge_scholar_candidates(
+    candidates: Iterable[Mapping[str, Any]], payload: SearchScholarsInput
+) -> list[dict[str, Any]]:
+    items = [dict(item) for item in candidates if isinstance(item, Mapping)]
+    if not items:
+        return []
+    parent = list(range(len(items)))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        left_root = find(left)
+        right_root = find(right)
+        if left_root != right_root:
+            parent[right_root] = left_root
+
+    owners: dict[tuple[Any, ...], int] = {}
+
+    def link(key: tuple[Any, ...], index: int) -> None:
+        existing = owners.get(key)
+        if existing is None:
+            owners[key] = index
+        else:
+            union(existing, index)
+
+    for index, candidate in enumerate(items):
+        orcid = _norm_orcid(candidate.get("orcid"))
+        if orcid:
+            link(("orcid", orcid), index)
+        homepage = _norm_url(candidate.get("homepage"))
+        if homepage:
+            link(("homepage", homepage), index)
+        affiliations = [
+            normalize_title(item)
+            for item in (candidate.get("affiliations") or [])
+            if normalize_title(item)
+        ]
+        names = [normalize_title(candidate.get("name"))]
+        names.extend(normalize_title(alias) for alias in (candidate.get("aliases") or []))
+        names = [name for name in names if name]
+        for affiliation in affiliations:
+            for name in names:
+                link(("name_aff", name, affiliation), index)
+
+    groups: dict[int, list[Mapping[str, Any]]] = {}
+    for index, candidate in enumerate(items):
+        groups.setdefault(find(index), []).append(candidate)
+    merged = [_merge_group(group, payload) for group in groups.values()]
+    merged.sort(
+        key=lambda item: (
+            _CONFIDENCE_RANK.get(str((item.get("match") or {}).get("confidence")), 3),
+            -int(item.get("cited_by_count") or 0),
+            -int(item.get("works_count") or 0),
+            str(item.get("name") or "").casefold(),
+        )
+    )
+    return merged
+
+
+class ScholarServiceImpl:
+    def __init__(self, runtime: Any, providers: Any) -> None:
+        self.runtime = runtime
+        self.providers = providers
+
+    async def search_scholars(self, payload: SearchScholarsInput):
+        response = await self.providers.search_authors(
+            name=payload.name,
+            orcid=payload.orcid,
+            affiliation=payload.affiliation,
+            homepage=payload.homepage,
+            limit=payload.limit,
+        )
+        data = response.data if isinstance(response.data, Mapping) else {}
+        merged = merge_scholar_candidates(data.get("candidates") or [], payload)
+        if not merged:
+            raise NotFound(
+                "no scholar candidates found",
+                details={"name": payload.name, "orcid": payload.orcid},
+            )
+        return provider_tool_result(response, {"candidates": merged[: payload.limit]})
+
+    async def get_scholar(self, payload: GetScholarInput):
+        canonical = canonical_author_id(payload.author_id)
+        response = await self.providers.get_author(canonical)
+        data = dict(response.data) if isinstance(response.data, Mapping) else response.data
+        if isinstance(data, dict):
+            data.setdefault("match", {"confidence": "low", "reasons": []})
+        return provider_tool_result(response, data)
+
+    async def list_author_works(self, payload: ListAuthorWorksInput):
+        canonical = canonical_author_id(payload.author_id)
+        response = await self.providers.list_author_works(
+            canonical,
+            year_from=payload.year_from,
+            year_to=payload.year_to,
+            sort=payload.sort,
+            order=payload.order,
+            limit=payload.limit,
+            cursor=payload.cursor,
+        )
+        data = response.data if isinstance(response.data, Mapping) else {}
+        works = filter_and_sort_works(
+            data.get("works") or [],
+            year_from=payload.year_from,
+            year_to=payload.year_to,
+            sort=payload.sort,
+            order=payload.order,
+        )
+        return provider_tool_result(
+            response,
+            {
+                "author_id": canonical,
+                "works": works,
+                "total": data.get("total"),
+                "next_cursor": data.get("next_cursor"),
+            },
+        )
+
+    async def resolve_paper(self, payload: ResolvePaperInput):
+        if payload.doi:
+            try:
+                response = await self.providers.get_paper(
+                    canonical_paper_id(payload.doi)
+                )
+            except NotFound:
+                pass
+            else:
+                return provider_tool_result(
+                    response, resolved_payload(response.data, "high")
+                )
+
+        if payload.arxiv_id:
+            try:
+                response = await self.providers.get_paper(
+                    canonical_paper_id(payload.arxiv_id)
+                )
+            except NotFound:
+                pass
+            else:
+                return provider_tool_result(
+                    response, resolved_payload(response.data, "high")
+                )
+
+        if payload.title:
+            response = await self.providers.search_papers(
+                title=payload.title,
+                year=payload.year,
+                authors=list(payload.authors),
+                limit=10,
+            )
+            data = response.data if isinstance(response.data, Mapping) else {}
+            scored = score_title_candidates(payload.title, data.get("candidates") or [])
+            if not scored:
+                return provider_tool_result(
+                    response, {"resolved": False, "candidates": []}
+                )
+            best, similarity = scored[0]
+            if similarity >= RESOLVE_TITLE_THRESHOLD:
+                return provider_tool_result(
+                    response, resolved_payload(best, "high")
+                )
+            return provider_tool_result(
+                response,
+                {
+                    "resolved": False,
+                    "candidates": [
+                        candidate_payload(candidate, score) for candidate, score in scored
+                    ],
+                },
+            )
+
+        raise NotFound(
+            "paper could not be resolved",
+            details={"doi": payload.doi, "arxiv_id": payload.arxiv_id},
+        )
+
+    async def get_paper(self, payload: GetPaperInput):
+        canonical = canonical_paper_id(payload.paper_id)
+        response = await self.providers.get_paper(canonical)
+        return provider_tool_result(response, response.data)

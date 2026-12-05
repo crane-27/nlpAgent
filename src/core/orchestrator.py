@@ -283,7 +283,16 @@ class Orchestrator:
                 if mcp is None:
                     if self.config.mcp is None:
                         raise InternalError("no MCP configuration available")
-                    mcp = MCPClient(self.config.mcp)
+                    mcp = MCPClient(
+                        self.config.mcp,
+                        env_overrides={
+                            "CITEAGENT_RUNS_DIR": str(self.config.runs_path),
+                            "CITEAGENT_CACHE_DIR": str(self.config.cache_path),
+                            "CITEAGENT_LOCAL_PDF_DIR": self.config.local_pdf_dir,
+                            "CITEAGENT_SESSION_ID": sid,
+                        },
+                        cwd=str(self.config.base_dir),
+                    )
                     owns_mcp = True
 
                 if hasattr(mcp, "start") and (

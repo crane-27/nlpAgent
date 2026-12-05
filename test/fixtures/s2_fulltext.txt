@@ -1,0 +1,10 @@
+A Study of Test Methods
+
+Abstract
+This paper studies methods for reproducible evaluation.
+
+1 Introduction
+We adopt the proposed method in our pipeline.
+
+2 Evaluation
+The proposed method improves accuracy by 2.1 points.

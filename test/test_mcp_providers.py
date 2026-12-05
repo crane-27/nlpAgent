@@ -1,0 +1,380 @@
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from typing import Any, Mapping
+
+import pytest
+
+from src.core.errors import NotFound, RateLimited, UpstreamError
+from src.mcp_tools.cache import Cache
+from src.mcp_tools.http import HttpClient, HttpResponse
+from src.mcp_tools.providers.arxiv import ArxivProvider
+from src.mcp_tools.providers.bundle import DefaultProviderBundle
+from src.mcp_tools.providers.openalex import OpenAlexProvider
+from src.mcp_tools.providers.semantic_scholar import SemanticScholarProvider
+from src.mcp_tools.ratelimit import CircuitBreaker
+
+S2_PAPER = {
+    "paperId": "204e3073870fae3b05c8e86dc647c4fce74eb7e6",
+    "externalIds": {
+        "ArXiv": "1706.03762",
+        "DOI": "10.48550/arXiv.1706.03762",
+        "CorpusId": 13756489,
+    },
+    "title": "Attention Is All You Need",
+    "abstract": "The dominant sequence transduction models are based on complex recurrent networks.",
+    "year": 2017,
+    "venue": "NeurIPS",
+    "publicationDate": "2017-06-12",
+    "citationCount": 207249,
+    "referenceCount": 41,
+    "authors": [
+        {"authorId": "a1", "name": "Ashish Vaswani"},
+        {"authorId": "a2", "name": "Noam Shazeer"},
+    ],
+    "openAccessPdf": {"url": "https://arxiv.org/pdf/1706.03762.pdf", "status": "GREEN"},
+    "tldr": {"text": "A new simple network architecture, the Transformer."},
+}
+
+S2_AUTHOR_SEARCH = {
+    "total": 1,
+    "offset": 0,
+    "data": [
+        {
+            "authorId": "123",
+            "name": "Ada Lovelace",
+            "aliases": ["A. Lovelace"],
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": "https://ada.example",
+            "paperCount": 120,
+            "citationCount": 8000,
+            "hIndex": 45,
+            "externalIds": {"ORCID": "https://orcid.org/0000-0002-1825-0097"},
+        }
+    ],
+}
+
+OPENALEX_WORK = {
+    "id": "https://openalex.org/W2626778328",
+    "doi": "https://doi.org/10.48550/arXiv.1706.03762",
+    "title": "Attention Is All You Need",
+    "display_name": "Attention Is All You Need",
+    "publication_year": 2017,
+    "publication_date": "2017-06-12",
+    "cited_by_count": 129949,
+    "referenced_works_count": 94,
+    "ids": {
+        "openalex": "https://openalex.org/W2626778328",
+        "doi": "https://doi.org/10.48550/arXiv.1706.03762",
+        "pmid": None,
+    },
+    "authorships": [
+        {
+            "author_position": "first",
+            "author": {"id": "https://openalex.org/A1", "display_name": "Ashish Vaswani"},
+            "institutions": [{"display_name": "Google"}],
+        }
+    ],
+    "abstract_inverted_index": {
+        "The": [0],
+        "dominant": [1],
+        "sequence": [2],
+        "model": [3],
+    },
+    "primary_location": {
+        "landing_page_url": "https://example.org/paper",
+        "pdf_url": "https://example.org/paper.pdf",
+        "version": "publishedVersion",
+        "source": {"display_name": "NeurIPS"},
+    },
+    "best_oa_location": {
+        "landing_page_url": "https://example.org/paper",
+        "pdf_url": "https://example.org/paper.pdf",
+        "version": "publishedVersion",
+        "source": {"display_name": "NeurIPS"},
+    },
+    "locations": [
+        {
+            "landing_page_url": "https://example.org/paper",
+            "pdf_url": "https://example.org/paper.pdf",
+            "version": "publishedVersion",
+            "source": {"display_name": "NeurIPS"},
+        }
+    ],
+}
+
+OPENALEX_AUTHORS = {
+    "meta": {"count": 1},
+    "results": [
+        {
+            "id": "https://openalex.org/A1",
+            "orcid": "https://orcid.org/0000-0002-1825-0097",
+            "display_name": "Ada Lovelace",
+            "display_name_alternatives": ["A. Lovelace"],
+            "works_count": 120,
+            "cited_by_count": 8000,
+            "summary_stats": {"h_index": 45},
+            "affiliations": [{"institution": {"display_name": "Analytical Engine Lab"}}],
+            "last_known_institutions": [{"display_name": "Analytical Engine Lab"}],
+            "homepage_url": "https://ada.example",
+        }
+    ],
+}
+
+ARXIV_XML = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <entry>
+    <id>http://arxiv.org/abs/1706.03762v7</id>
+    <updated>2023-01-01T00:00:00Z</updated>
+    <published>2017-06-12T17:57:34Z</published>
+    <title>Attention Is All
+       You Need</title>
+    <summary>  The dominant sequence transduction models.
+    </summary>
+    <author><name>Ashish Vaswani</name></author>
+    <author><name>Noam Shazeer</name></author>
+    <link href="http://arxiv.org/abs/1706.03762v7" rel="alternate" type="text/html"/>
+    <link title="pdf" href="http://arxiv.org/pdf/1706.03762v7" rel="related" type="application/pdf"/>
+    <arxiv:primary_category term="cs.CL"/>
+    <arxiv:doi>10.48550/arXiv.1706.03762</arxiv:doi>
+    <arxiv:journal_ref>NeurIPS 2017</arxiv:journal_ref>
+  </entry>
+</feed>
+"""
+
+
+class FakeTransport:
+    def __init__(self, handler) -> None:
+        self.handler = handler
+        self.calls: list[dict[str, Any]] = []
+
+    async def request(
+        self,
+        method: str,
+        url: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        headers: Mapping[str, str] | None = None,
+        timeout_s: float | None = None,
+        max_bytes: int = 0,
+    ) -> HttpResponse:
+        call = {
+            "method": method,
+            "url": url,
+            "params": dict(params or {}),
+            "headers": dict(headers or {}),
+        }
+        self.calls.append(call)
+        result = self.handler(url, call["params"], call["headers"])
+        if isinstance(result, HttpResponse):
+            return result
+        status, payload = result
+        if isinstance(payload, bytes):
+            content = payload
+        else:
+            content = json.dumps(payload).encode("utf-8")
+        return HttpResponse(
+            url=url,
+            status_code=status,
+            headers={"content-type": "application/json"},
+            content=content,
+        )
+
+
+class NoLimit:
+    async def acquire(self) -> None:
+        return None
+
+
+class FakeRuntime:
+    def __init__(
+        self,
+        transport: FakeTransport,
+        cache: Cache,
+        *,
+        s2_key: str | None = "test-key",
+        openalex_key: str | None = None,
+        mailto: str | None = None,
+    ) -> None:
+        self.cache = cache
+        self.http = HttpClient(transport)
+        self.config = SimpleNamespace(
+            s2_api_key=s2_key,
+            openalex_api_key=openalex_key,
+            openalex_mailto=mailto,
+        )
+        self.s2_bucket = NoLimit()
+        self.s2_interval = NoLimit()
+        self.openalex_bucket = NoLimit()
+        self.arxiv_interval = NoLimit()
+        self.s2_breaker = CircuitBreaker()
+        self.openalex_breaker = CircuitBreaker()
+        self.arxiv_breaker = CircuitBreaker()
+
+
+@pytest.fixture
+def cache(tmp_path):
+    store = Cache(tmp_path / "cache")
+    try:
+        yield store
+    finally:
+        store.close()
+
+
+def _api_calls(cache: Cache) -> list[dict[str, Any]]:
+    conn = cache.connect()
+    rows = conn.execute(
+        "SELECT provider, endpoint, status, cost_usd FROM api_calls ORDER BY id"
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+@pytest.mark.anyio
+async def test_semantic_scholar_normalizes_and_caches(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (200, S2_PAPER))
+    runtime = FakeRuntime(transport, cache)
+    provider = SemanticScholarProvider(runtime, retry_attempts=1)
+
+    response = await provider.get_paper("arxiv:1706.03762")
+    paper = response.data
+    assert paper["paper_id"] == "doi:10.48550/arxiv.1706.03762"
+    assert paper["external_ids"]["doi"] == "10.48550/arxiv.1706.03762"
+    assert paper["external_ids"]["arxiv"] == "1706.03762"
+    assert paper["external_ids"]["s2"] == S2_PAPER["paperId"]
+    assert paper["abstract_sha256"].startswith("sha256:")
+    assert paper["record_sha256"].startswith("sha256:")
+    assert paper["source"] == "semantic_scholar"
+    assert paper["versions"]
+    assert paper["oa_locations"][0]["pdf_url"] == "https://arxiv.org/pdf/1706.03762.pdf"
+    assert response.cached is False
+    assert response.api_usage() == [
+        {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0}
+    ]
+    assert transport.calls[0]["headers"]["x-api-key"] == "test-key"
+    assert cache.get_paper("arxiv:1706.03762") is not None
+
+    calls_before = len(transport.calls)
+    cached = await provider.get_paper("arxiv:1706.03762")
+    assert cached.cached is True
+    assert cached.usage == []
+    assert cached.api_usage() == []
+    assert len(transport.calls) == calls_before
+
+
+@pytest.mark.anyio
+async def test_openalex_normalizes_work_and_sends_credentials(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (200, OPENALEX_WORK))
+    runtime = FakeRuntime(
+        transport, cache, openalex_key="oa-key", mailto="research@example.com"
+    )
+    provider = OpenAlexProvider(runtime, retry_attempts=1)
+
+    response = await provider.get_paper("openalex:W2626778328")
+    paper = response.data
+    assert paper["paper_id"] == "doi:10.48550/arxiv.1706.03762"
+    assert paper["abstract"] == "The dominant sequence model"
+    assert paper["external_ids"]["openalex"] == "W2626778328"
+    assert paper["external_ids"]["doi"] == "10.48550/arxiv.1706.03762"
+    assert paper["oa_locations"][0]["pdf_url"] == "https://example.org/paper.pdf"
+    assert paper["source"] == "openalex"
+    assert response.api_usage() == [{"provider": "openalex", "count": 1, "cost_usd": 0.0}]
+    assert transport.calls[0]["params"]["api_key"] == "oa-key"
+    assert transport.calls[0]["params"]["mailto"] == "research@example.com"
+    rows = _api_calls(cache)
+    assert rows[0]["provider"] == "openalex"
+    assert rows[0]["status"] == "ok"
+
+
+@pytest.mark.anyio
+async def test_openalex_author_search_normalizes(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (200, OPENALEX_AUTHORS))
+    runtime = FakeRuntime(transport, cache)
+    provider = OpenAlexProvider(runtime, retry_attempts=1)
+
+    response = await provider.search_authors(name="Ada Lovelace", limit=5)
+    candidate = response.data["candidates"][0]
+    assert candidate["author_id"] == "openalex:A1"
+    assert candidate["orcid"] == "0000-0002-1825-0097"
+    assert candidate["affiliations"] == ["Analytical Engine Lab"]
+    assert candidate["homepage"] == "https://ada.example"
+    assert candidate["works_count"] == 120
+    assert candidate["cited_by_count"] == 8000
+    assert candidate["h_index"] == 45
+    assert candidate["sources"] == ["openalex"]
+    assert response.api_usage() == [{"provider": "openalex", "count": 1, "cost_usd": 0.001}]
+    assert cache.get_author("openalex:A1") is not None
+
+
+@pytest.mark.anyio
+async def test_arxiv_normalizes_and_lists_fulltext_sources(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (200, ARXIV_XML))
+    runtime = FakeRuntime(transport, cache)
+    provider = ArxivProvider(runtime, retry_attempts=1)
+
+    response = await provider.get_paper("arxiv:1706.03762")
+    paper = response.data
+    assert paper["title"] == "Attention Is All You Need"
+    assert paper["abstract"] == "The dominant sequence transduction models."
+    assert paper["external_ids"]["arxiv"] == "1706.03762"
+    assert paper["versions"][0]["version"] == "v7"
+    assert paper["oa_locations"][0]["pdf_url"] == "http://arxiv.org/pdf/1706.03762v7"
+    assert paper["source"] == "arxiv"
+    assert response.api_usage() == [{"provider": "arxiv", "count": 1, "cost_usd": 0.0}]
+
+    sources_response = await provider.fulltext_sources("arxiv:1706.03762")
+    sources = sources_response.data["sources"]
+    assert sources[0]["source"] == "arxiv_pdf"
+    assert sources[0]["version"] == "arxiv:v7"
+    assert sources[0]["pdf"] is True
+    assert sources_response.usage == []
+
+
+@pytest.mark.anyio
+async def test_provider_error_mapping_and_failed_usage(cache: Cache) -> None:
+    s2_transport = FakeTransport(lambda url, params, headers: (429, {}))
+    s2 = SemanticScholarProvider(FakeRuntime(s2_transport, cache), retry_attempts=1)
+    with pytest.raises(RateLimited) as exc_info:
+        await s2.get_paper("doi:10.1/missing")
+    assert exc_info.value.details["usage"] == [
+        {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0}
+    ]
+
+    openalex_transport = FakeTransport(lambda url, params, headers: (500, {}))
+    openalex = OpenAlexProvider(
+        FakeRuntime(openalex_transport, cache), retry_attempts=1
+    )
+    with pytest.raises(UpstreamError):
+        await openalex.get_paper("openalex:W404")
+
+    arxiv_transport = FakeTransport(lambda url, params, headers: (404, {}))
+    arxiv = ArxivProvider(FakeRuntime(arxiv_transport, cache), retry_attempts=1)
+    with pytest.raises(NotFound):
+        await arxiv.get_paper("arxiv:9999.99999")
+
+    providers = {row["provider"] for row in _api_calls(cache)}
+    assert {"semantic_scholar", "openalex", "arxiv"} <= providers
+
+
+@pytest.mark.anyio
+async def test_bundle_search_authors_falls_back_and_reports_failed_usage(
+    cache: Cache,
+) -> None:
+    def handler(url: str, params: Mapping[str, Any], headers: Mapping[str, str]):
+        if "api.openalex.org/authors" in url:
+            return 200, OPENALEX_AUTHORS
+        if "semanticscholar.org" in url:
+            return 429, {}
+        raise AssertionError(f"unexpected url: {url}")
+
+    transport = FakeTransport(handler)
+    bundle = DefaultProviderBundle(FakeRuntime(transport, cache), retry_attempts=1)
+    response = await bundle.search_authors(name="Ada Lovelace", limit=5)
+
+    candidates = response.data["candidates"]
+    assert [item["author_id"] for item in candidates] == ["openalex:A1"]
+    assert response.provider == "openalex"
+    usage = {item["provider"]: item for item in response.api_usage()}
+    assert usage["openalex"]["count"] == 1
+    assert usage["semantic_scholar"]["count"] == 1
+    assert response.cached is False

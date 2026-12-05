@@ -23,9 +23,8 @@ from .models import (
 )
 from .orchestrator import PhaseContext, PhaseOutcome
 from .tool_loop import ToolLoop, ToolLoopResult
+from ..mcp_tools.report_rules import validate_report
 from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
-
-EVIDENCE_REF_RE = re.compile(r"\[E(\d{4,})\]")
 
 EVIDENCE_CSV_COLUMNS = [
     "evidence_id",
@@ -856,8 +855,12 @@ def _locator_value(evidence: dict[str, Any], key: str) -> Any:
 def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     source = evidence.get("source") if isinstance(evidence.get("source"), dict) else {}
     author = evidence.get("author_assessment") if isinstance(evidence.get("author_assessment"), dict) else {}
-    citing = evidence.get("citing_paper") if isinstance(evidence.get("citing_paper"), dict) else {}
-    target = evidence.get("target_paper") if isinstance(evidence.get("target_paper"), dict) else {}
+    citing = evidence.get("citing")
+    if not isinstance(citing, dict):
+        citing = evidence.get("citing_paper") if isinstance(evidence.get("citing_paper"), dict) else {}
+    target = evidence.get("target")
+    if not isinstance(target, dict):
+        target = evidence.get("target_paper") if isinstance(evidence.get("target_paper"), dict) else {}
     relations = evidence.get("relations")
     if isinstance(relations, list):
         relations = ";".join(str(item) for item in relations)
@@ -904,14 +907,6 @@ def _render_evidence_csv(evidence: list[dict[str, Any]]) -> str:
     return buffer.getvalue()
 
 
-def _split_report_sections(report: str) -> str:
-    """Return the part of the report before the human-only section 7."""
-    match = re.search(r"(?m)^#{1,6}\s*7(?:[.．、\s]|$)", report)
-    if match:
-        return report[: match.start()]
-    return report
-
-
 class FinalizingPhase:
     phase = Phase.FINALIZING
     allowed_tools: set[str] = set()
@@ -942,6 +937,17 @@ class FinalizingPhase:
             raw_evidence = document.get("evidence") if isinstance(document, dict) else None
             if not isinstance(raw_evidence, list):
                 return PhaseOutcome.fail(InvalidArgument("evidence.json must contain an evidence array"))
+            document_session = document.get("session_id") if isinstance(document, dict) else None
+            if document_session not in (None, ctx.store.session_id):
+                return PhaseOutcome.fail(
+                    InvalidArgument(
+                        "evidence.json belongs to a different session",
+                        details={
+                            "expected": ctx.store.session_id,
+                            "actual": document_session,
+                        },
+                    )
+                )
             for item in raw_evidence:
                 if not isinstance(item, dict) or not item.get("evidence_id") or not item.get("status"):
                     return PhaseOutcome.fail(
@@ -949,21 +955,9 @@ class FinalizingPhase:
                     )
                 evidence.append(item)
 
-        section_text = _split_report_sections(report)
-        refs = EVIDENCE_REF_RE.findall(section_text)
-        if not refs:
-            return PhaseOutcome.fail(
-                InvalidArgument("report has no [E####] citations in sections 1-6")
-            )
-        evidence_ids = {str(item["evidence_id"]) for item in evidence}
-        missing = sorted({f"E{ref}" for ref in refs} - evidence_ids)
-        if missing:
-            return PhaseOutcome.fail(
-                InvalidArgument(
-                    "report cites evidence ids that are missing from evidence.json",
-                    details={"missing": missing},
-                )
-            )
+        validation = validate_report(report, evidence, session_id=ctx.store.session_id)
+        if not validation.ok:
+            return PhaseOutcome.fail(validation.to_error())
 
         if has_evidence:
             csv_text = _render_evidence_csv(evidence)
