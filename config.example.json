@@ -1,0 +1,26 @@
+{
+  "llm": {
+    "base_url": "",
+    "api_key_env": "OPENAI_API_KEY",
+    "model": "",
+    "default_headers": {"User-Agent": "citeAgent/0.1.0"},
+    "request_headers": {},
+    "reasoning_replay": "tool_loop",
+    "timeout_s": 120,
+    "max_retries": 2,
+    "temperature": 0.2,
+    "max_completion_tokens": null
+  },
+  "mcp": {
+    "command": "",
+    "args": ["-m", "src.mcp_server"],
+    "env": {},
+    "cwd": null,
+    "startup_timeout_s": 30,
+    "call_timeout_s": 120
+  },
+  "runs_dir": "runs",
+  "cache_dir": "cache",
+  "max_tool_result_chars": 20000,
+  "max_agent_steps": 12
+}

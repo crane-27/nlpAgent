@@ -1,0 +1,1044 @@
+"""Default phase handlers for the citation survey workflow."""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+from typing import Any
+
+from .errors import (
+    BudgetExhausted,
+    CiteAgentError,
+    InternalError,
+    InvalidArgument,
+    NotFound,
+    UpstreamError,
+)
+from .models import (
+    Confidence,
+    EvidenceStatus,
+    Phase,
+    ScholarCandidate,
+)
+from .orchestrator import PhaseContext, PhaseOutcome
+from .tool_loop import ToolLoop, ToolLoopResult
+from .utils import json_dumps, parse_json_object, sha256_text, utc_now
+
+EVIDENCE_REF_RE = re.compile(r"\[E(\d{4,})\]")
+
+EVIDENCE_CSV_COLUMNS = [
+    "evidence_id",
+    "target_paper_id",
+    "target_title",
+    "citing_paper_id",
+    "citing_title",
+    "year",
+    "venue",
+    "relations",
+    "claim_zh",
+    "quote",
+    "page",
+    "section",
+    "verification",
+    "status",
+    "source_url",
+    "source_version",
+    "pdf_sha256",
+    "text_sha256",
+    "source_sha256",
+    "parser",
+    "parser_version",
+    "retrieved_at",
+    "author_name",
+    "author_is_high_impact",
+    "author_signals",
+    "notes",
+]
+
+
+def _data(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return {}
+    data = payload.get("data")
+    if isinstance(data, dict):
+        return data
+    return payload
+
+
+def _payload_error(payload: Any) -> str | None:
+    if isinstance(payload, dict) and payload.get("ok") is False:
+        error = payload.get("error")
+        if isinstance(error, dict):
+            return str(error.get("message") or error.get("code") or "MCP tool failed")
+        return "MCP tool failed"
+    return None
+
+
+async def _call_tool(ctx: PhaseContext, name: str, arguments: dict[str, Any]) -> Any:
+    """Deterministic tool call that still records events, blobs and budget."""
+    loop = ToolLoop(
+        llm=ctx.llm,
+        mcp=ctx.mcp,
+        store=ctx.store,
+        budget=ctx.budget,
+        config=ctx.config,
+    )
+    return await loop.call_tool_logged(name, arguments)
+
+
+def _candidate_from_dict(item: Any) -> ScholarCandidate | None:
+    if not isinstance(item, dict):
+        return None
+    allowed = set(ScholarCandidate.model_fields)
+    clean = {key: value for key, value in item.items() if key in allowed}
+    try:
+        return ScholarCandidate.model_validate(clean)
+    except Exception:  # noqa: BLE001 - tolerant parsing of upstream shapes
+        author_id = item.get("author_id")
+        name = item.get("name")
+        if not author_id or not name:
+            return None
+        return ScholarCandidate(
+            author_id=str(author_id),
+            name=str(name),
+            sources=[str(s) for s in item.get("sources") or [] if isinstance(s, str)],
+        )
+
+
+def _extract_candidates(tool_results: list[dict[str, Any]]) -> list[ScholarCandidate]:
+    found: dict[str, ScholarCandidate] = {}
+    for entry in tool_results:
+        tool = entry.get("tool")
+        if tool not in {"search_scholars", "get_scholar"}:
+            continue
+        payload = entry.get("payload")
+        data = _data(payload)
+        raw: Any = None
+        if isinstance(data, dict):
+            raw = data.get("candidates")
+            if raw is None and tool == "get_scholar":
+                if data.get("author_id") and data.get("name"):
+                    raw = [data]
+        if raw is None and isinstance(payload, dict):
+            raw = payload.get("candidates")
+        if isinstance(raw, dict):
+            raw = [raw]
+        if not isinstance(raw, list):
+            continue
+        for item in raw:
+            candidate = _candidate_from_dict(item)
+            if candidate is not None:
+                found.setdefault(candidate.author_id, candidate)
+    return list(found.values())
+
+
+def _select(ctx: PhaseContext, candidate: ScholarCandidate) -> PhaseOutcome:
+    ctx.selected_scholar = candidate
+    ctx.status.selected_scholar = candidate
+    ctx.save_status()
+    return PhaseOutcome.advance(
+        Phase.SELECTING_WORKS,
+        f"selected scholar {candidate.author_id}",
+    )
+
+
+class ResolvingScholarPhase:
+    phase = Phase.RESOLVING_SCHOLAR
+    allowed_tools = {"search_scholars", "get_scholar"}
+
+    def __init__(self) -> None:
+        self.system_prompt = (
+            "你是一名严谨的学术调研助手，正在定位请求中指定的学者。"
+            "你必须先调用 search_scholars 检索候选；不得默认取第一条候选，"
+            "也不得把同名作者直接当作同一人。可调用 get_scholar 补充候选详情。"
+            "完成检索后，只输出一个严格 JSON 对象，不要 Markdown 代码块：\n"
+            '{"action":"select","author_id":"..."}\n'
+            "或\n"
+            '{"action":"disambiguate","reason":"..."}\n'
+            "只有当候选信息足以唯一确定目标学者时才 select；否则 disambiguate。"
+        )
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        user_prompt = (
+            "目标学者信息：\n"
+            + json_dumps(ctx.request.scholar.model_dump(mode="json"), pretty=True)
+            + "\n\n请先调用 search_scholars。检索完成后按约定输出最终 JSON。"
+        )
+        loop = ToolLoop(
+            llm=ctx.llm,
+            mcp=ctx.mcp,
+            store=ctx.store,
+            budget=ctx.budget,
+            config=ctx.config,
+        )
+        result = await loop.run(
+            system_prompt=self.system_prompt,
+            user_prompt=user_prompt,
+            allowed_tools=self.allowed_tools,
+        )
+        return self._decide(ctx, result)
+
+    def _decide(self, ctx: PhaseContext, result: ToolLoopResult) -> PhaseOutcome:
+        candidates = _extract_candidates(result.tool_results)
+        by_id = {candidate.author_id: candidate for candidate in candidates}
+        try:
+            decision = parse_json_object(result.final_text)
+        except (ValueError, TypeError):
+            decision = {}
+
+        action = decision.get("action")
+        if action == "select":
+            author_id = decision.get("author_id")
+            if isinstance(author_id, str) and author_id in by_id:
+                return _select(ctx, by_id[author_id])
+        if action == "disambiguate":
+            if candidates:
+                reason = decision.get("reason")
+                return PhaseOutcome.pause(
+                    candidates,
+                    str(reason) if reason else "候选不唯一，需要人工消歧",
+                )
+            return PhaseOutcome.fail(
+                NotFound("search_scholars returned no candidates", details={"scholar": ctx.request.scholar.name})
+            )
+
+        return self._fallback(ctx, candidates)
+
+    def _fallback(self, ctx: PhaseContext, candidates: list[ScholarCandidate]) -> PhaseOutcome:
+        if not candidates:
+            return PhaseOutcome.fail(
+                NotFound("search_scholars returned no candidates", details={"scholar": ctx.request.scholar.name})
+            )
+        if len(candidates) == 1:
+            return _select(ctx, candidates[0])
+        high = [c for c in candidates if c.match.confidence == Confidence.HIGH]
+        if len(high) == 1:
+            return _select(ctx, high[0])
+        return PhaseOutcome.pause(candidates, "候选不唯一且没有强信号，需要人工消歧")
+
+
+def _canonical_paper_id(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    match = re.match(r"^(arxiv:.+?)v\d+$", text)
+    if match:
+        return match.group(1)
+    return text
+
+
+def _work_paper_id(work: dict[str, Any]) -> str:
+    paper_id = _canonical_paper_id(work.get("paper_id"))
+    if paper_id:
+        return paper_id
+    for version in work.get("versions") or []:
+        if isinstance(version, dict):
+            paper_id = _canonical_paper_id(version.get("paper_id"))
+            if paper_id:
+                return paper_id
+    return ""
+
+
+def _work_year(work: dict[str, Any]) -> int | None:
+    year = work.get("year")
+    if isinstance(year, int):
+        return year
+    try:
+        return int(year)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+class SelectingWorksPhase:
+    phase = Phase.SELECTING_WORKS
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        selected = ctx.selected_scholar or ctx.status.selected_scholar
+        if selected is None:
+            return PhaseOutcome.fail(NotFound("no scholar has been selected"))
+        scope = ctx.request.scope
+        args = {
+            "author_id": selected.author_id,
+            "year_from": scope.year_from,
+            "year_to": scope.year_to,
+            "sort": "cited_by_count",
+            "order": "desc",
+            "limit": 100,
+        }
+        try:
+            payload = await _call_tool(ctx, "list_author_works", args)
+        except CiteAgentError as exc:
+            return PhaseOutcome.fail(exc)
+        error = _payload_error(payload)
+        if error:
+            return PhaseOutcome.fail(UpstreamError(error, details={"tool": "list_author_works"}))
+        data = _data(payload)
+        raw_works = data.get("works")
+        if not isinstance(raw_works, list):
+            raw_works = []
+
+        filtered: list[tuple[int, int | None, str, dict[str, Any]]] = []
+        for work in raw_works:
+            if not isinstance(work, dict):
+                continue
+            year = _work_year(work)
+            if year is not None and not (scope.year_from <= year <= scope.year_to):
+                continue
+            paper_id = _work_paper_id(work)
+            if not paper_id:
+                continue
+            try:
+                citation_count = int(work.get("citation_count") or 0)
+            except (TypeError, ValueError):
+                citation_count = 0
+            filtered.append((citation_count, year, paper_id, work))
+
+        filtered.sort(key=lambda item: (-item[0], -(item[1] or 0), item[2]))
+        deduped: list[tuple[int, int | None, str, dict[str, Any]]] = []
+        seen: set[str] = set()
+        for item in filtered:
+            if item[2] in seen:
+                continue
+            seen.add(item[2])
+            deduped.append(item)
+        chosen = deduped[: scope.max_works]
+
+        works = []
+        for citation_count, year, paper_id, work in chosen:
+            works.append(
+                {
+                    "target_paper_id": paper_id,
+                    "target_title": work.get("title") or "",
+                    "year": year,
+                    "venue": work.get("venue"),
+                    "citation_count": citation_count,
+                    "total": 0,
+                    "scanned": 0,
+                    "returned": 0,
+                    "deduped": 0,
+                    "contexts_available": True,
+                    "fulltext_checked": 0,
+                    "unknown": 0,
+                    "candidates": [],
+                }
+            )
+
+        ctx.citations = {
+            "schema_version": "1.0",
+            "session_id": ctx.store.session_id,
+            "updated_at": utc_now(),
+            "author_id": selected.author_id,
+            "works": works,
+            "coverage": {
+                "works_total": len(works),
+                "works_done": 0,
+                "citations_scanned": 0,
+                "citations_returned": 0,
+                "fulltexts_done": 0,
+                "fulltexts_total": 0,
+                "evidence_verified": 0,
+                "evidence_needs_review": 0,
+                "unknown": 0,
+            },
+        }
+        ctx.status.progress.works_total = len(works)
+        ctx.status.progress.works_done = 0
+        ctx.write_citations()
+        ctx.save_status()
+        return PhaseOutcome.advance(
+            Phase.COLLECTING_CITATIONS,
+            f"selected {len(works)} works",
+        )
+
+
+class CollectingCitationsPhase:
+    phase = Phase.COLLECTING_CITATIONS
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        works = ctx.citations.get("works")
+        if not isinstance(works, list):
+            works = []
+            ctx.citations["works"] = works
+        if not works:
+            return PhaseOutcome.advance(Phase.TRIAGING_CITATIONS, "no works to collect")
+
+        limit = ctx.request.scope.max_citations_per_work
+        scan_limit = min(4 * limit, 200)
+        any_success = False
+        last_error: CiteAgentError | None = None
+
+        for index, work in enumerate(works):
+            if not isinstance(work, dict):
+                continue
+            paper_id = work.get("target_paper_id")
+            if not paper_id:
+                continue
+            ctx.status.progress.current_work.paper_id = str(paper_id)
+            args = {
+                "paper_id": paper_id,
+                "limit": limit,
+                "scan_limit": scan_limit,
+                "include_contexts": True,
+                "include_intents": True,
+                "include_abstract": True,
+                "include_tldr": True,
+                "sort": "is_influential",
+            }
+            try:
+                payload = await _call_tool(ctx, "list_citations", args)
+            except BudgetExhausted:
+                raise
+            except CiteAgentError as exc:
+                last_error = exc
+                self._warn(ctx, "list_citations", paper_id, exc.message)
+                work["error"] = exc.message
+                ctx.status.progress.works_done = index + 1
+                ctx.write_citations()
+                ctx.save_status()
+                continue
+            except Exception as exc:  # noqa: BLE001 - one bad work must not abort all
+                last_error = UpstreamError(f"list_citations failed: {exc}")
+                self._warn(ctx, "list_citations", paper_id, str(exc))
+                work["error"] = str(exc)
+                ctx.status.progress.works_done = index + 1
+                ctx.write_citations()
+                ctx.save_status()
+                continue
+
+            error = _payload_error(payload)
+            if error:
+                last_error = UpstreamError(error, details={"tool": "list_citations"})
+                self._warn(ctx, "list_citations", paper_id, error)
+                work["error"] = error
+                ctx.status.progress.works_done = index + 1
+                ctx.write_citations()
+                ctx.save_status()
+                continue
+
+            data = _data(payload)
+            candidates = data.get("citations")
+            if not isinstance(candidates, list):
+                candidates = []
+            work["total"] = _as_int(data.get("total"))
+            work["scanned"] = _as_int(data.get("scanned"))
+            work["returned"] = _as_int(data.get("returned"))
+            work["deduped"] = _as_int(data.get("deduped"))
+            contexts_available = data.get("contexts_available")
+            work["contexts_available"] = bool(contexts_available) if contexts_available is not None else True
+            work["candidates"] = candidates
+            work["collected"] = True
+            work.pop("error", None)
+            any_success = True
+
+            ctx.status.progress.citations_scanned += work["scanned"]
+            ctx.status.progress.citations_returned += work["returned"]
+            ctx.status.progress.current_work.citations_done = work["returned"]
+            ctx.status.progress.current_work.citations_total = work["total"]
+            ctx.status.progress.works_done = index + 1
+            self._update_coverage(ctx)
+            ctx.write_citations()
+            ctx.save_status()
+
+        ctx.status.progress.current_work.paper_id = None
+        if works and not any_success:
+            if last_error is not None:
+                return PhaseOutcome.fail(last_error)
+            return PhaseOutcome.fail(UpstreamError("all list_citations calls failed"))
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.TRIAGING_CITATIONS, "citations collected")
+
+    def _warn(self, ctx: PhaseContext, tool: str, paper_id: Any, message: str) -> None:
+        ctx.store.append_event(
+            {
+                "type": "warning",
+                "code": "TOOL_CALL_FAILED",
+                "tool": tool,
+                "paper_id": paper_id,
+                "message": message,
+            }
+        )
+
+    def _update_coverage(self, ctx: PhaseContext) -> None:
+        coverage = ctx.citations.setdefault("coverage", {})
+        works = ctx.citations.get("works") or []
+        coverage["works_total"] = len(works)
+        coverage["works_done"] = sum(
+            1 for w in works if isinstance(w, dict) and w.get("collected") and w.get("error") is None
+        )
+        coverage["citations_scanned"] = sum(_as_int(w.get("scanned")) for w in works if isinstance(w, dict))
+        coverage["citations_returned"] = sum(_as_int(w.get("returned")) for w in works if isinstance(w, dict))
+        ctx.citations["updated_at"] = utc_now()
+
+
+def _as_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _recency_score(year: int | None) -> float:
+    if year is None:
+        return 0.0
+    return max(0.0, min(1.0, (year - 2015) / 11.0))
+
+
+POSITIVE_CONTEXT_WORDS = (
+    "adopt",
+    "use",
+    "extend",
+    "improve",
+    "based on",
+    "follow",
+    "build on",
+)
+POSITIVE_TEXT_WORDS = (
+    "method",
+    "approach",
+    "use",
+    "extend",
+    "improve",
+    "adopt",
+    "based on",
+)
+
+
+def _triage_score(candidate: dict[str, Any]) -> float:
+    score = 0.0
+    if candidate.get("is_influential"):
+        score += 5.0
+    intents = [str(item).lower() for item in candidate.get("intents") or []]
+    if any(item in {"methodology", "result"} for item in intents):
+        score += 3.0
+    context_text = " ".join(str(item) for item in candidate.get("contexts") or []).lower()
+    if any(word in context_text for word in POSITIVE_CONTEXT_WORDS):
+        score += 2.0
+    citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
+    abstract_text = f"{citing.get('abstract') or ''} {citing.get('tldr') or ''}".lower()
+    if any(word in abstract_text for word in POSITIVE_TEXT_WORDS):
+        score += 1.0
+    year = citing.get("year")
+    if not isinstance(year, int):
+        try:
+            year = int(year)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            year = None
+    score += 0.5 * _recency_score(year)
+    return round(score, 4)
+
+
+def _candidate_sort_key(candidate: dict[str, Any]) -> tuple[float, int, str]:
+    score = _triage_score(candidate)
+    citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
+    year = citing.get("year")
+    try:
+        year_int = int(year) if year is not None else 0
+    except (TypeError, ValueError):
+        year_int = 0
+    paper_id = str(citing.get("paper_id") or "")
+    return (-score, -year_int, paper_id)
+
+
+class TriagingCitationsPhase:
+    phase = Phase.TRIAGING_CITATIONS
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        works = ctx.citations.get("works")
+        if not isinstance(works, list):
+            works = []
+        top_k = ctx.request.scope.triage_top_k
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            candidates = [c for c in work.get("candidates") or [] if isinstance(c, dict)]
+            candidates.sort(key=_candidate_sort_key)
+            for index, candidate in enumerate(candidates):
+                candidate["triage_score"] = _triage_score(candidate)
+                candidate["selected"] = index < top_k
+            work["candidates"] = candidates
+        ctx.citations["updated_at"] = utc_now()
+        ctx.write_citations()
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.FETCHING_FULLTEXT, "citations triaged")
+
+
+class FetchingFulltextPhase:
+    phase = Phase.FETCHING_FULLTEXT
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        works = ctx.citations.get("works")
+        if not isinstance(works, list):
+            works = []
+        max_fulltexts = ctx.request.scope.max_fulltexts
+        selected: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            for candidate in work.get("candidates") or []:
+                if isinstance(candidate, dict) and candidate.get("selected"):
+                    selected.append((work, candidate))
+
+        ctx.status.progress.fulltexts_total = min(len(selected), max_fulltexts)
+        ctx.status.progress.fulltexts_done = 0
+        coverage = ctx.citations.setdefault("coverage", {})
+        coverage["fulltexts_total"] = min(len(selected), max_fulltexts)
+        coverage["fulltexts_done"] = 0
+        done = 0
+        for work, candidate in selected:
+            if done >= max_fulltexts:
+                break
+            citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
+            paper_id = citing.get("paper_id")
+            if not paper_id:
+                candidate["fulltext_checked"] = False
+                candidate["fulltext_error"] = "citing paper has no paper_id"
+                done += 1
+                ctx.status.progress.fulltexts_done = done
+                coverage["fulltexts_done"] = done
+                continue
+            contexts = candidate.get("contexts") or []
+            query = str(contexts[0])[:200] if contexts else ""
+            args = {"paper_id": paper_id, "query": query, "max_chars": 4000}
+            try:
+                payload = await _call_tool(ctx, "get_fulltext", args)
+            except BudgetExhausted:
+                raise
+            except CiteAgentError as exc:
+                candidate["fulltext_checked"] = False
+                candidate["fulltext_error"] = exc.message
+                self._warn(ctx, paper_id, exc.message)
+                done += 1
+                ctx.status.progress.fulltexts_done = done
+                coverage["fulltexts_done"] = done
+                ctx.write_citations()
+                ctx.save_status()
+                continue
+            except Exception as exc:  # noqa: BLE001 - keep going on a single paper
+                candidate["fulltext_checked"] = False
+                candidate["fulltext_error"] = str(exc)
+                self._warn(ctx, paper_id, str(exc))
+                done += 1
+                ctx.status.progress.fulltexts_done = done
+                coverage["fulltexts_done"] = done
+                ctx.write_citations()
+                ctx.save_status()
+                continue
+
+            error = _payload_error(payload)
+            if error:
+                candidate["fulltext_checked"] = False
+                candidate["fulltext_error"] = error
+                self._warn(ctx, paper_id, error)
+            else:
+                data = _data(payload)
+                candidate["fulltext_checked"] = True
+                candidate["fulltext_version"] = data.get("version") or data.get("selected_version")
+                candidate["text_sha256"] = data.get("text_sha256")
+                candidate["pdf_sha256"] = data.get("pdf_sha256")
+                candidate["parser"] = data.get("parser")
+                candidate["parser_version"] = data.get("parser_version")
+                candidate["source"] = data.get("source")
+                candidate.pop("fulltext_error", None)
+            done += 1
+            ctx.status.progress.fulltexts_done = done
+            coverage["fulltexts_done"] = done
+            ctx.write_citations()
+            ctx.save_status()
+
+        ctx.write_citations()
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.RECORDING_EVIDENCE, "fulltexts fetched")
+
+    def _warn(self, ctx: PhaseContext, paper_id: Any, message: str) -> None:
+        ctx.store.append_event(
+            {
+                "type": "warning",
+                "code": "FULLTEXT_FAILED",
+                "paper_id": paper_id,
+                "message": message,
+            }
+        )
+
+
+def _selected_candidate_summary(ctx: PhaseContext) -> list[dict[str, Any]]:
+    summary: list[dict[str, Any]] = []
+    works = ctx.citations.get("works") or []
+    for work in works:
+        if not isinstance(work, dict):
+            continue
+        for candidate in work.get("candidates") or []:
+            if not isinstance(candidate, dict) or not candidate.get("selected"):
+                continue
+            citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
+            summary.append(
+                {
+                    "target_paper_id": work.get("target_paper_id"),
+                    "target_title": work.get("target_title"),
+                    "citing_paper_id": citing.get("paper_id"),
+                    "citing_title": citing.get("title"),
+                    "year": citing.get("year"),
+                    "venue": citing.get("venue"),
+                    "contexts": candidate.get("contexts") or [],
+                    "intents": candidate.get("intents") or [],
+                    "is_influential": bool(candidate.get("is_influential")),
+                    "triage_score": candidate.get("triage_score"),
+                    "fulltext_checked": bool(candidate.get("fulltext_checked")),
+                    "text_sha256": candidate.get("text_sha256"),
+                    "abstract": (citing.get("abstract") or "")[:1200],
+                    "tldr": citing.get("tldr"),
+                }
+            )
+    return summary
+
+
+class RecordingEvidencePhase:
+    phase = Phase.RECORDING_EVIDENCE
+    allowed_tools = {
+        "search_within_paper",
+        "get_fulltext",
+        "record_evidence",
+        "list_evidence",
+        "get_evidence",
+    }
+
+    def __init__(self) -> None:
+        self.system_prompt = (
+            "你正在为引用调研报告记录可回查的证据。规则：\n"
+            "1. 每条 claim 对应一条证据，证据必须能回到工具返回的原文；\n"
+            "2. quote 必须逐字来自工具返回，不得改写；\n"
+            "3. metadata_only 证据只能使用 unknown 关系，且 status 必须为 needs_review；\n"
+            "4. 先调用 search_within_paper 或 get_fulltext 定位原文，再调用 record_evidence；\n"
+            "5. 不要编造 paper_id、hash 或引文；\n"
+            "6. 完成必要证据后停止调用工具并输出简短总结。"
+        )
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        summary = _selected_candidate_summary(ctx)
+        user_prompt = (
+            f"session_id: {ctx.store.session_id}\n"
+            "以下是 triage 后进入核查的候选（target 表示被调研的代表作，citing 表示引用它的论文）：\n"
+            + json_dumps(summary, pretty=True)
+            + "\n\n请为关键引用关系记录证据。"
+        )
+        loop = ToolLoop(
+            llm=ctx.llm,
+            mcp=ctx.mcp,
+            store=ctx.store,
+            budget=ctx.budget,
+            config=ctx.config,
+        )
+        await loop.run(
+            system_prompt=self.system_prompt,
+            user_prompt=user_prompt,
+            allowed_tools=self.allowed_tools,
+        )
+        self._update_evidence_count(ctx)
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.WRITING_REPORT, "evidence recorded")
+
+    def _update_evidence_count(self, ctx: PhaseContext) -> None:
+        path = ctx.store.root / "evidence.json"
+        if not path.exists():
+            return
+        try:
+            document = ctx.store.read_document("evidence.json")
+        except CiteAgentError:
+            return
+        evidence = document.get("evidence") if isinstance(document, dict) else None
+        if isinstance(evidence, list):
+            ctx.status.progress.evidence_count = len(evidence)
+
+
+class WritingReportPhase:
+    phase = Phase.WRITING_REPORT
+    allowed_tools = {"write_report", "read_report", "edit_report"}
+
+    def __init__(self) -> None:
+        self.system_prompt = (
+            "你是一名学术综述写作者。请使用 write_report 写入报告，并用 read_report / "
+            "edit_report 自查与修改。报告中的每个实质性结论都要带 [E####] 引用，"
+            "引用必须来自当前 session 的 evidence.json；不要编造引用。"
+            "报告章节结构必须为：\n"
+            "1 调研范围与方法\n"
+            "2 学者消歧与代表作\n"
+            "3 逐篇被引分析（每篇代表作使用 3.x.1 检索覆盖、3.x.2 实质性正向、"
+            "3.x.3 背景/局限/数据复用、3.x.4 未核查/限制）\n"
+            "4 高影响力引用者观察（可整节省略）\n"
+            "5 覆盖统计与限制\n"
+            "6 证据表\n"
+            "第 7 节人工分析不要生成。"
+        )
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        evidence_summary: Any = []
+        path = ctx.store.root / "evidence.json"
+        if path.exists():
+            try:
+                document = ctx.store.read_document("evidence.json")
+                if isinstance(document, dict):
+                    evidence_summary = document.get("evidence") or []
+            except CiteAgentError:
+                evidence_summary = []
+        works = ctx.citations.get("works") or []
+        work_summary = [
+            {
+                "target_paper_id": work.get("target_paper_id"),
+                "target_title": work.get("target_title"),
+                "total": work.get("total"),
+                "scanned": work.get("scanned"),
+                "returned": work.get("returned"),
+            }
+            for work in works
+            if isinstance(work, dict)
+        ]
+        user_prompt = (
+            f"session_id: {ctx.store.session_id}\n"
+            "代表作与覆盖统计：\n"
+            + json_dumps(work_summary, pretty=True)
+            + "\n\n可用证据：\n"
+            + json_dumps(evidence_summary, pretty=True)
+            + "\n\n请写入包含第 1-6 节的 report.md，第 7 节不要写。"
+        )
+        loop = ToolLoop(
+            llm=ctx.llm,
+            mcp=ctx.mcp,
+            store=ctx.store,
+            budget=ctx.budget,
+            config=ctx.config,
+        )
+        await loop.run(
+            system_prompt=self.system_prompt,
+            user_prompt=user_prompt,
+            allowed_tools=self.allowed_tools,
+        )
+        return PhaseOutcome.advance(Phase.FINALIZING, "report written")
+
+
+def _get_nested(value: Any, *keys: str) -> Any:
+    current = value
+    for key in keys:
+        if not isinstance(current, dict):
+            return None
+        current = current.get(key)
+    return current
+
+
+def _first(*values: Any) -> Any:
+    for value in values:
+        if value not in (None, ""):
+            return value
+    return None
+
+
+def _locator_value(evidence: dict[str, Any], key: str) -> Any:
+    locator = evidence.get("locator")
+    if isinstance(locator, dict):
+        return locator.get(key)
+    return None
+
+
+def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
+    source = evidence.get("source") if isinstance(evidence.get("source"), dict) else {}
+    author = evidence.get("author_assessment") if isinstance(evidence.get("author_assessment"), dict) else {}
+    citing = evidence.get("citing_paper") if isinstance(evidence.get("citing_paper"), dict) else {}
+    target = evidence.get("target_paper") if isinstance(evidence.get("target_paper"), dict) else {}
+    relations = evidence.get("relations")
+    if isinstance(relations, list):
+        relations = ";".join(str(item) for item in relations)
+    author_signals = author.get("signals")
+    if isinstance(author_signals, list):
+        author_signals = ";".join(str(item) for item in author_signals)
+    values = {
+        "evidence_id": evidence.get("evidence_id"),
+        "target_paper_id": _first(evidence.get("target_paper_id"), target.get("paper_id")),
+        "target_title": _first(evidence.get("target_title"), target.get("title")),
+        "citing_paper_id": _first(evidence.get("citing_paper_id"), citing.get("paper_id")),
+        "citing_title": _first(evidence.get("citing_title"), citing.get("title")),
+        "year": _first(evidence.get("year"), citing.get("year")),
+        "venue": _first(evidence.get("venue"), citing.get("venue")),
+        "relations": relations,
+        "claim_zh": evidence.get("claim_zh"),
+        "quote": evidence.get("quote"),
+        "page": _locator_value(evidence, "page"),
+        "section": _locator_value(evidence, "section"),
+        "verification": evidence.get("verification"),
+        "status": evidence.get("status"),
+        "source_url": _first(evidence.get("source_url"), source.get("url")),
+        "source_version": _first(evidence.get("source_version"), source.get("version")),
+        "pdf_sha256": _first(evidence.get("pdf_sha256"), source.get("pdf_sha256")),
+        "text_sha256": _first(evidence.get("text_sha256"), source.get("text_sha256")),
+        "source_sha256": _first(evidence.get("source_sha256"), source.get("source_sha256")),
+        "parser": _first(evidence.get("parser"), source.get("parser")),
+        "parser_version": _first(evidence.get("parser_version"), source.get("parser_version")),
+        "retrieved_at": _first(evidence.get("retrieved_at"), source.get("retrieved_at")),
+        "author_name": _first(evidence.get("author_name"), author.get("name")),
+        "author_is_high_impact": _first(evidence.get("author_is_high_impact"), author.get("is_high_impact")),
+        "author_signals": _first(evidence.get("author_signals"), author_signals),
+        "notes": evidence.get("notes"),
+    }
+    return ["" if values[column] is None else values[column] for column in EVIDENCE_CSV_COLUMNS]
+
+
+def _render_evidence_csv(evidence: list[dict[str, Any]]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(EVIDENCE_CSV_COLUMNS)
+    for item in evidence:
+        writer.writerow(_evidence_row(item))
+    return buffer.getvalue()
+
+
+def _split_report_sections(report: str) -> str:
+    """Return the part of the report before the human-only section 7."""
+    match = re.search(r"(?m)^#{1,6}\s*7(?:[.．、\s]|$)", report)
+    if match:
+        return report[: match.start()]
+    return report
+
+
+class FinalizingPhase:
+    phase = Phase.FINALIZING
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        try:
+            report = ctx.store.read_document("report.md")
+        except NotFound:
+            return PhaseOutcome.fail(NotFound("report.md does not exist"))
+        if not isinstance(report, str) or not report.strip():
+            return PhaseOutcome.fail(InvalidArgument("report.md is empty"))
+
+        try:
+            citations = ctx.store.read_document("citations.json")
+        except NotFound:
+            return PhaseOutcome.fail(NotFound("citations.json does not exist"))
+        if not isinstance(citations, dict):
+            citations = {}
+        ctx.citations = citations
+
+        evidence: list[dict[str, Any]] = []
+        has_evidence = (ctx.store.root / "evidence.json").exists()
+        if has_evidence:
+            try:
+                document = ctx.store.read_document("evidence.json")
+            except CiteAgentError as exc:
+                return PhaseOutcome.fail(exc)
+            raw_evidence = document.get("evidence") if isinstance(document, dict) else None
+            if not isinstance(raw_evidence, list):
+                return PhaseOutcome.fail(InvalidArgument("evidence.json must contain an evidence array"))
+            for item in raw_evidence:
+                if not isinstance(item, dict) or not item.get("evidence_id") or not item.get("status"):
+                    return PhaseOutcome.fail(
+                        InvalidArgument("every evidence item must have evidence_id and status")
+                    )
+                evidence.append(item)
+
+        section_text = _split_report_sections(report)
+        refs = EVIDENCE_REF_RE.findall(section_text)
+        if not refs:
+            return PhaseOutcome.fail(
+                InvalidArgument("report has no [E####] citations in sections 1-6")
+            )
+        evidence_ids = {str(item["evidence_id"]) for item in evidence}
+        missing = sorted({f"E{ref}" for ref in refs} - evidence_ids)
+        if missing:
+            return PhaseOutcome.fail(
+                InvalidArgument(
+                    "report cites evidence ids that are missing from evidence.json",
+                    details={"missing": missing},
+                )
+            )
+
+        if has_evidence:
+            csv_text = _render_evidence_csv(evidence)
+            ctx.store.write_document("evidence.csv", csv_text)
+
+        coverage = self._coverage(ctx, citations, evidence)
+        sources = self._sources(evidence)
+        manifest = {
+            "schema_version": "1.0",
+            "session_id": ctx.store.session_id,
+            "generated_at": utc_now(),
+            "report_sha256": sha256_text(report),
+            "coverage": coverage,
+            "sources": sources,
+        }
+        ctx.store.write_document("manifest.json", manifest)
+        citations["coverage"] = coverage
+        citations["updated_at"] = utc_now()
+        ctx.write_citations()
+
+        ctx.status.progress.evidence_count = len(evidence)
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.COMPLETED, "session finalized")
+
+    def _coverage(
+        self,
+        ctx: PhaseContext,
+        citations: dict[str, Any],
+        evidence: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        works = citations.get("works") if isinstance(citations.get("works"), list) else []
+        previous = citations.get("coverage") if isinstance(citations.get("coverage"), dict) else {}
+        fulltext_checked = 0
+        unknown = 0
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            for candidate in work.get("candidates") or []:
+                if isinstance(candidate, dict) and candidate.get("fulltext_checked"):
+                    fulltext_checked += 1
+        for item in evidence:
+            relations = item.get("relations")
+            if isinstance(relations, list) and any(str(rel) == "unknown" for rel in relations):
+                unknown += 1
+        works_done = 0
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            if work.get("collected") and work.get("error") is None:
+                works_done += 1
+        return {
+            "works_total": _as_int(previous.get("works_total")) or len(works),
+            "works_done": _as_int(previous.get("works_done")) or works_done,
+            "citations_scanned": _as_int(previous.get("citations_scanned"))
+            or sum(_as_int(work.get("scanned")) for work in works if isinstance(work, dict)),
+            "citations_returned": _as_int(previous.get("citations_returned"))
+            or sum(_as_int(work.get("returned")) for work in works if isinstance(work, dict)),
+            "fulltext_checked": fulltext_checked,
+            "evidence_verified": sum(
+                1 for item in evidence if item.get("status") == EvidenceStatus.VERIFIED.value
+            ),
+            "evidence_needs_review": sum(
+                1 for item in evidence if item.get("status") == EvidenceStatus.NEEDS_REVIEW.value
+            ),
+            "unknown": unknown,
+        }
+
+    def _sources(self, evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        sources: dict[str, dict[str, Any]] = {}
+        for item in evidence:
+            source = item.get("source") if isinstance(item.get("source"), dict) else {}
+            entry = {
+                "source_url": _first(item.get("source_url"), source.get("url")),
+                "source_version": _first(item.get("source_version"), source.get("version")),
+                "pdf_sha256": _first(item.get("pdf_sha256"), source.get("pdf_sha256")),
+                "text_sha256": _first(item.get("text_sha256"), source.get("text_sha256")),
+                "source_sha256": _first(item.get("source_sha256"), source.get("source_sha256")),
+                "parser": _first(item.get("parser"), source.get("parser")),
+                "parser_version": _first(item.get("parser_version"), source.get("parser_version")),
+                "retrieved_at": _first(item.get("retrieved_at"), source.get("retrieved_at")),
+            }
+            if not any(
+                entry.get(key)
+                for key in ("source_url", "text_sha256", "source_sha256", "pdf_sha256")
+            ):
+                continue
+            key = str(entry.get("text_sha256") or entry.get("source_sha256") or json_dumps(entry))
+            sources.setdefault(key, entry)
+        return sorted(sources.values(), key=lambda entry: str(entry.get("text_sha256") or ""))

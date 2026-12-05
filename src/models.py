@@ -1,0 +1,219 @@
+"""Pydantic models for the session protocol, status and events."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SCHEMA_VERSION = "1.0"
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Phase(StrEnum):
+    CREATED = "CREATED"
+    RESOLVING_SCHOLAR = "RESOLVING_SCHOLAR"
+    NEEDS_DISAMBIGUATION = "NEEDS_DISAMBIGUATION"
+    SELECTING_WORKS = "SELECTING_WORKS"
+    COLLECTING_CITATIONS = "COLLECTING_CITATIONS"
+    TRIAGING_CITATIONS = "TRIAGING_CITATIONS"
+    FETCHING_FULLTEXT = "FETCHING_FULLTEXT"
+    RECORDING_EVIDENCE = "RECORDING_EVIDENCE"
+    WRITING_REPORT = "WRITING_REPORT"
+    FINALIZING = "FINALIZING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+
+
+PHASE_ORDER: tuple[Phase, ...] = (
+    Phase.CREATED,
+    Phase.RESOLVING_SCHOLAR,
+    Phase.NEEDS_DISAMBIGUATION,
+    Phase.SELECTING_WORKS,
+    Phase.COLLECTING_CITATIONS,
+    Phase.TRIAGING_CITATIONS,
+    Phase.FETCHING_FULLTEXT,
+    Phase.RECORDING_EVIDENCE,
+    Phase.WRITING_REPORT,
+    Phase.FINALIZING,
+    Phase.COMPLETED,
+)
+
+
+class LifecycleState(StrEnum):
+    CREATED = "created"
+    RUNNING = "running"
+    PAUSED = "paused"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class Confidence(StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class MatchInfo(StrictModel):
+    confidence: Confidence = Confidence.LOW
+    reasons: list[str] = Field(default_factory=list)
+
+
+class ScholarInput(StrictModel):
+    name: str | None = None
+    orcid: str | None = None
+    affiliation: str | None = None
+    homepage: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _require_name_or_orcid(self) -> "ScholarInput":
+        if not (self.name and self.name.strip()) and not (self.orcid and self.orcid.strip()):
+            raise ValueError("scholar.name or scholar.orcid is required")
+        return self
+
+    def cleaned(self) -> dict[str, object]:
+        return self.model_dump(exclude_none=True, exclude_defaults=True)
+
+
+class Scope(StrictModel):
+    year_from: int = 2015
+    year_to: int = 2026
+    max_works: int = Field(default=5, ge=1, le=20)
+    max_citations_per_work: int = Field(default=50, ge=1, le=100)
+    max_fulltexts: int = Field(default=20, ge=0, le=200)
+    triage_top_k: int = Field(default=20, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def _check_years(self) -> "Scope":
+        if self.year_from > self.year_to:
+            raise ValueError("scope.year_from must be <= scope.year_to")
+        return self
+
+
+class Budget(StrictModel):
+    max_wall_minutes: float = Field(default=30, gt=0)
+    max_llm_calls: int = Field(default=80, ge=0)
+    max_llm_tokens: int = Field(default=500_000, ge=0)
+    max_tool_calls: int = Field(default=400, ge=0)
+    max_triage_llm_calls: int = Field(default=30, ge=0)
+    max_s2_requests: int = Field(default=300, ge=0)
+    max_openalex_usd: float = Field(default=0.5, ge=0)
+    max_arxiv_requests: int = Field(default=50, ge=0)
+
+
+class SessionRequest(StrictModel):
+    schema_version: str = SCHEMA_VERSION
+    scholar: ScholarInput
+    scope: Scope = Field(default_factory=Scope)
+    budget: Budget = Field(default_factory=Budget)
+
+
+class ScholarCandidate(StrictModel):
+    author_id: str
+    name: str
+    aliases: list[str] = Field(default_factory=list)
+    orcid: str | None = None
+    affiliations: list[str] = Field(default_factory=list)
+    homepage: str | None = None
+    works_count: int | None = None
+    cited_by_count: int | None = None
+    h_index: int | None = None
+    sources: list[str] = Field(default_factory=list)
+    match: MatchInfo = Field(default_factory=MatchInfo)
+
+
+class CurrentWork(StrictModel):
+    paper_id: str | None = None
+    citations_done: int = 0
+    citations_total: int = 0
+
+
+class Progress(StrictModel):
+    works_done: int = 0
+    works_total: int = 0
+    current_work: CurrentWork = Field(default_factory=CurrentWork)
+    citations_scanned: int = 0
+    citations_returned: int = 0
+    fulltexts_done: int = 0
+    fulltexts_total: int = 0
+    evidence_count: int = 0
+
+
+class BudgetStatus(StrictModel):
+    elapsed_s: float = 0
+    llm_calls: int = 0
+    llm_tokens: int = 0
+    tool_calls: int = 0
+    triage_llm_calls: int = 0
+    s2_requests: int = 0
+    arxiv_requests: int = 0
+    openalex_usd: float = 0
+
+
+class LastError(StrictModel):
+    code: str
+    message: str
+    retryable: bool = False
+    phase: str | None = None
+    at: str | None = None
+
+
+class SessionStatus(StrictModel):
+    schema_version: str = SCHEMA_VERSION
+    session_id: str
+    state: LifecycleState = LifecycleState.CREATED
+    phase: Phase = Phase.CREATED
+    progress: Progress = Field(default_factory=Progress)
+    budget: BudgetStatus = Field(default_factory=BudgetStatus)
+    last_error: LastError | None = None
+    candidates: list[ScholarCandidate] = Field(default_factory=list)
+    selected_scholar: ScholarCandidate | None = None
+    heartbeat_at: str | None = None
+    seq: int = 0
+
+
+class ToolResponseMeta(StrictModel):
+    request_id: str | None = None
+    provider: str | None = None
+    cached: bool | None = None
+    fetched_at: str | None = None
+    cost_usd: float | None = None
+
+
+class ToolResponseEnvelope(StrictModel):
+    ok: bool
+    data: dict | list | None = None
+    error: dict | None = None
+    meta: dict = Field(default_factory=dict)
+
+
+class EvidenceStatus(StrEnum):
+    VERIFIED = "verified"
+    NEEDS_REVIEW = "needs_review"
+
+
+class Relation(StrEnum):
+    METHOD_USE = "method_use"
+    EXTENSION = "extension"
+    POSITIVE_EVALUATION = "positive_evaluation"
+    DATA_REUSE = "data_reuse"
+    BACKGROUND = "background"
+    LIMITATION = "limitation"
+    UNKNOWN = "unknown"
+
+
+class Verification(StrEnum):
+    FULLTEXT = "fulltext"
+    ABSTRACT = "abstract"
+    METADATA_ONLY = "metadata_only"
+
+
+ReasoningReplay = Literal["tool_loop", "always", "never"]

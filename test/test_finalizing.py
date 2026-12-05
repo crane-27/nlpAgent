@@ -1,0 +1,169 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from src.budget import BudgetTracker
+from src.config import AppConfig
+from src.models import Budget, Phase, ScholarInput, SessionRequest
+from src.orchestrator import PhaseContext
+from src.phases import FinalizingPhase
+
+from helpers import prepare_session
+
+pytestmark = pytest.mark.anyio
+
+
+def _evidence(session_id: str) -> dict:
+    return {
+        "session_id": session_id,
+        "evidence": [
+            {
+                "evidence_id": "E0001",
+                "status": "verified",
+                "target_paper_id": "doi:10.1/x",
+                "target_title": "X",
+                "citing_paper_id": "doi:10.1/y",
+                "citing_title": "Y",
+                "year": 2024,
+                "claim_zh": "使用了该方法",
+                "relations": ["method_use"],
+                "quote": "we adopt the method",
+                "verification": "fulltext",
+                "locator": {"page": 3, "section": "2"},
+                "source": {
+                    "url": "https://example.invalid/x",
+                    "version": "published",
+                    "text_sha256": "sha256:t",
+                    "pdf_sha256": "sha256:p",
+                    "parser": "pymupdf",
+                    "parser_version": "1",
+                    "retrieved_at": "2026-12-05T00:00:00Z",
+                },
+            },
+            {
+                "evidence_id": "E0002",
+                "status": "needs_review",
+                "relations": ["unknown"],
+                "verification": "metadata_only",
+                "claim_zh": "未核查",
+            },
+        ],
+    }
+
+
+def _report(missing: bool = False) -> str:
+    ref = "[E9999]" if missing else "[E0001]"
+    return f"""# 1 调研范围与方法
+
+方法 [E0001]
+
+## 2 学者消歧与代表作
+
+Ada
+
+## 3 逐篇被引分析
+
+### 3.1 X
+
+#### 3.1.1 检索覆盖
+
+#### 3.1.2 实质性正向
+
+使用了方法 [E0001]
+
+#### 3.1.3 背景/局限
+
+#### 3.1.4 未核查
+
+## 5 覆盖统计与限制
+
+未核查 [E0002]
+
+## 6 证据表
+
+{ref}
+
+## 7 人工分析
+
+[E9999]
+"""
+
+
+def _context(store) -> PhaseContext:
+    request = SessionRequest(scholar=ScholarInput(name="Ada"), budget=Budget())
+    status = store.read_status()
+    citations = store.read_document("citations.json")
+    return PhaseContext(
+        store=store,
+        request=request,
+        status=status,
+        budget=BudgetTracker(request.budget),
+        llm=None,  # type: ignore[arg-type]
+        mcp=None,  # type: ignore[arg-type]
+        config=AppConfig(),
+        citations=citations,
+    )
+
+
+async def test_finalizing_generates_csv_and_manifest(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_final123", phase=Phase.WRITING_REPORT)
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "session_id": store.session_id,
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1/x",
+                    "target_title": "X",
+                    "total": 1,
+                    "scanned": 1,
+                    "returned": 1,
+                    "deduped": 0,
+                    "contexts_available": True,
+                    "fulltext_checked": 0,
+                    "unknown": 0,
+                    "collected": True,
+                    "candidates": [{"citing_paper": {"paper_id": "doi:10.1/y"}, "fulltext_checked": True}],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    store.write_document("evidence.json", _evidence(store.session_id))
+    store.write_document("report.md", _report(missing=False))
+
+    outcome = await FinalizingPhase().run(_context(store))
+
+    assert outcome.error is None
+    assert outcome.next_phase == Phase.COMPLETED
+    csv_text = store.read_document("evidence.csv")
+    assert csv_text.startswith(
+        "evidence_id,target_paper_id,target_title,citing_paper_id,citing_title,year,venue,"
+    )
+    assert "E0001,doi:10.1/x,X,doi:10.1/y,Y,2024" in csv_text
+
+    manifest = store.read_document("manifest.json")
+    assert manifest["coverage"]["evidence_verified"] == 1
+    assert manifest["coverage"]["evidence_needs_review"] == 1
+    assert manifest["coverage"]["unknown"] == 1
+    assert len(manifest["sources"]) == 1
+    assert manifest["sources"][0]["text_sha256"] == "sha256:t"
+
+
+async def test_finalizing_rejects_missing_evidence_ref(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_final456", phase=Phase.WRITING_REPORT)
+    store.write_document(
+        "citations.json",
+        {"schema_version": "1.0", "session_id": store.session_id, "works": [], "coverage": {}},
+    )
+    store.write_document("evidence.json", _evidence(store.session_id))
+    store.write_document("report.md", _report(missing=True))
+
+    outcome = await FinalizingPhase().run(_context(store))
+
+    assert outcome.error is not None
+    assert outcome.error.code.value == "INVALID_ARGUMENT"
+    assert not (store.root / "evidence.csv").exists()

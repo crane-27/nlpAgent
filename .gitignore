@@ -1,4 +1,8 @@
 refs
 cache
+runs
+
+*pycache*
+*pytest*
 
 config.local.json

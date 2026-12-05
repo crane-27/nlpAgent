@@ -1,0 +1,375 @@
+"""Bounded LLM <-> MCP tool loop with full trajectory logging."""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import dataclass, field
+from types import SimpleNamespace
+from typing import Any, Iterable
+
+from .budget import BudgetTracker
+from .config import AppConfig
+from .conversation import Conversation
+from .errors import BudgetExhausted, CiteAgentError, InternalError, InvalidArgument
+from .llm import LLMClient, LLMResult, response_to_dict, response_usage_tokens
+from .mcp_client import MCPCallResult, MCPClient
+from .session import BlobRef, SessionStore
+from .utils import json_dumps, redact, sha256_text, truncate_text
+
+
+@dataclass
+class ToolLoopResult:
+    final_text: str
+    final_message: dict[str, Any] | None
+    steps: int
+    llm_seqs: list[int] = field(default_factory=list)
+    tool_seqs: list[int] = field(default_factory=list)
+    tool_results: list[dict[str, Any]] = field(default_factory=list)
+    conversation: Conversation | None = None
+
+
+def _reasoning_text(message: Any) -> str | None:
+    for key in ("reasoning_content", "reasoning"):
+        value = getattr(message, key, None)
+        if value:
+            return str(value)
+    extra = getattr(message, "model_extra", None) or {}
+    for key in ("reasoning_content", "reasoning"):
+        value = extra.get(key)
+        if value:
+            return str(value)
+    return None
+
+
+def _summarize_payload(payload: Any) -> dict[str, Any]:
+    if isinstance(payload, dict):
+        summary: dict[str, Any] = {}
+        if "ok" in payload:
+            summary["ok"] = payload["ok"]
+        data = payload.get("data")
+        if isinstance(data, dict):
+            for key in ("candidates", "citations", "works", "evidence", "snippets", "contexts"):
+                value = data.get(key)
+                if isinstance(value, list):
+                    summary[key] = len(value)
+            for key in ("total", "scanned", "returned", "deduped", "truncated"):
+                if key in data:
+                    summary[key] = data[key]
+        error = payload.get("error")
+        if isinstance(error, dict):
+            summary["error_code"] = error.get("code")
+        return summary or {"keys": len(payload)}
+    if isinstance(payload, list):
+        return {"items": len(payload)}
+    if isinstance(payload, str):
+        return {"chars": len(payload)}
+    if payload is None:
+        return {"empty": True}
+    return {"type": type(payload).__name__}
+
+
+def _error_envelope(error: CiteAgentError) -> dict[str, Any]:
+    return {"ok": False, "error": error.to_payload()["error"], "meta": {}}
+
+
+_REPORT_TOOLS = {"write_report", "edit_report"}
+_LARGE_TEXT_ARGUMENTS = {"markdown", "find", "replace"}
+
+
+def _sanitize_request_for_log(request: dict[str, Any]) -> dict[str, Any]:
+    """Never persist full report Markdown or large replacement text."""
+    if request.get("name") not in _REPORT_TOOLS:
+        return request
+    arguments = request.get("arguments")
+    if not isinstance(arguments, dict):
+        return request
+    sanitized: dict[str, Any] = {}
+    for key, value in arguments.items():
+        if key in _LARGE_TEXT_ARGUMENTS and isinstance(value, str):
+            sanitized[key] = {"chars": len(value), "sha256": sha256_text(value)}
+        else:
+            sanitized[key] = value
+    return {"name": request["name"], "arguments": sanitized}
+
+
+class ToolLoop:
+    def __init__(
+        self,
+        *,
+        llm: LLMClient,
+        mcp: MCPClient,
+        store: SessionStore,
+        budget: BudgetTracker,
+        config: AppConfig,
+        triage: bool = False,
+    ) -> None:
+        self.llm = llm
+        self.mcp = mcp
+        self.store = store
+        self.budget = budget
+        self.config = config
+        self.triage = triage
+
+    async def run(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        allowed_tools: Iterable[str] | None = None,
+        max_steps: int | None = None,
+    ) -> ToolLoopResult:
+        allowed_set = set(allowed_tools) if allowed_tools is not None else None
+        tools = await self.mcp.openai_tools(allowed_set)
+        if not tools:
+            raise InvalidArgument(
+                "no MCP tools available for this phase",
+                details={"allowed_tools": sorted(allowed_set) if allowed_set else None},
+            )
+
+        conversation = Conversation(system_prompt)
+        conversation.add_user(user_prompt)
+        steps_limit = max_steps or self.config.max_agent_steps
+        tool_seqs: list[int] = []
+        llm_seqs: list[int] = []
+        tool_results: list[dict[str, Any]] = []
+
+        for step in range(1, steps_limit + 1):
+            # A provider may reject reasoning_content. Retry once with it
+            # stripped, but keep the original text in the raw trajectory.
+            try:
+                wire = conversation.build_wire_messages(self.llm.reasoning_mode)
+                result = await self.llm.chat(wire, tools=tools, triage=self.triage)
+            except CiteAgentError as exc:
+                if self._is_reasoning_rejection(exc) and self.llm.reasoning_mode != "never":
+                    wire = conversation.build_wire_messages("never")
+                    result = await self.llm.chat(wire, tools=tools, triage=self.triage)
+                    self.store.append_event(
+                        {
+                            "type": "warning",
+                            "code": "REASONING_REPLAY_FALLBACK",
+                            "message": "provider rejected reasoning content; retried without it",
+                        }
+                    )
+                else:
+                    raise
+
+            llm_seq = self._log_llm_call(result, wire, tools)
+            llm_seqs.append(llm_seq)
+            message = result.response.choices[0].message
+            conversation.add_assistant(message)
+
+            tool_calls = getattr(message, "tool_calls", None) or []
+            if not tool_calls:
+                content = getattr(message, "content", None) or ""
+                return ToolLoopResult(
+                    final_text=content,
+                    final_message=message.model_dump(exclude_none=True)
+                    if hasattr(message, "model_dump")
+                    else None,
+                    steps=step,
+                    llm_seqs=llm_seqs,
+                    tool_seqs=tool_seqs,
+                    tool_results=tool_results,
+                    conversation=conversation,
+                )
+
+            for tool_call in tool_calls:
+                tool_seq, tool_payload, raw_payload = await self._execute_tool_call(
+                    tool_call,
+                    allowed_set=allowed_set,
+                )
+                tool_seqs.append(tool_seq)
+                tool_results.append(
+                    {"tool": tool_call.function.name, "payload": raw_payload, "seq": tool_seq}
+                )
+                conversation.add_tool_result(tool_call.id, tool_payload)
+
+        raise BudgetExhausted(
+            "agent step limit exhausted",
+            details={"max_agent_steps": steps_limit},
+        )
+
+    async def call_tool_logged(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
+        """Call one MCP tool outside the LLM loop, with identical logging/budgeting."""
+        tool_call = SimpleNamespace(
+            id=f"deterministic_{name}",
+            function=SimpleNamespace(name=name, arguments=json_dumps(arguments or {})),
+        )
+        _seq, _payload, raw_payload = await self._execute_tool_call(tool_call, allowed_set=None)
+        return raw_payload
+
+    @staticmethod
+    def _is_reasoning_rejection(exc: CiteAgentError) -> bool:
+        text = f"{exc.message} {exc.details}".lower()
+        return "reasoning_content" in text or "reasoning content" in text
+
+    def _log_llm_call(self, result: LLMResult, wire: list[dict[str, Any]], tools: list[dict[str, Any]]) -> int:
+        response = result.response
+        choice = response.choices[0]
+        message = choice.message
+        reasoning = _reasoning_text(message)
+        next_seq = self.store.seq + 1
+        ref = f"llm_logs/{next_seq}.json"
+        reasoning_ref = (
+            f"{ref}#/response/choices/0/message/reasoning_content" if reasoning is not None else None
+        )
+        payload = {
+            "session_id": self.store.session_id,
+            "model": result.request.get("model"),
+            "headers": result.headers,
+            "request": result.request,
+            "response": response_to_dict(response),
+            "reasoning_mode": result.reasoning_mode,
+            "duration_ms": result.duration_ms,
+        }
+        tool_names = [
+            call.function.name for call in (getattr(message, "tool_calls", None) or []) if call.function
+        ]
+        event = {
+            "type": "llm_call",
+            "model": result.request.get("model"),
+            "duration_ms": result.duration_ms,
+            "usage": (
+                response.usage.model_dump(mode="json")
+                if getattr(response, "usage", None) is not None and hasattr(response.usage, "model_dump")
+                else {"total_tokens": response_usage_tokens(response)}
+            ),
+            "finish_reason": getattr(choice, "finish_reason", None),
+            "tool_calls": tool_names,
+            "reasoning": {
+                "present": reasoning is not None,
+                "chars": len(reasoning) if reasoning is not None else 0,
+                "ref": reasoning_ref,
+            },
+            "request_ref": ref,
+            "response_ref": ref,
+            "log_sha256": None,
+            "message_count": len(wire),
+            "tool_count": len(tools),
+        }
+        stored, blob = self.store.append_event_with_blob(event, kind="llm_logs", payload=payload)
+        # Patch the hash into the already-written event is undesirable; instead,
+        # a follow-up event would break the main index. The verifier recomputes
+        # the hash from the referenced blob, so the event keeps a null field.
+        return int(stored["seq"])
+
+    async def _execute_tool_call(
+        self,
+        tool_call: Any,
+        *,
+        allowed_set: set[str] | None,
+    ) -> tuple[int, Any, Any]:
+        name = tool_call.function.name
+        raw_arguments = tool_call.function.arguments or ""
+        call_id = tool_call.id
+        request = {"name": name, "arguments": {}}
+
+        if allowed_set is not None and name not in allowed_set:
+            error = InvalidArgument(
+                f"tool {name!r} is not allowed in this phase",
+                details={"allowed_tools": sorted(allowed_set)},
+            )
+            self.budget.check_tool_call()
+            self.budget.record_tool_call()
+            seq, payload, _ = self._log_error_tool_call(request, error)
+            return seq, payload, payload
+
+        try:
+            parsed = json.loads(raw_arguments) if raw_arguments.strip() else {}
+        except json.JSONDecodeError as exc:
+            error = InvalidArgument(
+                f"tool call {name!r} has invalid JSON arguments: {exc}",
+                details={"raw_arguments": raw_arguments},
+            )
+            request["arguments"] = {"_raw": raw_arguments}
+            self.budget.check_tool_call()
+            self.budget.record_tool_call()
+            seq, payload, _ = self._log_error_tool_call(request, error)
+            return seq, payload, payload
+
+        if not isinstance(parsed, dict):
+            error = InvalidArgument(
+                f"tool call {name!r} arguments must be a JSON object",
+                details={"raw_arguments": raw_arguments},
+            )
+            request["arguments"] = {"_raw": raw_arguments}
+            self.budget.check_tool_call()
+            self.budget.record_tool_call()
+            seq, payload, _ = self._log_error_tool_call(request, error)
+            return seq, payload, payload
+
+        request["arguments"] = parsed
+        self.budget.check_tool_call()
+        try:
+            result = await self.mcp.call_tool(name, parsed)
+        except CiteAgentError as exc:
+            self.budget.record_tool_call()
+            seq, payload, _ = self._log_tool_failure(request, exc)
+            return seq, payload, payload
+        self.budget.record_tool_call()
+        return self._log_tool_success(result, request)
+
+    def _log_tool_success(self, result: MCPCallResult, request: dict[str, Any]) -> tuple[int, Any, Any]:
+        logged_request = _sanitize_request_for_log(request)
+        log_payload = {
+            "session_id": self.store.session_id,
+            "request": logged_request,
+            "mcp_response": result.response,
+            "payload": result.payload,
+            "is_error": result.is_error,
+            "duration_ms": result.duration_ms,
+        }
+        summary = _summarize_payload(result.payload)
+        next_seq = self.store.seq + 1
+        event = {
+            "type": "tool_call",
+            "tool": result.name,
+            "mcp_request": redact(logged_request),
+            "mcp_request_sha256": sha256_text(json_dumps(logged_request)),
+            "ok": not result.is_error,
+            "duration_ms": result.duration_ms,
+            "response_summary": summary,
+            "response_ref": f"tool_logs/{next_seq}.json",
+        }
+        stored, blob = self.store.append_event_with_blob(event, kind="tool_logs", payload=log_payload)
+        payload = self._payload_for_model(result.payload, blob)
+        return int(stored["seq"]), payload, result.payload
+
+    def _log_tool_failure(self, request: dict[str, Any], error: CiteAgentError) -> tuple[int, Any, BlobRef]:
+        logged_request = _sanitize_request_for_log(request)
+        log_payload = {
+            "session_id": self.store.session_id,
+            "request": logged_request,
+            "error": error.to_payload(),
+        }
+        next_seq = self.store.seq + 1
+        event = {
+            "type": "tool_call",
+            "tool": request["name"],
+            "mcp_request": redact(logged_request),
+            "mcp_request_sha256": sha256_text(json_dumps(logged_request)),
+            "ok": False,
+            "duration_ms": 0,
+            "error": error.to_payload()["error"],
+            "response_summary": {"error_code": error.code.value},
+            "response_ref": f"tool_logs/{next_seq}.json",
+        }
+        stored, blob = self.store.append_event_with_blob(event, kind="tool_logs", payload=log_payload)
+        return int(stored["seq"]), _error_envelope(error), blob
+
+    def _log_error_tool_call(self, request: dict[str, Any], error: CiteAgentError) -> tuple[int, Any, BlobRef]:
+        return self._log_tool_failure(request, error)
+
+    def _payload_for_model(self, payload: Any, blob: BlobRef) -> Any:
+        text = json_dumps(payload)
+        limit = self.config.max_tool_result_chars
+        if len(text) <= limit:
+            return payload
+        preview, truncated = truncate_text(text, limit)
+        return {
+            "ok": True,
+            "truncated": truncated,
+            "note": f"full MCP response is stored at {blob.ref}",
+            "preview": preview,
+        }

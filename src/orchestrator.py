@@ -1,0 +1,422 @@
+"""Session orchestration: phase dispatch, pause/resume and failure handling."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from .budget import BudgetTracker
+from .config import AppConfig
+from .errors import (
+    CiteAgentError,
+    ErrorCode,
+    InternalError,
+    InvalidArgument,
+    NotFound,
+    PhaseNotImplemented,
+)
+from .llm import LLMClient
+from .mcp_client import MCPClient
+from .models import (
+    PHASE_ORDER,
+    LastError,
+    LifecycleState,
+    Phase,
+    ScholarCandidate,
+    SessionRequest,
+    SessionStatus,
+)
+from .session import SessionStore
+from .utils import utc_now
+
+
+@dataclass
+class PhaseOutcome:
+    next_phase: Phase | None = None
+    paused: bool = False
+    candidates: list[ScholarCandidate] = field(default_factory=list)
+    error: CiteAgentError | None = None
+    message: str | None = None
+
+    @classmethod
+    def advance(cls, phase: Phase, message: str | None = None) -> "PhaseOutcome":
+        return cls(next_phase=phase, message=message)
+
+    @classmethod
+    def pause(
+        cls,
+        candidates: list[ScholarCandidate],
+        message: str | None = None,
+    ) -> "PhaseOutcome":
+        return cls(
+            next_phase=Phase.NEEDS_DISAMBIGUATION,
+            paused=True,
+            candidates=list(candidates),
+            message=message,
+        )
+
+    @classmethod
+    def fail(cls, error: CiteAgentError) -> "PhaseOutcome":
+        return cls(error=error)
+
+
+@dataclass
+class PhaseContext:
+    store: SessionStore
+    request: SessionRequest
+    status: SessionStatus
+    budget: BudgetTracker
+    llm: LLMClient
+    mcp: MCPClient
+    config: AppConfig
+    selected_scholar: ScholarCandidate | None = None
+    citations: dict[str, Any] = field(default_factory=dict)
+    state: dict[str, Any] = field(default_factory=dict)
+
+    def set_phase(self, phase: Phase, message: str | None = None) -> None:
+        self.status.phase = phase
+        self.store.append_event(
+            {
+                "type": "state",
+                "state": self.status.state,
+                "phase": phase,
+                "message": message,
+            }
+        )
+        self.save_status()
+
+    def save_status(self) -> None:
+        self._sync_budget_from_events()
+        self.status.budget = self.budget.to_status()
+        if self.selected_scholar is not None:
+            self.status.selected_scholar = self.selected_scholar
+        self.store.write_status(self.status)
+
+    def _sync_budget_from_events(self) -> None:
+        """Keep status budget counts exact even for injected LLM clients.
+
+        The real LLMClient already updates BudgetTracker, but tests and custom
+        clients may not. Event counts are the source of truth for status.
+        """
+        llm_calls = 0
+        tool_calls = 0
+        llm_tokens = 0
+        for event in self.store.read_events():
+            if event.get("type") == "llm_call":
+                llm_calls += 1
+                usage = event.get("usage")
+                if isinstance(usage, dict):
+                    total = usage.get("total_tokens")
+                    if total is not None:
+                        try:
+                            llm_tokens += int(total)
+                        except (TypeError, ValueError):
+                            pass
+                    else:
+                        try:
+                            llm_tokens += int(usage.get("prompt_tokens") or 0) + int(
+                                usage.get("completion_tokens") or 0
+                            )
+                        except (TypeError, ValueError):
+                            pass
+            elif event.get("type") == "tool_call":
+                tool_calls += 1
+        self.budget.llm_calls = llm_calls
+        self.budget.tool_calls = tool_calls
+        self.budget.llm_tokens = llm_tokens
+
+    def write_citations(self) -> None:
+        self.store.write_document("citations.json", self.citations)
+
+
+class PhaseHandler(Protocol):
+    phase: Phase
+    allowed_tools: set[str]
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome: ...  # pragma: no cover
+
+
+_DEFAULT_PHASE_ORDER: tuple[Phase, ...] = (
+    Phase.RESOLVING_SCHOLAR,
+    Phase.SELECTING_WORKS,
+    Phase.COLLECTING_CITATIONS,
+    Phase.TRIAGING_CITATIONS,
+    Phase.FETCHING_FULLTEXT,
+    Phase.RECORDING_EVIDENCE,
+    Phase.WRITING_REPORT,
+    Phase.FINALIZING,
+)
+
+
+class Orchestrator:
+    def __init__(
+        self,
+        config: AppConfig,
+        *,
+        llm: LLMClient | None = None,
+        mcp: MCPClient | None = None,
+    ) -> None:
+        self.config = config
+        self._llm = llm
+        self._mcp = mcp
+        self._handlers: dict[Phase, PhaseHandler] = {}
+        self._last_session_id: str | None = None
+        self._register_defaults()
+
+    def _register_defaults(self) -> None:
+        # Imported lazily so that phases can import PhaseContext/PhaseOutcome
+        # from this module without a circular import at module load time.
+        from . import phases
+
+        self.register(phases.ResolvingScholarPhase())
+        self.register(phases.SelectingWorksPhase())
+        self.register(phases.CollectingCitationsPhase())
+        self.register(phases.TriagingCitationsPhase())
+        self.register(phases.FetchingFulltextPhase())
+        self.register(phases.RecordingEvidencePhase())
+        self.register(phases.WritingReportPhase())
+        self.register(phases.FinalizingPhase())
+
+    def register(self, handler: PhaseHandler) -> None:
+        self._handlers[handler.phase] = handler
+
+    async def create(self, request: SessionRequest, session_id: str | None = None) -> SessionStore:
+        store = SessionStore.create(self.config.runs_path, session_id)
+        self._last_session_id = store.session_id
+        payload = {
+            "schema_version": "1.0",
+            "received_at": utc_now(),
+            **request.model_dump(mode="json"),
+        }
+        store.write_request(payload)
+        status = SessionStatus(
+            session_id=store.session_id,
+            state=LifecycleState.CREATED,
+            phase=Phase.CREATED,
+            seq=0,
+        )
+        store.append_event(
+            {
+                "type": "state",
+                "state": status.state,
+                "phase": status.phase,
+                "message": "session created",
+            }
+        )
+        store.write_status(status)
+        return store
+
+    async def run(
+        self,
+        session_id: str | None = None,
+        *,
+        stop_after: Phase | None = None,
+    ) -> SessionStatus:
+        sid = session_id or self._last_session_id
+        if not sid:
+            raise InvalidArgument("run requires a session_id")
+        store = SessionStore.open(self.config.runs_path, sid)
+        raw_request = store.read_request()
+        request = SessionRequest.model_validate(
+            {key: value for key, value in raw_request.items() if key in SessionRequest.model_fields}
+        )
+        status = store.read_status()
+
+        if status.phase in (Phase.COMPLETED, Phase.CANCELLED, Phase.FAILED, Phase.BUDGET_EXHAUSTED):
+            return status
+        if status.phase == Phase.NEEDS_DISAMBIGUATION:
+            return status
+
+        budget = BudgetTracker(request.budget)
+        llm = self._llm or LLMClient(
+            self.config.llm,
+            budget=budget,
+            session_id=sid,
+        )
+        owns_mcp = False
+        mcp = self._mcp
+        if mcp is None:
+            if self.config.mcp is None:
+                raise InternalError("no MCP configuration available")
+            mcp = MCPClient(self.config.mcp)
+            owns_mcp = True
+
+        if hasattr(mcp, "start") and (owns_mcp or getattr(mcp, "_session", None) is None):
+            await mcp.start()
+
+        citations: dict[str, Any] = {}
+        try:
+            citations = store.read_document("citations.json")
+        except NotFound:
+            citations = {}
+        except InvalidArgument:
+            citations = {}
+
+        ctx = PhaseContext(
+            store=store,
+            request=request,
+            status=status,
+            budget=budget,
+            llm=llm,
+            mcp=mcp,
+            config=self.config,
+            selected_scholar=status.selected_scholar,
+            citations=citations,
+        )
+
+        status.state = LifecycleState.RUNNING
+        status.last_error = None
+        if status.phase == Phase.CREATED:
+            ctx.set_phase(Phase.RESOLVING_SCHOLAR, "开始学者消歧")
+        else:
+            ctx.save_status()
+
+        handled = 0
+        try:
+            while True:
+                phase = status.phase
+                handler = self._handlers.get(phase)
+                if handler is None:
+                    return self._fail(ctx, PhaseNotImplemented(phase.value))
+
+                try:
+                    outcome = await handler.run(ctx)
+                except CiteAgentError as exc:
+                    return self._fail(ctx, exc)
+                except Exception as exc:  # noqa: BLE001 - surface as a session failure
+                    return self._fail(ctx, InternalError(f"{type(exc).__name__}: {exc}"))
+
+                status.budget = budget.to_status()
+                if ctx.selected_scholar is not None:
+                    status.selected_scholar = ctx.selected_scholar
+
+                if outcome.error is not None:
+                    return self._fail(ctx, outcome.error)
+                if outcome.paused:
+                    status.state = LifecycleState.PAUSED
+                    status.phase = Phase.NEEDS_DISAMBIGUATION
+                    status.candidates = list(outcome.candidates)
+                    store.append_event(
+                        {
+                            "type": "state",
+                            "state": status.state,
+                            "phase": status.phase,
+                            "message": outcome.message or "需要人工消歧",
+                        }
+                    )
+                    ctx.save_status()
+                    return status
+                if outcome.next_phase is None:
+                    ctx.save_status()
+                    return status
+
+                next_phase = outcome.next_phase
+                if next_phase == Phase.COMPLETED:
+                    status.state = LifecycleState.COMPLETED
+                    status.phase = Phase.COMPLETED
+                    store.append_event(
+                        {
+                            "type": "state",
+                            "state": status.state,
+                            "phase": status.phase,
+                            "message": outcome.message or "session completed",
+                        }
+                    )
+                    ctx.save_status()
+                    return status
+
+                ctx.set_phase(next_phase, outcome.message)
+                handled += 1
+                if stop_after is not None and phase == stop_after:
+                    ctx.save_status()
+                    return status
+                if handled > len(PHASE_ORDER) + 20:
+                    return self._fail(
+                        ctx,
+                        InternalError("phase dispatch exceeded the expected bound", details={"phase": phase.value}),
+                    )
+        finally:
+            if owns_mcp:
+                await mcp.close()
+
+    def _fail(
+        self,
+        ctx: PhaseContext,
+        error: CiteAgentError,
+        *,
+        message: str | None = None,
+    ) -> SessionStatus:
+        previous_phase = ctx.status.phase
+        ctx.status.state = LifecycleState.FAILED
+        if error.code == ErrorCode.BUDGET_EXHAUSTED:
+            ctx.status.phase = Phase.BUDGET_EXHAUSTED
+        else:
+            ctx.status.phase = Phase.FAILED
+        ctx.status.last_error = LastError(
+            code=error.code.value,
+            message=message or error.message,
+            retryable=error.retryable,
+            phase=previous_phase.value,
+            at=utc_now(),
+        )
+        ctx.store.append_event(
+            {
+                "type": "error",
+                "code": error.code.value,
+                "message": error.message,
+                "retryable": error.retryable,
+                "phase": previous_phase.value,
+                "details": error.details,
+            }
+        )
+        ctx.save_status()
+        return ctx.status
+
+    async def disambiguate(self, session_id: str, author_id: str) -> SessionStatus:
+        store = SessionStore.open(self.config.runs_path, session_id)
+        status = store.read_status()
+        if status.phase != Phase.NEEDS_DISAMBIGUATION:
+            raise InvalidArgument(
+                "session is not waiting for disambiguation",
+                details={"phase": status.phase.value},
+            )
+        selected = None
+        for candidate in status.candidates:
+            if candidate.author_id == author_id:
+                selected = candidate
+                break
+        if selected is None:
+            raise NotFound(
+                "author_id is not one of the paused candidates",
+                details={"author_id": author_id},
+            )
+        status.selected_scholar = selected
+        status.candidates = []
+        status.state = LifecycleState.RUNNING
+        status.phase = Phase.SELECTING_WORKS
+        store.append_event(
+            {
+                "type": "state",
+                "state": status.state,
+                "phase": status.phase,
+                "message": f"disambiguated to {author_id}",
+            }
+        )
+        store.write_status(status)
+        return status
+
+    async def cancel(self, session_id: str) -> SessionStatus:
+        store = SessionStore.open(self.config.runs_path, session_id)
+        status = store.read_status()
+        status.state = LifecycleState.CANCELLED
+        status.phase = Phase.CANCELLED
+        store.append_event(
+            {
+                "type": "state",
+                "state": status.state,
+                "phase": status.phase,
+                "message": "session cancelled",
+            }
+        )
+        store.write_status(status)
+        return status
