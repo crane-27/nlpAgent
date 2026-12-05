@@ -9,13 +9,13 @@ from types import SimpleNamespace
 from typing import Any, Iterable
 
 from .budget import BudgetTracker
-from .config import AppConfig
+from ..config import AppConfig
 from .conversation import Conversation
-from .errors import BudgetExhausted, CiteAgentError, InternalError, InvalidArgument
+from .errors import CiteAgentError, InternalError, InvalidArgument
 from .llm import LLMClient, LLMResult, response_to_dict, response_usage_tokens
-from .mcp_client import MCPCallResult, MCPClient
+from ..utils.mcp_client import MCPCallResult, MCPClient
 from .session import BlobRef, SessionStore
-from .utils import json_dumps, redact, sha256_text, truncate_text
+from ..utils import json_dumps, redact, sha256_text, truncate_text
 
 
 @dataclass
@@ -29,17 +29,18 @@ class ToolLoopResult:
     conversation: Conversation | None = None
 
 
-def _reasoning_text(message: Any) -> str | None:
+def _reasoning_field(message: Any) -> tuple[str | None, str | None]:
+    """Return the provider field that carried reasoning, plus its text."""
     for key in ("reasoning_content", "reasoning"):
         value = getattr(message, key, None)
         if value:
-            return str(value)
+            return key, str(value)
     extra = getattr(message, "model_extra", None) or {}
     for key in ("reasoning_content", "reasoning"):
         value = extra.get(key)
         if value:
-            return str(value)
-    return None
+            return key, str(value)
+    return None, None
 
 
 def _summarize_payload(payload: Any) -> dict[str, Any]:
@@ -75,6 +76,46 @@ def _error_envelope(error: CiteAgentError) -> dict[str, Any]:
 
 _REPORT_TOOLS = {"write_report", "edit_report"}
 _LARGE_TEXT_ARGUMENTS = {"markdown", "find", "replace"}
+
+
+def _extract_api_usage(payload: Any) -> list[dict[str, Any]]:
+    """Normalize `meta.api_usage` or `meta.provider/api_requests/cost_usd`."""
+    if not isinstance(payload, dict):
+        return []
+    meta = payload.get("meta")
+    if not isinstance(meta, dict):
+        return []
+
+    entries: list[dict[str, Any]] = []
+    raw_usage = meta.get("api_usage")
+    if isinstance(raw_usage, list):
+        for item in raw_usage:
+            if not isinstance(item, dict) or not item.get("provider"):
+                continue
+            try:
+                count = int(item.get("count", item.get("api_requests", 1)) or 0)
+            except (TypeError, ValueError):
+                count = 0
+            try:
+                cost_usd = float(item.get("cost_usd") or 0.0)
+            except (TypeError, ValueError):
+                cost_usd = 0.0
+            entries.append(
+                {"provider": str(item["provider"]), "count": count, "cost_usd": cost_usd}
+            )
+    elif meta.get("provider"):
+        try:
+            count = int(meta.get("api_requests") or 1)
+        except (TypeError, ValueError):
+            count = 1
+        try:
+            cost_usd = float(meta.get("cost_usd") or 0.0)
+        except (TypeError, ValueError):
+            cost_usd = 0.0
+        entries.append(
+            {"provider": str(meta["provider"]), "count": count, "cost_usd": cost_usd}
+        )
+    return entries
 
 
 def _sanitize_request_for_log(request: dict[str, Any]) -> dict[str, Any]:
@@ -185,9 +226,9 @@ class ToolLoop:
                 )
                 conversation.add_tool_result(tool_call.id, tool_payload)
 
-        raise BudgetExhausted(
-            "agent step limit exhausted",
-            details={"max_agent_steps": steps_limit},
+        raise InternalError(
+            "agent step limit exceeded",
+            details={"reason": "max_agent_steps", "limit": steps_limit},
         )
 
     async def call_tool_logged(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
@@ -208,11 +249,13 @@ class ToolLoop:
         response = result.response
         choice = response.choices[0]
         message = choice.message
-        reasoning = _reasoning_text(message)
+        reasoning_field, reasoning = _reasoning_field(message)
         next_seq = self.store.seq + 1
         ref = f"llm_logs/{next_seq}.json"
         reasoning_ref = (
-            f"{ref}#/response/choices/0/message/reasoning_content" if reasoning is not None else None
+            f"{ref}#/response/choices/0/message/{reasoning_field}"
+            if reasoning is not None and reasoning_field is not None
+            else None
         )
         payload = {
             "session_id": self.store.session_id,
@@ -312,9 +355,17 @@ class ToolLoop:
 
     def _log_tool_success(self, result: MCPCallResult, request: dict[str, Any]) -> tuple[int, Any, Any]:
         logged_request = _sanitize_request_for_log(request)
+        event_request = redact(logged_request)
+        api_usage = _extract_api_usage(result.payload)
+        for entry in api_usage:
+            self.budget.record_api_request(
+                entry["provider"],
+                count=entry["count"],
+                cost_usd=entry["cost_usd"],
+            )
         log_payload = {
             "session_id": self.store.session_id,
-            "request": logged_request,
+            "request": event_request,
             "mcp_response": result.response,
             "payload": result.payload,
             "is_error": result.is_error,
@@ -325,30 +376,33 @@ class ToolLoop:
         event = {
             "type": "tool_call",
             "tool": result.name,
-            "mcp_request": redact(logged_request),
-            "mcp_request_sha256": sha256_text(json_dumps(logged_request)),
+            "mcp_request": event_request,
+            "mcp_request_sha256": sha256_text(json_dumps(event_request)),
             "ok": not result.is_error,
             "duration_ms": result.duration_ms,
             "response_summary": summary,
             "response_ref": f"tool_logs/{next_seq}.json",
         }
+        if api_usage:
+            event["api_usage"] = api_usage
         stored, blob = self.store.append_event_with_blob(event, kind="tool_logs", payload=log_payload)
         payload = self._payload_for_model(result.payload, blob)
         return int(stored["seq"]), payload, result.payload
 
     def _log_tool_failure(self, request: dict[str, Any], error: CiteAgentError) -> tuple[int, Any, BlobRef]:
         logged_request = _sanitize_request_for_log(request)
+        event_request = redact(logged_request)
         log_payload = {
             "session_id": self.store.session_id,
-            "request": logged_request,
+            "request": event_request,
             "error": error.to_payload(),
         }
         next_seq = self.store.seq + 1
         event = {
             "type": "tool_call",
             "tool": request["name"],
-            "mcp_request": redact(logged_request),
-            "mcp_request_sha256": sha256_text(json_dumps(logged_request)),
+            "mcp_request": event_request,
+            "mcp_request_sha256": sha256_text(json_dumps(event_request)),
             "ok": False,
             "duration_ms": 0,
             "error": error.to_payload()["error"],

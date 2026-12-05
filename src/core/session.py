@@ -14,7 +14,7 @@ from typing import Any, Iterator
 
 from .errors import InvalidArgument, NotFound, PathForbidden
 from .models import SessionStatus
-from .utils import json_dumps, sha256_text, utc_now
+from ..utils import json_dumps, sha256_text, utc_now
 
 SESSION_ID_RE = re.compile(r"^ses_[A-Za-z0-9]+$")
 BLOB_KINDS = ("tool_logs", "llm_logs")

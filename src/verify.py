@@ -9,23 +9,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable
 
-from .conversation import validate_messages
-from .errors import CiteAgentError
-from .models import SessionStatus
-from .session import SessionStore
-from .utils import json_dumps, sha256_text
-
-FORBIDDEN_KEY_NAMES = {
-    "authorization",
-    "api_key",
-    "apikey",
-    "api-key",
-    "access_token",
-    "secret",
-    "password",
-    "cookie",
-    "token",
-}
+from .core.conversation import validate_messages
+from .core.errors import CiteAgentError
+from .core.models import SessionStatus
+from .core.session import SessionStore
+from .utils import REDACTED, is_secret_key, json_dumps, sha256_text
 
 
 def _error(
@@ -45,26 +33,13 @@ def _error(
 
 
 def _forbidden_key(key: Any) -> bool:
-    name = str(key).strip().lower().replace("-", "_")
-    if name in {"user_agent", "x_opencode_session"}:
-        return False
-    if name.endswith("tokens") or name in {
-        "total_tokens",
-        "prompt_tokens",
-        "completion_tokens",
-        "max_tokens",
-        "max_completion_tokens",
-    }:
-        return False
-    if name in FORBIDDEN_KEY_NAMES:
-        return True
-    return any(part in name for part in ("authorization", "api_key", "apikey", "access_token", "password", "cookie"))
+    return is_secret_key(str(key))
 
 
 def _scan_secret_keys(value: Any, errors: list[dict[str, Any]], *, seq: int, path: str) -> None:
     if isinstance(value, dict):
         for key, item in value.items():
-            if _forbidden_key(key):
+            if _forbidden_key(key) and item != REDACTED:
                 _error(
                     errors,
                     "SECRET_IN_LOG",
@@ -76,6 +51,28 @@ def _scan_secret_keys(value: Any, errors: list[dict[str, Any]], *, seq: int, pat
     elif isinstance(value, list):
         for item in value:
             _scan_secret_keys(item, errors, seq=seq, path=path)
+
+
+def _resolve_json_pointer(document: Any, pointer: str) -> Any:
+    if not pointer.startswith("/"):
+        raise ValueError("JSON Pointer must start with '/'")
+    current = document
+    for raw_token in pointer[1:].split("/"):
+        token = raw_token.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, list):
+            if not token.isdigit():
+                raise ValueError(f"invalid array index {token!r}")
+            index = int(token)
+            if index >= len(current):
+                raise ValueError(f"array index out of range: {index}")
+            current = current[index]
+        elif isinstance(current, dict):
+            if token not in current:
+                raise ValueError(f"pointer token not found: {token!r}")
+            current = current[token]
+        else:
+            raise ValueError(f"cannot traverse pointer token {token!r}")
+    return current
 
 
 def _message_reasoning(message: Any) -> str | None:
@@ -255,6 +252,10 @@ def verify_session(path: str | Path) -> dict[str, Any]:
     llm_calls = 0
     tool_calls = 0
     llm_tokens = 0
+    api_s2_requests = 0
+    api_arxiv_requests = 0
+    api_openalex_usd = 0.0
+    api_usage_present = False
     for event in events:
         if not isinstance(event, dict):
             continue
@@ -270,6 +271,7 @@ def verify_session(path: str | Path) -> dict[str, Any]:
                 read_blob(request_ref, seq)
             if not isinstance(log, dict):
                 continue
+            _scan_secret_keys(log, errors, seq=seq, path=str(response_ref or "llm_logs"))
             headers = log.get("headers") if isinstance(log.get("headers"), dict) else {}
             lower_headers = {str(key).lower(): value for key, value in headers.items()}
             if lower_headers.get("user-agent") != "citeAgent/0.1.0":
@@ -288,15 +290,6 @@ def verify_session(path: str | Path) -> dict[str, Any]:
                     seq=seq,
                     path=response_ref,
                 )
-            for key in headers:
-                if _forbidden_key(key):
-                    _error(
-                        errors,
-                        "SECRET_IN_LOG",
-                        f"llm headers contain forbidden key {key!r}",
-                        seq=seq,
-                        path=response_ref,
-                    )
             request = log.get("request") if isinstance(log.get("request"), dict) else {}
             messages = request.get("messages")
             if not isinstance(messages, list):
@@ -318,6 +311,7 @@ def verify_session(path: str | Path) -> dict[str, Any]:
             except (KeyError, IndexError, TypeError):
                 message = None
             reasoning = event.get("reasoning") if isinstance(event.get("reasoning"), dict) else {}
+            reasoning_ref = reasoning.get("ref")
             if reasoning.get("present"):
                 text = _message_reasoning(message)
                 if text is None:
@@ -338,6 +332,43 @@ def verify_session(path: str | Path) -> dict[str, Any]:
                             seq=seq,
                             path=response_ref,
                         )
+                ref_error: str | None = None
+                if not isinstance(reasoning_ref, str) or not reasoning_ref:
+                    ref_error = "reasoning.present=true requires a non-empty ref"
+                else:
+                    base, separator, pointer = reasoning_ref.partition("#")
+                    if (
+                        not separator
+                        or base != response_ref
+                        or not pointer.startswith("/")
+                    ):
+                        ref_error = (
+                            "ref must be '<response_ref>#/json/pointer' for this event"
+                        )
+                    else:
+                        try:
+                            resolved = _resolve_json_pointer(log, pointer)
+                        except ValueError as exc:
+                            ref_error = str(exc)
+                        else:
+                            if not isinstance(resolved, str) or resolved != text:
+                                ref_error = "ref does not resolve to the reasoning text"
+                if ref_error is not None:
+                    _error(
+                        errors,
+                        "REASONING_REF_INVALID",
+                        f"invalid reasoning.ref: {ref_error}",
+                        seq=seq,
+                        path=response_ref,
+                    )
+            elif reasoning_ref:
+                _error(
+                    errors,
+                    "REASONING_REF_INVALID",
+                    "reasoning.ref must be empty when present=false",
+                    seq=seq,
+                    path=response_ref,
+                )
             elif _message_reasoning(message) is not None:
                 _error(
                     errors,
@@ -351,6 +382,29 @@ def verify_session(path: str | Path) -> dict[str, Any]:
             seq = event.get("seq") if isinstance(event.get("seq"), int) else 0
             response_ref = event.get("response_ref")
             log = read_blob(response_ref, seq)
+            if isinstance(log, dict):
+                _scan_secret_keys(log, errors, seq=seq, path=str(response_ref or "tool_logs"))
+            api_usage = event.get("api_usage")
+            if isinstance(api_usage, list) and api_usage:
+                api_usage_present = True
+                for entry in api_usage:
+                    if not isinstance(entry, dict):
+                        continue
+                    provider = str(entry.get("provider") or "").lower()
+                    try:
+                        count = int(entry.get("count") or 0)
+                    except (TypeError, ValueError):
+                        count = 0
+                    try:
+                        cost_usd = float(entry.get("cost_usd") or 0.0)
+                    except (TypeError, ValueError):
+                        cost_usd = 0.0
+                    if provider in {"semantic_scholar", "s2"}:
+                        api_s2_requests += count
+                    elif provider == "arxiv":
+                        api_arxiv_requests += count
+                    elif provider == "openalex":
+                        api_openalex_usd += cost_usd
             mcp_request = event.get("mcp_request") if isinstance(event.get("mcp_request"), dict) else {}
             if mcp_request.get("name") != event.get("tool"):
                 _error(
@@ -408,6 +462,28 @@ def verify_session(path: str | Path) -> dict[str, Any]:
                 f"status.budget.llm_tokens {status.budget.llm_tokens} != recomputed {llm_tokens}",
                 path=status_path,
             )
+        if api_usage_present:
+            if status.budget.s2_requests != api_s2_requests:
+                _error(
+                    errors,
+                    "BUDGET_S2_REQUESTS_MISMATCH",
+                    f"status.budget.s2_requests {status.budget.s2_requests} != recomputed {api_s2_requests}",
+                    path=status_path,
+                )
+            if status.budget.arxiv_requests != api_arxiv_requests:
+                _error(
+                    errors,
+                    "BUDGET_ARXIV_REQUESTS_MISMATCH",
+                    f"status.budget.arxiv_requests {status.budget.arxiv_requests} != recomputed {api_arxiv_requests}",
+                    path=status_path,
+                )
+            if abs(status.budget.openalex_usd - round(api_openalex_usd, 6)) > 1e-9:
+                _error(
+                    errors,
+                    "BUDGET_OPENALEX_USD_MISMATCH",
+                    f"status.budget.openalex_usd {status.budget.openalex_usd} != recomputed {round(api_openalex_usd, 6)}",
+                    path=status_path,
+                )
 
     return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
 

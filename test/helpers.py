@@ -8,9 +8,9 @@ from typing import Any
 
 from openai.types.chat import ChatCompletion
 
-from src.llm import LLMResult
-from src.mcp_client import MCPCallResult
-from src.models import (
+from src.core.llm import LLMResult
+from src.utils.mcp_client import MCPCallResult
+from src.core.models import (
     Budget,
     BudgetStatus,
     LifecycleState,
@@ -19,7 +19,7 @@ from src.models import (
     SessionRequest,
     SessionStatus,
 )
-from src.session import SessionStore
+from src.core.session import SessionStore
 from src.utils import json_dumps, utc_now
 
 DEFAULT_RUN_ID = "ses_test123"
@@ -30,13 +30,14 @@ def build_completion(
     content: str | None = None,
     tool_calls: list[dict[str, Any]] | None = None,
     reasoning: str | None = None,
+    reasoning_field: str = "reasoning_content",
     model: str = "test-model",
 ) -> ChatCompletion:
     message: dict[str, Any] = {"role": "assistant", "content": content}
     if tool_calls:
         message["tool_calls"] = tool_calls
     if reasoning is not None:
-        message["reasoning_content"] = reasoning
+        message[reasoning_field] = reasoning
     return ChatCompletion.model_validate(
         {
             "id": "chatcmpl-test",
@@ -221,11 +222,32 @@ def sync_status_from_events(store: SessionStore) -> SessionStatus:
     llm_tokens = sum(
         _usage_tokens(event.get("usage")) for event in events if event.get("type") == "llm_call"
     )
+    s2_requests = 0
+    arxiv_requests = 0
+    openalex_usd = 0.0
+    for event in events:
+        if event.get("type") != "tool_call":
+            continue
+        for entry in event.get("api_usage") or []:
+            if not isinstance(entry, dict):
+                continue
+            provider = str(entry.get("provider") or "").lower()
+            count = int(entry.get("count") or 0)
+            cost_usd = float(entry.get("cost_usd") or 0.0)
+            if provider in {"semantic_scholar", "s2"}:
+                s2_requests += count
+            elif provider == "arxiv":
+                arxiv_requests += count
+            elif provider == "openalex":
+                openalex_usd += cost_usd
     status = current.read_status()
     status.budget = BudgetStatus(
         llm_calls=llm_calls,
         tool_calls=tool_calls,
         llm_tokens=llm_tokens,
+        s2_requests=s2_requests,
+        arxiv_requests=arxiv_requests,
+        openalex_usd=round(openalex_usd, 6),
     )
     current.write_status(status)
     return status

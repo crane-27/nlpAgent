@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from src.budget import BudgetTracker
+from src.core.budget import BudgetTracker
 from src.config import AppConfig
-from src.models import Budget
-from src.session import SessionStore
-from src.tool_loop import ToolLoop
+from src.core.models import Budget
+from src.core.session import SessionStore
+from src.core.tool_loop import ToolLoop
 from src.verify import verify_session
 
 from helpers import (

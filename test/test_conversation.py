@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from src.conversation import Conversation, validate_messages
-from src.errors import InvalidArgument
+from src.core.conversation import Conversation, validate_messages
+from src.core.errors import InvalidArgument
 
 
 def _assistant_call(call_id: str = "call_1") -> dict:

@@ -11,21 +11,14 @@ from typing import Any
 import anyio
 
 from .config import load_config
-from .models import Phase, SessionRequest
-from .orchestrator import Orchestrator
+from .core.models import Phase, SessionRequest
+from .core.orchestrator import Orchestrator
 from .verify import verify_session
 
 
 def _default_config(explicit: str | None) -> str | None:
-    if explicit:
-        return explicit
-    local = Path("config.local.json")
-    if local.exists():
-        return str(local)
-    example = Path("config.example.json")
-    if example.exists():
-        return str(example)
-    return None
+    # `load_config` owns the local -> example -> defaults fallback.
+    return explicit
 
 
 def _print_json(payload: Any) -> None:

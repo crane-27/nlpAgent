@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from src.config import MCPConfig
-from src.mcp_client import MCPClient
+from src.utils.mcp_client import MCPClient
 
 pytestmark = pytest.mark.anyio
 

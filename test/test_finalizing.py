@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from src.budget import BudgetTracker
+from src.core.budget import BudgetTracker
 from src.config import AppConfig
-from src.models import Budget, Phase, ScholarInput, SessionRequest
-from src.orchestrator import PhaseContext
-from src.phases import FinalizingPhase
+from src.core.models import Budget, Phase, ScholarInput, SessionRequest
+from src.core.orchestrator import PhaseContext
+from src.core.phases import FinalizingPhase
 
 from helpers import prepare_session
 

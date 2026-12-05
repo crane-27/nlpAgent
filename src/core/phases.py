@@ -23,7 +23,7 @@ from .models import (
 )
 from .orchestrator import PhaseContext, PhaseOutcome
 from .tool_loop import ToolLoop, ToolLoopResult
-from .utils import json_dumps, parse_json_object, sha256_text, utc_now
+from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
 
 EVIDENCE_REF_RE = re.compile(r"\[E(\d{4,})\]")
 
@@ -191,7 +191,12 @@ class ResolvingScholarPhase:
         if action == "select":
             author_id = decision.get("author_id")
             if isinstance(author_id, str) and author_id in by_id:
-                return _select(ctx, by_id[author_id])
+                candidate = by_id[author_id]
+                if candidate.match.confidence == Confidence.HIGH:
+                    return _select(ctx, candidate)
+                # A low/medium confidence candidate must not be selected just
+                # because the model named it; fall through to the deterministic
+                # fallback, which will pause when no strong signal exists.
         if action == "disambiguate":
             if candidates:
                 reason = decision.get("reason")
@@ -211,7 +216,13 @@ class ResolvingScholarPhase:
                 NotFound("search_scholars returned no candidates", details={"scholar": ctx.request.scholar.name})
             )
         if len(candidates) == 1:
-            return _select(ctx, candidates[0])
+            candidate = candidates[0]
+            if candidate.match.confidence == Confidence.HIGH:
+                return _select(ctx, candidate)
+            return PhaseOutcome.pause(
+                candidates,
+                "唯一候选不是 high confidence，需要人工确认",
+            )
         high = [c for c in candidates if c.match.confidence == Confidence.HIGH]
         if len(high) == 1:
             return _select(ctx, high[0])

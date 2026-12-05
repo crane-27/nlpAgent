@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from src.config import AppConfig
-from src.models import Budget, LifecycleState, Phase, ScholarInput, SessionRequest
-from src.orchestrator import Orchestrator
+from src.core.models import Budget, LifecycleState, Phase, ScholarInput, SessionRequest
+from src.core.orchestrator import Orchestrator
 from src.verify import verify_session
 
 from helpers import (

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from .budget import BudgetTracker
-from .config import AppConfig
+from ..config import AppConfig
 from .errors import (
     CiteAgentError,
     ErrorCode,
@@ -16,7 +16,7 @@ from .errors import (
     PhaseNotImplemented,
 )
 from .llm import LLMClient
-from .mcp_client import MCPClient
+from ..utils.mcp_client import MCPClient
 from .models import (
     PHASE_ORDER,
     LastError,
@@ -27,7 +27,7 @@ from .models import (
     SessionStatus,
 )
 from .session import SessionStore
-from .utils import utc_now
+from ..utils import utc_now
 
 
 @dataclass
@@ -101,6 +101,9 @@ class PhaseContext:
         llm_calls = 0
         tool_calls = 0
         llm_tokens = 0
+        s2_requests = 0
+        arxiv_requests = 0
+        openalex_usd = 0.0
         for event in self.store.read_events():
             if event.get("type") == "llm_call":
                 llm_calls += 1
@@ -121,9 +124,33 @@ class PhaseContext:
                             pass
             elif event.get("type") == "tool_call":
                 tool_calls += 1
+                usage = event.get("api_usage")
+                if not isinstance(usage, list):
+                    continue
+                for entry in usage:
+                    if not isinstance(entry, dict):
+                        continue
+                    provider = str(entry.get("provider") or "").lower()
+                    try:
+                        count = int(entry.get("count") or 0)
+                    except (TypeError, ValueError):
+                        count = 0
+                    try:
+                        cost_usd = float(entry.get("cost_usd") or 0.0)
+                    except (TypeError, ValueError):
+                        cost_usd = 0.0
+                    if provider in {"semantic_scholar", "s2"}:
+                        s2_requests += count
+                    elif provider == "arxiv":
+                        arxiv_requests += count
+                    elif provider == "openalex":
+                        openalex_usd += cost_usd
         self.budget.llm_calls = llm_calls
         self.budget.tool_calls = tool_calls
         self.budget.llm_tokens = llm_tokens
+        self.budget.s2_requests = s2_requests
+        self.budget.arxiv_requests = arxiv_requests
+        self.budget.openalex_usd = openalex_usd
 
     def write_citations(self) -> None:
         self.store.write_document("citations.json", self.citations)
@@ -228,51 +255,66 @@ class Orchestrator:
             return status
 
         budget = BudgetTracker(request.budget)
-        llm = self._llm or LLMClient(
-            self.config.llm,
-            budget=budget,
-            session_id=sid,
-        )
+        llm = self._llm
         owns_mcp = False
         mcp = self._mcp
-        if mcp is None:
-            if self.config.mcp is None:
-                raise InternalError("no MCP configuration available")
-            mcp = MCPClient(self.config.mcp)
-            owns_mcp = True
-
-        if hasattr(mcp, "start") and (owns_mcp or getattr(mcp, "_session", None) is None):
-            await mcp.start()
-
-        citations: dict[str, Any] = {}
-        try:
-            citations = store.read_document("citations.json")
-        except NotFound:
-            citations = {}
-        except InvalidArgument:
-            citations = {}
-
+        # The context exists before LLM/MCP are ready so initialization errors
+        # can still be recorded through the normal failure path.
         ctx = PhaseContext(
             store=store,
             request=request,
             status=status,
             budget=budget,
-            llm=llm,
-            mcp=mcp,
+            llm=llm,  # type: ignore[arg-type]
+            mcp=mcp,  # type: ignore[arg-type]
             config=self.config,
             selected_scholar=status.selected_scholar,
-            citations=citations,
+            citations={},
         )
 
-        status.state = LifecycleState.RUNNING
-        status.last_error = None
-        if status.phase == Phase.CREATED:
-            ctx.set_phase(Phase.RESOLVING_SCHOLAR, "开始学者消歧")
-        else:
-            ctx.save_status()
-
-        handled = 0
         try:
+            try:
+                if llm is None:
+                    llm = LLMClient(
+                        self.config.llm,
+                        budget=budget,
+                        session_id=sid,
+                    )
+                if mcp is None:
+                    if self.config.mcp is None:
+                        raise InternalError("no MCP configuration available")
+                    mcp = MCPClient(self.config.mcp)
+                    owns_mcp = True
+
+                if hasattr(mcp, "start") and (
+                    owns_mcp or getattr(mcp, "_session", None) is None
+                ):
+                    await mcp.start()
+
+                citations: dict[str, Any] = {}
+                try:
+                    citations = store.read_document("citations.json")
+                except NotFound:
+                    citations = {}
+                except InvalidArgument:
+                    citations = {}
+
+                ctx.llm = llm  # type: ignore[assignment]
+                ctx.mcp = mcp  # type: ignore[assignment]
+                ctx.citations = citations
+            except CiteAgentError as exc:
+                return self._fail(ctx, exc)
+            except Exception as exc:  # noqa: BLE001 - config/init failures become FAILED
+                return self._fail(ctx, InternalError(f"{type(exc).__name__}: {exc}"))
+
+            status.state = LifecycleState.RUNNING
+            status.last_error = None
+            if status.phase == Phase.CREATED:
+                ctx.set_phase(Phase.RESOLVING_SCHOLAR, "开始学者消歧")
+            else:
+                ctx.save_status()
+
+            handled = 0
             while True:
                 phase = status.phase
                 handler = self._handlers.get(phase)
@@ -333,11 +375,17 @@ class Orchestrator:
                 if handled > len(PHASE_ORDER) + 20:
                     return self._fail(
                         ctx,
-                        InternalError("phase dispatch exceeded the expected bound", details={"phase": phase.value}),
+                        InternalError(
+                            "phase dispatch exceeded the expected bound",
+                            details={"phase": phase.value},
+                        ),
                     )
         finally:
-            if owns_mcp:
-                await mcp.close()
+            if owns_mcp and mcp is not None:
+                try:
+                    await mcp.close()
+                except Exception:  # noqa: BLE001 - never mask the session result
+                    pass
 
     def _fail(
         self,

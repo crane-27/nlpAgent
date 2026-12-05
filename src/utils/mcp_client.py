@@ -15,9 +15,9 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.shared.exceptions import MCPError
 
-from .config import MCPConfig
-from .errors import InvalidArgument, RequestTimeout, UpstreamError
-from .utils import json_dumps
+from ..config import MCPConfig
+from ..core.errors import InvalidArgument, RequestTimeout, UpstreamError
+from . import json_dumps
 
 
 @dataclass

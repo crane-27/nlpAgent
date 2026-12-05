@@ -18,7 +18,7 @@ import openai
 from openai import AsyncOpenAI
 
 from .budget import BudgetTracker
-from .config import LLMConfig
+from ..config import LLMConfig
 from .errors import (
     ErrorCode,
     InternalError,
@@ -28,7 +28,7 @@ from .errors import (
     RequestTimeout,
     UpstreamError,
 )
-from .utils import json_dumps
+from ..utils import json_dumps
 
 USER_AGENT = "citeAgent/0.1.0"
 SESSION_HEADER = "x-opencode-session"

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from src.config import LLMConfig
-from src.llm import LLMClient
+from src.core.llm import LLMClient
 
 pytestmark = pytest.mark.anyio
 

@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
-from .models import ReasoningReplay
+from .core.models import ReasoningReplay
 
 DEFAULT_CONFIG_FILE = "config.local.json"
 EXAMPLE_CONFIG_FILE = "config.example.json"
@@ -116,7 +116,8 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     1. explicit path argument
     2. `CITEAGENT_CONFIG`
     3. `config.local.json` if it exists
-    4. built-in defaults
+    4. `config.example.json` if it exists
+    5. built-in defaults
     """
 
     config_path: Path | None
@@ -125,8 +126,14 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     elif os.environ.get("CITEAGENT_CONFIG"):
         config_path = Path(os.environ["CITEAGENT_CONFIG"])
     else:
-        candidate = Path(DEFAULT_CONFIG_FILE)
-        config_path = candidate if candidate.exists() else None
+        local = Path(DEFAULT_CONFIG_FILE)
+        example = Path(EXAMPLE_CONFIG_FILE)
+        if local.exists():
+            config_path = local
+        elif example.exists():
+            config_path = example
+        else:
+            config_path = None
 
     data = _read_json(config_path) if config_path else {}
     config = AppConfig.model_validate(data)

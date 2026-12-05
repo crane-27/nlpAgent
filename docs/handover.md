@@ -11,16 +11,16 @@
 
 ### 已完成
 
-- `src/orchestrator.py`：状态机、`create/run/stop_after/disambiguate/cancel`、暂停/恢复、失败处理。
-- `src/llm.py`：OpenAI-compatible `AsyncOpenAI` 接入，`base_url` / model / headers 来自配置。
-- `src/mcp_client.py`：stdio MCP 客户端，工具发现、schema 转换、调用与结果解析。
-- `src/conversation.py`：OpenAI tool-call 消息拼接与合法性校验，reasoning 保留/回放。
-- `src/tool_loop.py`：LLM ↔ MCP 多轮工具循环，写完整 `llm_logs` / `tool_logs` / `events`。
-- `src/session.py`：会话目录、原子写、事件日志、blob 引用、路径校验。
+- `src/core/orchestrator.py`：状态机、`create/run/stop_after/disambiguate/cancel`、暂停/恢复、失败处理。
+- `src/core/llm.py`：OpenAI-compatible `AsyncOpenAI` 接入，`base_url` / model / headers 来自配置。
+- `src/utils/mcp_client.py`：stdio MCP 客户端，工具发现、schema 转换、调用与结果解析。
+- `src/core/conversation.py`：OpenAI tool-call 消息拼接与合法性校验，reasoning 保留/回放。
+- `src/core/tool_loop.py`：LLM ↔ MCP 多轮工具循环，写完整 `llm_logs` / `tool_logs` / `events`。
+- `src/core/session.py`：会话目录、原子写、事件日志、blob 引用、路径校验。
 - `src/verify.py`：轨迹校验器与 CLI。
-- `src/phases.py`：8 个默认阶段 handler；`FINALIZING` 可生成 `evidence.csv` / `manifest.json`。
+- `src/core/phases.py`：8 个默认阶段 handler；`FINALIZING` 可生成 `evidence.csv` / `manifest.json`。
 - `src/__main__.py`：`run/verify/disambiguate/cancel` CLI。
-- `test/`：24 个 pytest 用例，当前全部通过。
+- `test/`：44 个 pytest 用例，当前全部通过；含 4.1–4.9 审计问题回归测试。
 - `config.example.json` / `config.local.json`。
 
 ### 已验证
@@ -30,7 +30,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 24 passed in 5.06s
+# 44 passed
 
 conda run -n nlp python -m src -- verify --session /tmp/opencode/e2e_phases/runs/ses_e2e123
 # ok: true, events=16, llm_calls=2, tool_calls=7
@@ -43,7 +43,7 @@ conda run -n nlp python -m src -- verify --session /tmp/opencode/e2e_phases/runs
 3. **真实学术 API 未接入**。Semantic Scholar / OpenAlex / arXiv / PDF 下载 / 缓存 / 限流均未实现。
 4. **`RECORDING_EVIDENCE` / `WRITING_REPORT` 是通用 tool loop**，尚未实现领域特定的补查、换版本、证据不足重试策略。
 5. **`FINALIZING` 的报告矩阵校验不完整**。当前只检查 `[E####]` 存在与 evidence.json 对应；3.2/3.3/3.4 的证据状态矩阵仍应由 Writer MCP 或后续 handler 强制执行。
-6. **未提交 Git**。`src/`、`test/`、`docs/` 当前多为 untracked；`.gitignore` 有外部改动（`runs`、`*pycache*`、`*pytest*`），不是本次任务修改。
+6. **Git 状态**。`src/`、`test/`、`docs/` 已纳入版本控制；`runs/`、`cache/` 被忽略。
 
 ---
 
@@ -269,12 +269,15 @@ payload = await ToolLoop(...).call_tool_logged("list_author_works", args)
 2. `status.seq` 等于最后一条事件 seq。
 3. 每条 `llm_call` 有 `request_ref` / `response_ref`，且指向可解析的 `llm_logs/<seq>.json`。
 4. 每条 `tool_call` 有 `response_ref`，且指向可解析的 `tool_logs/<seq>.json`。
-5. `llm_logs` headers 只能出现安全头，不能出现 `authorization` / API key。
+5. `llm_logs` / `tool_logs` 整个正文都递归扫描敏感 key；`max_tokens`、`*_tokens`、`token_count`、`tokenizer`、`user_agent`、`x_opencode_session` 是安全 key。
 6. 每次 LLM 请求实际发送 `User-Agent: citeAgent/0.1.0` 和 `x-opencode-session: <session_id>`。
-7. `Conversation` 的 tool-call 序列必须通过 `validate_messages`。
-8. reasoning 原文只放 `llm_logs`；`events.jsonl` 只放存在性/长度/指针。
+7. `Conversation` 的 tool-call 序列必须通过 `validate_messages`；`tool_call.type` 必须显式存在且等于 `"function"`。
+8. reasoning 原文只放 `llm_logs`；`events.jsonl` 的 `reasoning.ref` 指向实际命中的 `reasoning_content` 或 `reasoning` 字段，并由校验器解析核对。
 9. 大工具响应返回模型时可截断，但完整响应必须在 `tool_logs/<seq>.json`。
-10. `status.budget` 的计数与事件重算一致。
+10. `tool_call.mcp_request`、`mcp_request_sha256`、`tool_logs.request` 必须基于同一份脱敏 request。
+11. `status.budget` 的计数与事件重算一致；`api_usage` 存在时也校验 S2/arXiv/OpenAlex 计数。
+12. `max_agent_steps` 超限是 `INTERNAL` 失败，不是 `BUDGET_EXHAUSTED`。
+13. 只有 `high` confidence 候选可自动选中；单候选 `medium`/`low` 也会 pause。
 
 ### 校验命令
 
@@ -298,6 +301,10 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 8. **API key 泄露**：配置只写 `api_key_env`；日志/事件不得出现 key。提交前检查 `git diff`。
 9. **`status.selected_scholar` 是扩展字段**：原计划 status schema 没有它，但断点恢复需要；下游如需严格 schema，请同步更新文档。
 10. **`llm_logs` 与 `events` 的 seq 对齐**：新增 LLM 调用时必须先写 log blob 再写事件，保持 ref 可解析。
+11. **脱敏规则不要分叉**：新增日志/校验逻辑统一调用 `utils.is_secret_key()`；不要另写包含 `token` 子串的正则，否则会误伤 `max_tokens`。
+12. **MCP `meta` 用量**：Search MCP 应在 `meta` 返回 `api_requests` / `cost_usd` 或 `api_usage`；否则 API 预算计数保持 0，`status.budget` 与事件仍一致。
+13. **初始化失败**：LLM/MCP 构造与 `start()` 失败必须落 `FAILED` 并写 error 事件；自有 MCP 关闭，外部注入 MCP 不关闭。
+14. **配置回退**：`load_config()` 负责 `config.local.json -> config.example.json -> defaults`；CLI 不再重复这套逻辑。
 
 ---
 
@@ -308,7 +315,7 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 ```text
 [ ] conda run -n nlp python -m compileall -q src test
 [ ] conda run -n nlp pytest -q test
-[ ] 确认 24 passed
+[ ] 确认 44 passed
 [ ] 确认没有新增未声明依赖
 [ ] 确认 src/、test/、docs/ 的改动范围
 ```

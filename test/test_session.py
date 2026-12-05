@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from src.errors import InvalidArgument, PathForbidden
-from src.session import SessionStore, atomic_write_text
+from src.core.errors import InvalidArgument, PathForbidden
+from src.core.session import SessionStore, atomic_write_text
 
 
 def test_atomic_write_leaves_no_temp_file(tmp_path: Path) -> None:

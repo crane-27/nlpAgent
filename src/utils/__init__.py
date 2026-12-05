@@ -4,11 +4,73 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from datetime import datetime, timezone
 from typing import Any
 
-SECRET_KEY_RE = re.compile(r"(api[_-]?key|authorization|token|secret|password|cookie)", re.IGNORECASE)
+REDACTED = "***REDACTED***"
+
+_SAFE_KEY_NAMES = {
+    "max_tokens",
+    "max_completion_tokens",
+    "total_tokens",
+    "prompt_tokens",
+    "completion_tokens",
+    "tokens",
+    "token_count",
+    "tokenizer",
+    "user_agent",
+    "x_opencode_session",
+}
+
+_SECRET_KEY_NAMES = {
+    "authorization",
+    "api_key",
+    "apikey",
+    "access_token",
+    "refresh_token",
+    "id_token",
+    "bearer_token",
+    "secret",
+    "password",
+    "cookie",
+    "credential",
+}
+
+_SECRET_SUFFIXES = (
+    "_api_key",
+    "_access_token",
+    "_refresh_token",
+    "_secret",
+    "_password",
+    "_cookie",
+    "_authorization",
+)
+
+_SECRET_PREFIXES = (
+    "authorization",
+    "api_key_",
+    "secret_",
+    "password_",
+)
+
+
+def is_secret_key(key: str) -> bool:
+    """Return whether a JSON key must be treated as a credential.
+
+    Safe names win over sensitive patterns, so counters such as `max_tokens`
+    or `total_tokens` are never redacted or reported by the verifier.
+    """
+
+    name = str(key).strip().lower().replace("-", "_")
+    if name in _SAFE_KEY_NAMES or name.endswith("_tokens"):
+        return False
+    if name in _SECRET_KEY_NAMES:
+        return True
+    if name.endswith(_SECRET_SUFFIXES):
+        return True
+    if name.startswith(_SECRET_PREFIXES):
+        return True
+    return False
 
 
 def utc_now() -> str:
@@ -37,8 +99,8 @@ def redact(value: Any, *, max_string: int = 8000) -> Any:
     if isinstance(value, dict):
         out: dict[str, Any] = {}
         for key, item in value.items():
-            if SECRET_KEY_RE.search(str(key)):
-                out[str(key)] = "***REDACTED***"
+            if is_secret_key(str(key)):
+                out[str(key)] = REDACTED
             else:
                 out[str(key)] = redact(item, max_string=max_string)
         return out

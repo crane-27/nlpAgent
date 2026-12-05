@@ -18,7 +18,7 @@
 - 轨迹系统：`events.jsonl`、`status.json`、`llm_logs/`、`tool_logs/`。
 - 校验器：`src/verify.py`，检查序号、引用、hash、请求头、消息合法性、reasoning 保留、脱敏和预算一致性。
 - 默认阶段 handler：学者消歧、代表作筛选、被引收集、triage、全文获取、证据记录（通用）、报告写作（通用）、最终化。
-- 测试：24 个 pytest 用例通过。
+- 测试：44 个 pytest 用例通过，包含 4.1–4.9 审计问题的回归测试。
 
 **不包含**：
 
@@ -38,7 +38,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 24 passed in 5.06s
+# 44 passed
 
 conda run -n nlp python -m src -- verify --session /tmp/opencode/e2e_phases/runs/ses_e2e123
 # {
@@ -53,7 +53,7 @@ conda run -n nlp python -m src -- verify --session /tmp/opencode/e2e_phases/runs
 
 - `pytest` 结果包含真实 stdio MCP echo server、LLM 请求头断言、tool loop 轨迹、orchestrator 暂停恢复、finalizing 等测试。
 - `/tmp/opencode/e2e_phases/...` 是 fake MCP/fake LLM 的冒烟产物，不是真实学术数据运行结果。
-- 当前 `src/`、`test/` 尚未 `git add`，`git status` 中显示为 untracked。
+- 当前 `src/`、`test/`、`docs/` 均已纳入 git；运行产物 `runs/`、`cache/` 仍被忽略。
 
 ---
 
@@ -64,23 +64,26 @@ src/
   __init__.py           # __version__ = "0.1.0"
   __main__.py           # run / verify / disambiguate / cancel CLI
   config.py             # 配置加载与环境变量覆盖
-  models.py             # 请求、状态、阶段、候选、证据枚举
-  errors.py             # 冻结错误码与异常
-  utils.py              # 时间、hash、JSON、脱敏、截断
-  session.py            # 会话目录、原子写、事件日志、blob 引用
-  budget.py             # 预算计数器
-  llm.py                # AsyncOpenAI 封装、请求头、错误映射
-  conversation.py       # chat messages 拼接/校验/reasoning 策略
-  mcp_client.py         # stdio MCP 客户端与工具 schema 转换
-  tool_loop.py          # LLM <-> MCP 多轮工具循环与轨迹
-  orchestrator.py       # 状态机、阶段调度、暂停/恢复/失败
-  phases.py             # 默认阶段 handlers、最终化、CSV/manifest
   verify.py             # 轨迹校验器与 CLI
+  core/
+    __init__.py
+    models.py           # 请求、状态、阶段、候选、证据枚举
+    errors.py           # 冻结错误码与异常
+    session.py          # 会话目录、原子写、事件日志、blob 引用
+    budget.py           # 预算计数器
+    llm.py              # AsyncOpenAI 封装、请求头、错误映射
+    conversation.py     # chat messages 拼接/校验/reasoning 策略
+    tool_loop.py        # LLM <-> MCP 多轮工具循环与轨迹
+    orchestrator.py     # 状态机、阶段调度、暂停/恢复/失败
+    phases.py           # 默认阶段 handlers、最终化、CSV/manifest
+  utils/
+    __init__.py         # 时间、hash、JSON、脱敏、截断
+    mcp_client.py       # stdio MCP 客户端与工具 schema 转换
 test/
   conftest.py           # anyio asyncio backend
   helpers.py            # FakeLLM/FakeMCP/会话构造
   fixtures/echo_mcp_server.py
-  test_*.py             # 24 个测试
+  test_*.py             # 44 个测试
 ```
 
 ---
@@ -178,6 +181,8 @@ x-opencode-session: <session_id>
 }
 ```
 
+`ref` 指向实际命中的 provider 字段：优先 `reasoning_content`，没有时指向 `reasoning`。校验器会解析该 JSON Pointer，要求它属于当前 `llm_logs/<seq>.json` 且解析值等于 response message 中的 reasoning 原文；`present=false` 时 `ref` 必须为空。
+
 `wire_messages` 的回放策略：
 
 - `tool_loop`（默认）：当前工具调用轮次保留 reasoning；出现新的 user turn 后，旧 assistant reasoning 不再回传。
@@ -192,10 +197,10 @@ x-opencode-session: <session_id>
 
 ## 6. 消息拼接合法性
 
-`src/conversation.py::validate_messages()` 在每次请求前强制检查：
+`src/core/conversation.py::validate_messages()` 在每次请求前强制检查：
 
 1. `system` / `user` 消息 content 必须是字符串。
-2. `assistant.tool_calls` 每项必须有非空 `id`、`type="function"`、`function.name`、字符串 `function.arguments`。
+2. `assistant.tool_calls` 每项必须有非空 `id`、**显式存在且严格等于** `type="function"`、`function.name`、字符串 `function.arguments`；缺少 `type` 也会被拒绝。
 3. 同一 assistant 消息内不允许重复 `tool_call_id`。
 4. 每个 assistant tool call 后面必须有且仅有一个对应 `role="tool"` 消息。
 5. 不允许孤儿 tool 消息。
@@ -210,7 +215,7 @@ x-opencode-session: <session_id>
 
 ## 7. MCP 接入
 
-`src/mcp_client.py` 使用 MCP 2.x API：
+`src/utils/mcp_client.py` 使用 MCP 2.x API：
 
 - `mcp.client.stdio.stdio_client` + `mcp.ClientSession`。
 - `session.list_tools()` → 每个 `Tool.input_schema` 直接转换为 OpenAI `function.parameters`。
@@ -228,6 +233,23 @@ ctx.request_context.params
 ```
 
 已验证 echo server 返回的 `raw_params` 与客户端发送的 `arguments` 一致。客户端日志记录 `mcp_request = {"name", "arguments"}`；完整 JSON-RPC 包可由服务端 `ctx.request_context.request_id/method/params` 重组。MCP 库分配的 JSON-RPC id 不保证在客户端可见。
+
+**API 用量约定**：MCP 工具应在返回 envelope 的 `meta` 中报告上游请求与费用，支持两种写法：
+
+```json
+"meta": {"provider": "semantic_scholar", "api_requests": 1, "cost_usd": 0.0}
+```
+
+或一次返回多个 provider：
+
+```json
+"meta": {"api_usage": [
+  {"provider": "semantic_scholar", "count": 1, "cost_usd": 0.0},
+  {"provider": "openalex", "count": 1, "cost_usd": 0.02}
+]}
+```
+
+`ToolLoop` 会调用 `BudgetTracker.record_api_request()`，并把规范化后的 `api_usage` 写入 `tool_call` 事件。未报告时对应计数保持 0。
 
 ---
 
@@ -253,7 +275,7 @@ runs/<session_id>/
 
 - `state`：state/phase 变化。
 - `llm_call`：`request_ref` / `response_ref` / usage / reasoning 指针。
-- `tool_call`：`tool` / `mcp_request` / `mcp_request_sha256` / `ok` / `duration_ms` / `response_summary` / `response_ref`。
+- `tool_call`：`tool` / `mcp_request` / `mcp_request_sha256` / `ok` / `duration_ms` / `response_summary` / `response_ref`；若 MCP `meta` 报告了 API 用量，还包含 `api_usage`。
 - `warning`：工具单次失败、reasoning fallback 等。
 - `error`：会话失败。
 - `evidence`、`report`、`budget`：后续接入。
@@ -300,6 +322,8 @@ runs/<session_id>/
 ```
 
 失败时改为 `error` 字段。
+
+脱敏一致性：`ToolLoop` 先对 report 大文本做长度/hash 替换，再对 request 调用 `redact()`；`event.mcp_request`、`event.mcp_request_sha256` 与 `tool_logs.request` 全部基于同一个脱敏后的 request，不保留未脱敏原文。`utils.is_secret_key()` 定义统一规则：`max_tokens`、`total_tokens`、`*_tokens`、`token_count`、`tokenizer`、`user_agent`、`x_opencode_session` 明确安全；只有凭据字段会被替换为 `***REDACTED***`。
 
 ### 8.4 `status.json`
 
@@ -352,7 +376,8 @@ CREATED
 
 ### 9.2 暂停/恢复
 
-- 候选不唯一或置信度不足时，`ResolvingScholarPhase` 返回 `PhaseOutcome.pause(candidates)`。
+- 只有 `match.confidence == "high"` 的候选可以被自动选中；单候选为 `medium` / `low`、或模型显式选择非 high 候选时都会回退到 fallback，并最终 pause 等待人工确认。
+- 候选不唯一且没有唯一 high 置信度候选时，`ResolvingScholarPhase` 返回 `PhaseOutcome.pause(candidates)`。
 - Orchestrator 设置 `state=paused`、`phase=NEEDS_DISAMBIGUATION`、`status.candidates=[...]`，追加 state 事件并停止。
 - 调用：
 
@@ -375,7 +400,13 @@ conda run -n nlp python -m src -- disambiguate --session ses_xxx --config config
 - `max_arxiv_requests`
 - `max_openalex_usd`
 
-超限时抛 `BudgetExhausted`，Orchestrator 将 phase 置为 `BUDGET_EXHAUSTED`、state 置为 `failed`，并写 error 事件。`status.budget` 在每次 `save_status()` 时按事件重算，保证与 `events.jsonl` 一致。
+超限时抛 `BudgetExhausted`，Orchestrator 将 phase 置为 `BUDGET_EXHAUSTED`、state 置为 `failed`，并写 error 事件。`status.budget` 在每次 `save_status()` 时按事件重算，保证与 `events.jsonl` 一致；其中 `s2_requests` / `arxiv_requests` / `openalex_usd` 从 `tool_call.api_usage` 聚合。
+
+注意：LLM 工具循环的 `max_agent_steps` 不是预算计数器。超过步数上限时 `ToolLoop` 抛 `InternalError`（`reason=max_agent_steps`），Orchestrator 落为 `state=failed`、`phase=FAILED`、`last_error.code=INTERNAL`，不会误标为 `BUDGET_EXHAUSTED`。只有 `BudgetExhausted` 才映射到 `BUDGET_EXHAUSTED`。
+
+### 9.4 初始化失败
+
+`Orchestrator.run()` 在进入主循环前构造 `BudgetTracker` / `LLMClient` / `MCPClient`、启动 MCP 并读取 `citations.json`。这些步骤中的 `CiteAgentError` 或普通异常都会通过 `_fail()` 写入 `error` 事件、`status.last_error`、`state=failed`、`phase=FAILED`，不会向 CLI 抛裸栈。自有 MCP 在 `finally` 中关闭；注入的外部 MCP 不关闭。初始化失败时 `PhaseContext` 已可构造，且失败 session 仍能通过 `verify_session`。
 
 ---
 
@@ -391,13 +422,17 @@ conda run -n nlp python -m src -- disambiguate --session ses_xxx --config config
    - headers 包含 `user-agent: citeAgent/0.1.0` 和正确 `x-opencode-session`；
    - `request.messages` 通过 `validate_messages`；
    - event 的 reasoning 存在性/长度与 response 一致；
-   - 不出现 `authorization` / `api_key` 等敏感 key。
+   - `reasoning.ref` 必须是当前 `llm_logs/<seq>.json#/...`，JSON Pointer 可解析且等于 reasoning 原文，否则 `REASONING_REF_INVALID`；
+   - 整个 llm log（不只 headers）递归扫描敏感 key，不出现未脱敏的 `authorization` / `api_key` 等。
 5. `tool_call`：
    - `response_ref` 可解析；
    - `mcp_request.name == event.tool`；
    - `mcp_request_sha256` 与日志 request 一致；
-   - `response_summary` 存在。
-6. `status.budget` 的 `llm_calls` / `tool_calls` / `llm_tokens` 与事件重算一致。
+   - `response_summary` 存在；
+   - 整个 tool log 递归扫描敏感 key；`***REDACTED***` 视为已脱敏。
+6. `status.budget` 的 `llm_calls` / `tool_calls` / `llm_tokens` 与事件重算一致；事件含 `api_usage` 时，`s2_requests` / `arxiv_requests` / `openalex_usd` 也必须一致。
+
+敏感 key 判定统一复用 `utils.is_secret_key()`；安全名单优先级高于敏感规则，避免把 `max_tokens` 等合法参数误报。
 
 CLI：
 
@@ -428,6 +463,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 | `test_orchestrator.py` | 学者选择、暂停/恢复、verify 通过 |
 | `test_verify.py` | 正常轨迹、篡改 seq、悬空 ref |
 | `test_finalizing.py` | evidence.csv、manifest、缺失 E 编号拒绝 |
+| `test_audit_fixes.py` | 4.1 redact/轨迹一致、4.2 reasoning ref、4.3 全量日志扫描、4.4 confidence 门控、4.5 初始化失败、4.6 tool_call.type、4.7 config example 回退、4.8 API 预算、4.9 step limit |
 
 ---
 
@@ -438,7 +474,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 3. **`x-stainless-*` 未移除**：只替换了 `User-Agent`；如需完全自定义指纹，需要自定义 HTTP transport。
 4. **通用阶段**：`RECORDING_EVIDENCE` / `WRITING_REPORT` 是首版通用 loop，缺少“证据不足时补查/换版本”的领域策略。
 5. **最终化校验范围**：只校验 E 编号存在与报告非空；未实现完整报告引用矩阵。
-6. **未提交 Git**：当前 `src/`、`test/`、两个文档均为 untracked；`.gitignore` 已有外部改动，不是本次任务修改。
+6. **Git 状态**：`src/`、`test/`、`docs/` 已纳入版本控制；运行产物 `runs/`、`cache/` 被忽略。
 
 ---
 

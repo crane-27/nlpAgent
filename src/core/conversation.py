@@ -19,7 +19,7 @@ from typing import Any
 
 from .errors import InvalidArgument
 from .models import ReasoningReplay
-from .utils import json_dumps
+from ..utils import json_dumps
 
 REASONING_KEYS = ("reasoning_content", "reasoning")
 ASSISTANT_WIRE_KEYS = {"role", "content", "name", "tool_calls", "function_call", "refusal", "audio"}
@@ -46,7 +46,9 @@ def _sanitize_tool_call(tool_call: Any) -> dict[str, Any]:
     call_id = data.get("id")
     if not isinstance(call_id, str) or not call_id:
         raise InvalidArgument("tool_call.id must be a non-empty string")
-    call_type = data.get("type", "function")
+    if "type" not in data:
+        raise InvalidArgument("tool_call.type is required and must be 'function'")
+    call_type = data.get("type")
     if call_type != "function":
         raise InvalidArgument(f"unsupported tool_call.type: {call_type!r}")
 
@@ -149,7 +151,11 @@ def validate_messages(messages: Iterable[Mapping[str, Any]]) -> None:
                 call_id = call.get("id")
                 if not isinstance(call_id, str) or not call_id:
                     raise InvalidArgument(f"message {index}: tool_call.id must be a non-empty string")
-                if call.get("type", "function") != "function":
+                if "type" not in call:
+                    raise InvalidArgument(
+                        f"message {index}: tool_call.type is required and must be 'function'"
+                    )
+                if call.get("type") != "function":
                     raise InvalidArgument(f"message {index}: unsupported tool_call.type")
                 function = call.get("function")
                 if not isinstance(function, Mapping):
