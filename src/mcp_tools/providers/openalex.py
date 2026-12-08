@@ -30,8 +30,8 @@ _AUTHOR_SELECT = (
 )
 _WORK_SELECT = (
     "id,doi,title,display_name,publication_year,publication_date,cited_by_count,"
-    "referenced_works_count,authorships,abstract_inverted_index,ids,"
-    "primary_location,best_oa_location,locations,type"
+    "cited_by_percentile_year,referenced_works_count,authorships,"
+    "abstract_inverted_index,ids,primary_location,best_oa_location,locations,type"
 )
 
 COST_WORK_LIST = 0.0001
@@ -44,6 +44,18 @@ def _as_int(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _percentile_max(value: Any) -> int | None:
+    """OpenAlex returns ``{"min": x, "max": y}``; keep the upper bound."""
+
+    if isinstance(value, Mapping):
+        for key in ("max", "min"):
+            parsed = _as_int(value.get(key))
+            if parsed is not None:
+                return parsed
+        return None
+    return _as_int(value)
 
 
 class OpenAlexProvider(ProviderBase):
@@ -103,6 +115,7 @@ class OpenAlexProvider(ProviderBase):
             "works_count": _as_int(raw.get("works_count")),
             "cited_by_count": _as_int(raw.get("cited_by_count")),
             "h_index": _as_int(summary.get("h_index")),
+            "summary_stats": dict(summary),
             "sources": ["openalex"],
             "match": {"confidence": "low", "reasons": []},
         }
@@ -167,10 +180,32 @@ class OpenAlexProvider(ProviderBase):
                     aid = canonical_author_id(str(aid_raw))
                 except CiteAgentError:
                     aid = None
+            institutions: list[str] = []
+            for institution in authorship.get("institutions") or []:
+                if isinstance(institution, Mapping):
+                    institution_name = clean_text(institution.get("display_name"))
+                else:
+                    institution_name = clean_text(institution)
+                if institution_name and institution_name not in institutions:
+                    institutions.append(institution_name)
+            position = clean_text(authorship.get("author_position"))
+            corresponding = (
+                bool(authorship.get("is_corresponding"))
+                if "is_corresponding" in authorship
+                else None
+            )
             if name or aid:
-                authors.append({"name": name or "", "author_id": aid})
+                authors.append(
+                    {
+                        "name": name or "",
+                        "author_id": aid,
+                        "author_position": position,
+                        "is_corresponding": corresponding,
+                        "institutions": institutions,
+                    }
+                )
             if author_id and aid == author_id:
-                author_position = clean_text(authorship.get("author_position"))
+                author_position = position
         if author_position is None and author_id:
             for authorship in raw.get("authorships") or []:
                 if not isinstance(authorship, Mapping):
@@ -281,6 +316,9 @@ class OpenAlexProvider(ProviderBase):
             abstract_source=abstract_source,
         )
         paper["author_position"] = author_position
+        paper["cited_by_percentile_year"] = _percentile_max(
+            raw.get("cited_by_percentile_year")
+        )
         paper["type"] = raw.get("type")
         return paper
 
@@ -373,6 +411,74 @@ class OpenAlexProvider(ProviderBase):
             author = self._normalize_author(payload)
             self._put_author(author)
             return self._response(author, usage)
+        except CiteAgentError as exc:
+            attach_usage(exc, usage)
+            raise
+
+    async def get_authors(self, author_ids: list[str]) -> ProviderResponse:
+        """Batch-fetch OpenAlex authors (up to 50 per request).
+
+        Missing IDs are reported instead of failing the whole batch; callers
+        can fall back to individual requests when the batch request itself
+        fails.  Cached authors never reach the network.
+        """
+
+        usage: list[ProviderUsage] = []
+        try:
+            canonical: list[str] = []
+            for raw in author_ids:
+                try:
+                    author_id = canonical_author_id(raw)
+                except CiteAgentError:
+                    continue
+                if author_id.startswith("openalex:") and author_id not in canonical:
+                    canonical.append(author_id)
+
+            authors: dict[str, dict[str, Any]] = {}
+            for author_id in canonical:
+                cached = self._cached_author(author_id)
+                if cached is not None:
+                    authors[author_id] = cached
+
+            uncached = [author_id for author_id in canonical if author_id not in authors]
+            for start in range(0, len(uncached), 50):
+                chunk = uncached[start : start + 50]
+                values = [author_id.split(":", 1)[1] for author_id in chunk]
+                payload = await self._get_json(
+                    self.base_url + "/authors",
+                    params={
+                        "filter": "ids.openalex:" + "|".join(values),
+                        "per-page": max(1, min(len(values), 50)),
+                        "select": _AUTHOR_SELECT,
+                        **self._auth_params(),
+                    },
+                    usage=usage,
+                    endpoint="authors_batch",
+                    cost_usd=COST_WORK_LIST,
+                    limiters=(self.bucket,),
+                    breaker=self.breaker,
+                )
+                for raw in payload.get("results") or []:
+                    if not isinstance(raw, Mapping):
+                        continue
+                    author = self._normalize_author(raw)
+                    self._put_author(author)
+                    authors[author["author_id"]] = author
+
+            missing = [author_id for author_id in canonical if author_id not in authors]
+            return self._response(
+                {
+                    "authors": [
+                        authors[author_id]
+                        for author_id in canonical
+                        if author_id in authors
+                    ],
+                    "missing": missing,
+                    "requested": canonical,
+                },
+                usage,
+                cached=bool(canonical) and not usage,
+            )
         except CiteAgentError as exc:
             attach_usage(exc, usage)
             raise

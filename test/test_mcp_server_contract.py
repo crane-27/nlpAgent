@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_TOOLS = {
     "search_scholars",
     "get_scholar",
+    "get_authors",
     "list_author_works",
     "resolve_paper",
     "get_paper",
@@ -59,6 +60,14 @@ async def test_server_exposes_full_tool_surface(tmp_path: Path) -> None:
         )
         assert search_schema["additionalProperties"] is False
         assert search_schema["properties"]["limit"]["maximum"] == 20
+
+        authors_schema = next(
+            tool.input_schema for tool in tools if tool.name == "get_authors"
+        )
+        author_ids_schema = authors_schema["properties"]["author_ids"]
+        assert author_ids_schema["type"] == "array"
+        assert author_ids_schema["items"]["type"] == "string"
+        assert authors_schema["required"] == ["author_ids"]
 
         openai_tools = await client.openai_tools({"record_evidence"})
         assert len(openai_tools) == 1

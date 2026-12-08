@@ -113,6 +113,15 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
             assert scholar.payload["ok"] is True
             assert scholar.payload["data"]["name"] == "Ada Lovelace"
 
+            authors = await client.call_tool(
+                "get_authors",
+                {"author_ids": ["openalex:A1", "openalex:A404"]},
+            )
+            assert authors.payload["ok"] is True, authors.payload
+            assert authors.payload["data"]["authors"][0]["author_id"] == "openalex:A1"
+            assert authors.payload["data"]["authors"][0]["h_index"] == 5
+            assert authors.payload["data"]["missing"] == ["openalex:A404"]
+
             works = await client.call_tool(
                 "list_author_works",
                 {

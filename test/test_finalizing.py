@@ -312,6 +312,32 @@ def _nested_evidence(session_id: str) -> dict:
                 "relations": ["method_use"],
                 "quote": "we adopt the method",
                 "claim_zh": "使用了该方法",
+                "author_assessment": {
+                    "authors": [
+                        {
+                            "name": "Ada Lovelace",
+                            "author_id": "openalex:A1",
+                            "h_index": 45,
+                            "cited_by_count": 8000,
+                            "works_count": 120,
+                        },
+                        {
+                            "name": "Second Author",
+                            "author_id": "openalex:A2",
+                            "h_index": 10,
+                            "cited_by_count": 200,
+                            "works_count": 30,
+                        },
+                    ],
+                    "paper": {
+                        "cited_by_count": 120,
+                        "cited_by_percentile_year": 95,
+                    },
+                    "signals": ["author_h_index>=30", "paper_cited_by_count>=100"],
+                    "is_high_impact_proxy": True,
+                    "rules_version": "impact-v1",
+                    "source": "openalex",
+                },
                 "source": {
                     "provider": "openalex_pdf",
                     "url": "https://example.invalid/x",
@@ -357,6 +383,14 @@ async def test_finalizing_accepts_nested_target_citing_shape(tmp_path: Path) -> 
     csv_text = store.read_document("evidence.csv")
     assert "E0001,doi:10.1/x,X nested,doi:10.1/y,Y nested,2023,Venue" in csv_text
     assert "E0002,doi:10.1/x,X nested,doi:10.1/z,Z nested,2025" in csv_text
+    rows = list(csv.DictReader(csv_text.splitlines()))
+    first_row = rows[0]
+    assert first_row["author_name"] == "Ada Lovelace"
+    assert first_row["author_is_high_impact"] == "True"
+    assert first_row["author_signals"] == "author_h_index>=30;paper_cited_by_count>=100"
+    assert first_row["author_h_index"] == "45"
+    assert first_row["author_cited_by_count"] == "8000"
+    assert first_row["paper_cited_by_count"] == "120"
     manifest = store.read_document("manifest.json")
     assert len(manifest["sources"]) == 1
     assert manifest["sources"][0]["text_sha256"] == "sha256:t"

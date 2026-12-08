@@ -8,6 +8,7 @@ import pytest
 from src.core.errors import NotFound
 from src.mcp_tools.contracts import ProviderResponse, ProviderUsage
 from src.mcp_tools.schemas import (
+    GetAuthorsInput,
     GetPaperInput,
     GetScholarInput,
     ListAuthorWorksInput,
@@ -38,6 +39,9 @@ class FakeProviderBundle:
 
     async def get_author(self, author_id: str):
         return await self._run("get_author", author_id=author_id)
+
+    async def get_authors(self, author_ids: list[str]):
+        return await self._run("get_authors", author_ids=author_ids)
 
     async def list_author_works(self, author_id: str, **kwargs: Any):
         return await self._run("list_author_works", author_id=author_id, **kwargs)
@@ -441,3 +445,35 @@ async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None
     assert [item["author_id"] for item in ranked] == ["openalex:A2", "openalex:A1"]
     assert ranked[0]["match"]["confidence"] == "medium"
     assert ranked[0]["match"]["reasons"] == ["主页一致"]
+
+
+@pytest.mark.anyio
+async def test_get_authors_passes_batch_and_keeps_missing() -> None:
+    response = ProviderResponse(
+        data={
+            "authors": [
+                {
+                    "author_id": "openalex:A1",
+                    "name": "Ada Lovelace",
+                    "h_index": 45,
+                    "cited_by_count": 8000,
+                    "works_count": 120,
+                    "summary_stats": {"h_index": 45},
+                }
+            ],
+            "missing": ["openalex:A404"],
+            "requested": ["openalex:A1", "openalex:A404"],
+        },
+        provider="openalex",
+        usage=_usage("openalex", 0.0001),
+    )
+    bundle = FakeProviderBundle(get_authors=response)
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    result = await service.get_authors(
+        GetAuthorsInput(author_ids=["openalex:A1", "openalex:A404"])
+    )
+
+    assert result.data["authors"][0]["h_index"] == 45
+    assert result.data["missing"] == ["openalex:A404"]
+    assert bundle.calls == [("get_authors", {"author_ids": ["openalex:A1", "openalex:A404"]})]

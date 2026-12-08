@@ -1,4 +1,4 @@
-"""Register the 14 MCP tools exposed by citeAgent.
+"""Register the MCP tools exposed by citeAgent.
 
 The public surface and strict input contracts are stable.  Each tool delegates
 to a service assembled by :mod:`mcp_tools.services`, which owns provider,
@@ -19,6 +19,7 @@ from .services import build_services
 from .runtime import Runtime
 from .schemas import (
     EditReportInput,
+    GetAuthorsInput,
     GetEvidenceInput,
     GetFulltextInput,
     GetPaperInput,
@@ -141,6 +142,21 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
             GetScholarInput,
             {"author_id": author_id},
             services.scholar.get_scholar,
+        )
+
+    @server.tool(
+        description=(
+            "批量获取学者指标（OpenAlex author ID，最多 50 个）。"
+            "返回 authors、missing 和 requested；缺失 ID 不阻塞其他作者。"
+        )
+    )
+    async def get_authors(ctx: Context, author_ids: list[str]) -> dict[str, Any]:
+        return await _dispatch(
+            "get_authors",
+            ctx,
+            GetAuthorsInput,
+            {"author_ids": author_ids},
+            services.scholar.get_authors,
         )
 
     @server.tool(

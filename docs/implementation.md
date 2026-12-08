@@ -18,7 +18,7 @@
 - Orchestrator 会话生命周期：创建、运行、暂停/恢复、失败、取消、最终化。
 - LLM 接入：OpenAI-compatible `AsyncOpenAI`，`base_url` / model / headers 从配置读取。
 - MCP 接入：stdio 客户端、工具发现、JSON Schema → OpenAI function tools、工具调用。
-- `src/mcp_server.py`：单个 stdio MCP server，暴露 Search / Evidence / Writer 三组共 14 个工具。
+- `src/mcp_server.py`：单个 stdio MCP server，暴露 Search / Evidence / Writer 三组共 15 个工具。
 - Provider：Semantic Scholar、OpenAlex、arXiv 的 HTTP、字段归一化、缓存与 `api_usage` 统计。
 - Search 服务：学者消歧、作者作品、论文解析、被引检索（S2 contexts/intents，OpenAlex 兜底）。
 - 全文链：local_pdf → openalex_pdf → arxiv_pdf → s2_full_document；PyMuPDF / pdftotext / GROBID / s2_native。
@@ -154,6 +154,16 @@ test/
     "startup_timeout_s": 30,
     "call_timeout_s": 120
   },
+  "providers": {
+    "s2": {"enabled": true},
+    "openalex": {"enabled": true},
+    "grobid": {"url": "", "context_extraction": true}
+  },
+  "impact": {
+    "author_h_index": null,
+    "author_cited_by_count": null,
+    "paper_cited_by_count": null
+  },
   "runs_dir": "runs",
   "cache_dir": "cache",
   "local_pdf_dir": "",
@@ -169,6 +179,7 @@ test/
 - `MCPConfig.command` 为空时，MCP 客户端用当前 Python 解释器（`sys.executable`）。
 - `local_pdf_dir` 只由服务端启动配置；Agent 不能传入任意本地路径。
 - 当前 `config.local.json` 的 LLM `base_url` / `model` 按实际 provider 填写；未配置时 `python -m src -- run` 会明确失败。
+- `providers.s2.enabled=false` 或缺少 `S2_API_KEY` 时 S2 强制关闭；`impact.*` 三个阈值均可为 `null`，全部为 `null` 时只记录原始指标，不输出 `is_high_impact_proxy`。
 
 环境变量覆盖（便于 CI/临时运行）：
 
@@ -325,6 +336,7 @@ src/mcp_server.py
 | 命名空间 | 工具 | 说明 |
 |---|---|---|
 | search | `search_scholars` / `get_scholar` | 学者候选与详情；ORCID 精确匹配为 high，不自动选第一条 |
+| search | `get_authors` | 批量作者指标（最多 50 个 ID）；缺失 ID 写入 `missing` |
 | search | `list_author_works` | 只返回目标 author 的作品；版本合并、排序、游标 |
 | search | `resolve_paper` / `get_paper` | DOI/arXiv/标题解析；摘要与稳定 `record_sha256` |
 | search | `list_citations` | **谁引用了目标论文**；S2 contexts/intents，OpenAlex 兜底 |
@@ -453,6 +465,7 @@ CREATED
   → SELECTING_WORKS
   → COLLECTING_CITATIONS
   → TRIAGING_CITATIONS
+  → ENRICHING_IMPACT
   → FETCHING_FULLTEXT
   → RECORDING_EVIDENCE
   → WRITING_REPORT
@@ -470,6 +483,7 @@ CREATED
 | `SELECTING_WORKS` | 确定性调用 `list_author_works`，按引用数排序、去重、取 `max_works` |
 | `COLLECTING_CITATIONS` | 逐篇调用 `list_citations`，写 `citations.json`，单篇失败 warning 继续 |
 | `TRIAGING_CITATIONS` | 确定性打分：influential、intents、contexts、abstract/tldr、年份 |
+| `ENRICHING_IMPACT` | 对 `selected` 候选批量调用 `get_authors`，写 `importance`（作者 h-index/总引用/论文数、论文被引/百分位、signals、`is_high_impact_proxy`） |
 | `FETCHING_FULLTEXT` | 逐篇调用 `get_fulltext`，受 `max_fulltexts` 限制，记录 hash/version/parser |
 | `RECORDING_EVIDENCE` | LLM tool loop，工具已接真实服务：`search_within_paper` / `get_fulltext` / `record_evidence` / `list_evidence` / `get_evidence`；失败可换片段/标记 unknown |
 | `WRITING_REPORT` | LLM tool loop，工具已接真实 Writer：`write_report` / `read_report` / `edit_report`；写入后必须通过章节/矩阵校验 |
@@ -566,6 +580,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 | `test_orchestrator.py` | 学者选择、暂停/恢复、verify 通过 |
 | `test_verify.py` | 正常轨迹、篡改 seq、悬空 ref |
 | `test_finalizing.py` | evidence.csv、manifest、嵌套 evidence 字段、矩阵拒绝 |
+| `test_mcp_impact.py` | `ENRICHING_IMPACT`、批量作者指标、阈值/缺失/失败降级 |
 | `test_audit_fixes.py` | redact/轨迹一致、reasoning ref、全量日志扫描、confidence 门控、初始化失败、tool_call.type、config 回退、API 预算、step limit |
 | `test_mcp_envelope.py` | ok/error envelope、未知参数、ToolResult meta、错误码保持 |
 | `test_mcp_ids.py` | DOI/arXiv/S2/OpenAlex 规范化、别名、标题相似度、稳定 record hash |
@@ -617,7 +632,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] 打开 events.jsonl，确认 seq 连续、tool_call 有 response_ref
 [ ] 打开 status.json，确认 seq == 最后事件 seq
 [ ] 检查 tool_logs/<seq>.json 中的 request 与事件 mcp_request 一致
-[ ] 检查 evidence.json 为 target/citing/source 结构，evidence.csv 含 source_sha256/retrieved_at
+[ ] 检查 evidence.json 为 target/citing/source 结构，evidence.csv 含 source_sha256/retrieved_at/author_h_index/paper_cited_by_count
 [ ] 检查 report.md 的 3.x 覆盖说明与 needs_review/metadata_only/unknown 矩阵
 [ ] 检查 llm_logs 中 reasoning_content 是否保留（如 provider 返回）
 ```

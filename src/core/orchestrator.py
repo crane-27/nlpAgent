@@ -168,6 +168,7 @@ _DEFAULT_PHASE_ORDER: tuple[Phase, ...] = (
     Phase.SELECTING_WORKS,
     Phase.COLLECTING_CITATIONS,
     Phase.TRIAGING_CITATIONS,
+    Phase.ENRICHING_IMPACT,
     Phase.FETCHING_FULLTEXT,
     Phase.RECORDING_EVIDENCE,
     Phase.WRITING_REPORT,
@@ -199,6 +200,7 @@ class Orchestrator:
         self.register(phases.SelectingWorksPhase())
         self.register(phases.CollectingCitationsPhase())
         self.register(phases.TriagingCitationsPhase())
+        self.register(phases.EnrichingImpactPhase())
         self.register(phases.FetchingFulltextPhase())
         self.register(phases.RecordingEvidencePhase())
         self.register(phases.WritingReportPhase())

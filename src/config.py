@@ -80,10 +80,34 @@ class ProvidersConfig(ConfigModel):
     grobid: GrobidProviderConfig = Field(default_factory=GrobidProviderConfig)
 
 
+class ImpactConfig(ConfigModel):
+    """Explicit thresholds for the OpenAlex impact proxy.
+
+    Every threshold is optional.  When none is configured, the pipeline records
+    raw metrics only and must not emit ``is_high_impact_proxy``.
+    """
+
+    author_h_index: int | None = Field(default=None, ge=0)
+    author_cited_by_count: int | None = Field(default=None, ge=0)
+    paper_cited_by_count: int | None = Field(default=None, ge=0)
+
+    @property
+    def configured(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.author_h_index,
+                self.author_cited_by_count,
+                self.paper_cited_by_count,
+            )
+        )
+
+
 class AppConfig(ConfigModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     mcp: MCPConfig | None = None
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
+    impact: ImpactConfig = Field(default_factory=ImpactConfig)
     runs_dir: str = "runs"
     cache_dir: str = "cache"
     local_pdf_dir: str = ""

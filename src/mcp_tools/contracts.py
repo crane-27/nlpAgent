@@ -17,6 +17,7 @@ from .schemas import (
     GetFulltextInput,
     GetPaperInput,
     GetScholarInput,
+    GetAuthorsInput,
     ListAuthorWorksInput,
     ListCitationsInput,
     ListEvidenceInput,
@@ -85,6 +86,8 @@ class ProviderBundle(Protocol):
 
     async def get_author(self, author_id: str) -> ProviderResponse: ...
 
+    async def get_authors(self, author_ids: list[str]) -> ProviderResponse: ...
+
     async def list_author_works(
         self,
         author_id: str,
@@ -129,6 +132,8 @@ class ScholarService(Protocol):
     async def search_scholars(self, payload: SearchScholarsInput) -> ToolResult: ...
 
     async def get_scholar(self, payload: GetScholarInput) -> ToolResult: ...
+
+    async def get_authors(self, payload: GetAuthorsInput) -> ToolResult: ...
 
     async def list_author_works(self, payload: ListAuthorWorksInput) -> ToolResult: ...
 

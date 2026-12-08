@@ -29,6 +29,20 @@ def _evidence() -> list[dict]:
             "relations": ["method_use"],
             "quote": "we adopt the method",
             "claim_zh": "采用了该方法",
+            "author_assessment": {
+                "authors": [
+                    {
+                        "name": "Ada Lovelace",
+                        "author_id": "openalex:A1",
+                        "h_index": 45,
+                        "cited_by_count": 8000,
+                    }
+                ],
+                "paper": {"cited_by_count": 120, "cited_by_percentile_year": 95},
+                "signals": ["author_h_index>=30"],
+                "is_high_impact_proxy": True,
+                "source": "openalex",
+            },
             "source": {"url": "https://example.invalid/x", "text_sha256": "sha256:t"},
         },
         {
@@ -503,3 +517,13 @@ def test_writer_and_finalizer_reject_missing_evidence_status() -> None:
         and issue.evidence_id == "E0001"
         for issue in validation.issues
     )
+
+
+def test_section4_honorific_claims_produce_warning() -> None:
+    report = VALID_REPORT.replace(
+        "high impact [E0001]",
+        "该引用者是诺贝尔奖得主、Fellow [E0001]",
+    )
+    result = validate_report(report, _evidence(), session_id=SESSION_ID)
+    assert result.ok is True
+    assert any("honorific" in warning for warning in result.warnings)

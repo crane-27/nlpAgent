@@ -37,6 +37,7 @@ registry.py（工具名/参数校验）
   "works_count": 120,
   "cited_by_count": 8000,
   "h_index": 45,
+  "summary_stats": {"h_index": 45, "i10_index": 120},
   "sources": ["openalex"],
   "match": {"confidence": "high", "reasons": ["ORCID 精确匹配"]}
 }
@@ -44,6 +45,7 @@ registry.py（工具名/参数校验）
 
 `search_authors` 返回 `{"candidates": [Scholar, ...]}`。
 `get_author` 返回 `Scholar`。
+`get_authors` 返回 `{"authors": [Scholar, ...], "missing": ["openalex:A404"], "requested": [...]}`；最多 50 个 ID，缺失 ID 不阻塞其余作者。
 `confidence` 只能是 `high/medium/low`；只有 ORCID 精确匹配为 `high`。
 
 ### 2.2 Paper
@@ -56,11 +58,20 @@ registry.py（工具名/参数校验）
   "abstract": "...",
   "abstract_sha256": "sha256:...",
   "record_sha256": "sha256:...",
-  "authors": [{"name": "...", "author_id": "..."}],
+  "authors": [
+    {
+      "name": "...",
+      "author_id": "openalex:A...",
+      "author_position": "first",
+      "is_corresponding": true,
+      "institutions": ["..."]
+    }
+  ],
   "year": 2020,
   "venue": "...",
   "publication_date": "2020-01-01",
   "citation_count": 100,
+  "cited_by_percentile_year": 95,
   "reference_count": 40,
   "oa_locations": [{"url": "...", "version": "publishedVersion", "pdf_url": "...", "source": "openalex"}],
   "versions": [{"paper_id": "...", "version": "publishedVersion", "source": "openalex", "url": "..."}],
@@ -85,7 +96,15 @@ registry.py（工具名/参数校验）
     "title": "...",
     "year": 2024,
     "venue": "...",
-    "authors": [{"name": "...", "author_id": "..."}],
+    "authors": [
+      {
+        "name": "...",
+        "author_id": "openalex:A...",
+        "author_position": "first",
+        "is_corresponding": true,
+        "institutions": ["..."]
+      }
+    ],
     "abstract": "...",
     "abstract_sha256": "sha256:...",
     "abstract_source": "semantic_scholar",
@@ -163,18 +182,24 @@ ToolResult(
 - OpenAlex-only 时在本地按 ORCID / 主页 / 机构 / 姓名重排；OpenAlex 的 author search 只按姓名/ORCID，机构过滤不在上游做。
 - 不自动选第一条；候选为空返回 `NOT_FOUND`。
 
-### 3.2 `list_author_works`
+### 3.2 `get_authors`
+
+- 输入最多 50 个 author ID；OpenAlex ID 走 `/authors?filter=ids.openalex:A...|A...` 批量查询。
+- 批量请求失败时逐个 `get_author` 回退；缺失 ID 写入 `missing`，不阻塞其余作者。
+- 缓存命中的作者不产生网络请求；`summary_stats`、`h_index`、`cited_by_count`、`works_count` 原样返回。
+
+### 3.3 `list_author_works`
 
 - 只返回目标 author_id 的作品。
 - 年份过滤、排序、游标分页。
 - 合并 arXiv/published 版本；规范 ID 不带 `vN`。
 
-### 3.3 `resolve_paper` / `get_paper`
+### 3.4 `resolve_paper` / `get_paper`
 
 - DOI/arXiv 精确匹配优先；标题只做候选，低于阈值返回 `resolved=false`。
 - `record_sha256` 必须稳定；同一论文重复查询 hash 不变。
 
-### 3.4 `list_citations`
+### 3.5 `list_citations`
 
 - S2 开启时 S2 首选，OpenAlex `cites:` 兜底；S2 关闭时直接走 OpenAlex `cites:`，`contexts_available=false`。
 - 编排层在 S2 关闭时使用 `sort=citation_count`；`is_influential` 只在 S2 开启时可用。

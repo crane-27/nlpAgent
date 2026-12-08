@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import json
 from pathlib import Path
 
@@ -174,6 +175,7 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
     config = AppConfig(
         runs_dir=str(tmp_path / "runs"),
         providers={"s2": {"enabled": False}},
+        impact={"author_h_index": 30, "paper_cited_by_count": 100},
     )
     llm = FakeLLM(
         [
@@ -274,7 +276,18 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
                                 "title": "A Citing Paper",
                                 "year": 2024,
                                 "venue": "TestConf",
-                                "authors": [{"name": "Citing Author"}],
+                                "source": "openalex",
+                                "citation_count": 120,
+                                "cited_by_percentile_year": 95,
+                                "authors": [
+                                    {
+                                        "name": "Citing Author",
+                                        "author_id": "openalex:A2",
+                                        "author_position": "first",
+                                        "is_corresponding": True,
+                                        "institutions": ["Test Lab"],
+                                    }
+                                ],
                             },
                             "contexts": [],
                             "contexts_available": False,
@@ -289,6 +302,25 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
                     "contexts_available": False,
                 },
                 "meta": {"provider": "openalex", "api_usage": [{"provider": "openalex", "count": 1, "cost_usd": 0.0001}]},
+            },
+            "get_authors": lambda args: {
+                "ok": True,
+                "data": {
+                    "authors": [
+                        {
+                            "author_id": "openalex:A2",
+                            "name": "Citing Author",
+                            "h_index": 42,
+                            "cited_by_count": 9000,
+                            "works_count": 150,
+                            "affiliations": ["Test Lab"],
+                            "summary_stats": {"h_index": 42},
+                            "sources": ["openalex"],
+                        }
+                    ],
+                    "missing": [],
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
             },
             "get_fulltext": lambda args: {
                 "ok": True,
@@ -329,6 +361,25 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
     assert citations["provider_mode"] == "openalex_only"
     assert citations["s2_enabled"] is False
     assert citations["works"][0]["contexts_available"] is False
+    importance = citations["works"][0]["candidates"][0]["importance"]
+    assert importance["authors"][0]["h_index"] == 42
+    assert importance["paper"] == {
+        "cited_by_count": 120,
+        "cited_by_percentile_year": 95,
+    }
+    assert importance["signals"] == [
+        "author_h_index>=30",
+        "paper_cited_by_count>=100",
+    ]
+    assert importance["is_high_impact_proxy"] is True
+
+    evidence = store.read_document("evidence.json")["evidence"][0]
+    assert evidence["author_assessment"]["authors"][0]["h_index"] == 42
+    csv_text = store.read_document("evidence.csv")
+    row = next(csv.DictReader(csv_text.splitlines()))
+    assert row["author_name"] == "Citing Author"
+    assert row["author_h_index"] == "42"
+    assert row["paper_cited_by_count"] == "120"
 
     manifest = store.read_document("manifest.json")
     assert manifest["provider_mode"] == "openalex_only"

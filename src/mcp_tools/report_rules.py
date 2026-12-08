@@ -268,6 +268,7 @@ def validate_report(
             records[evidence_id] = item
 
     issues: list[ReportIssue] = []
+    warnings: list[str] = []
     seen: set[tuple[str, str | None, str | None]] = set()
 
     def add(
@@ -416,11 +417,35 @@ def validate_report(
         if not any("未验证" in ref.line for ref in refs_in_section):
             add("needs_review_not_marked", "6", evidence_id)
 
+    forbidden_titles = ("诺贝尔", "诺奖", "图灵奖", "院士", "Fellow", "fellow")
+    for block in _iter_blocks(markdown):
+        if not block.path or block.path[0] != 4:
+            continue
+        text = "\n".join(block.lines)
+        if any(term in text for term in forbidden_titles):
+            warnings.append(
+                "section 4 contains honorific claims that OpenAlex metrics cannot verify"
+            )
+            break
+
+    section4_refs = [ref for ref in all_refs if ref.section == "4"]
+    if section4_refs:
+        missing_assessment = [
+            ref.evidence_id
+            for ref in section4_refs
+            if not isinstance(records.get(ref.evidence_id, {}).get("author_assessment"), dict)
+        ]
+        if missing_assessment:
+            warnings.append(
+                "section 4 cites evidence without author_assessment: "
+                + ", ".join(sorted(set(missing_assessment)))
+            )
+
     return ReportValidation(
         ok=not issues,
         issues=tuple(issues),
         cited_evidence_ids=tuple(cited_ids),
-        warnings=(),
+        warnings=tuple(warnings),
     )
 
 

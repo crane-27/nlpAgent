@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from ...core.errors import CiteAgentError, NotFound
 from ..contracts import ProviderResponse, ProviderUsage
@@ -148,6 +148,97 @@ class DefaultProviderBundle:
         else:  # pragma: no cover - canonical_author_id only emits these
             raise NotFound("unsupported author id", details={"author_id": canonical})
         return await provider.get_author(canonical)
+
+    async def get_authors(self, author_ids: list[str]) -> ProviderResponse:
+        """Batch author lookup with per-ID fallback.
+
+        OpenAlex IDs are sent through the batch endpoint.  If that request
+        fails, every ID is retried individually so one bad author cannot drop
+        the whole enrichment pass.  S2 IDs are only resolved when S2 is on.
+        """
+
+        requested: list[str] = []
+        canonical: list[str] = []
+        invalid: list[str] = []
+        for raw in author_ids:
+            try:
+                author_id = canonical_author_id(raw)
+            except CiteAgentError:
+                invalid.append(str(raw))
+                continue
+            if author_id not in canonical:
+                canonical.append(author_id)
+            if str(raw) not in requested:
+                requested.append(str(raw))
+
+        authors: dict[str, dict[str, Any]] = {}
+        responses: list[ProviderResponse] = []
+        usage: list[ProviderUsage] = []
+        errors: list[CiteAgentError] = []
+
+        openalex_ids = [item for item in canonical if item.startswith("openalex:")]
+        if openalex_ids:
+            try:
+                response = await self.openalex.get_authors(openalex_ids)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                errors.append(exc)
+                for author_id in openalex_ids:
+                    try:
+                        single = await self.openalex.get_author(author_id)
+                    except CiteAgentError as single_exc:
+                        usage.extend(extract_usage(single_exc))
+                        errors.append(single_exc)
+                        continue
+                    usage.extend(single.usage)
+                    responses.append(single)
+                    data = single.data if isinstance(single.data, Mapping) else {}
+                    if data.get("author_id"):
+                        authors[str(data["author_id"])] = dict(data)
+            else:
+                usage.extend(response.usage)
+                responses.append(response)
+                data = response.data if isinstance(response.data, Mapping) else {}
+                for item in data.get("authors") or []:
+                    if isinstance(item, Mapping) and item.get("author_id"):
+                        authors[str(item["author_id"])] = dict(item)
+
+        s2_ids = [item for item in canonical if item.startswith("s2:")]
+        for author_id in s2_ids:
+            if not self.s2_enabled:
+                continue
+            try:
+                response = await self.semantic_scholar.get_author(author_id)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+                errors.append(exc)
+                continue
+            usage.extend(response.usage)
+            responses.append(response)
+            data = response.data if isinstance(response.data, Mapping) else {}
+            if data.get("author_id"):
+                authors[str(data["author_id"])] = dict(data)
+
+        if not authors and errors and canonical:
+            merged_usage = merge_usage(usage)
+            errors[-1].details["usage"] = usage_to_dicts(merged_usage)
+            raise errors[-1]
+
+        missing = [item for item in canonical if item not in authors]
+        missing.extend(item for item in invalid if item not in missing)
+        cached = bool(responses) and all(response.cached for response in responses) and not usage
+        return ProviderResponse(
+            data={
+                "authors": [authors[item] for item in canonical if item in authors],
+                "missing": missing,
+                "requested": requested,
+            },
+            provider=_combine_provider_names(responses)
+            if responses
+            else ("openalex" if openalex_ids else "unknown"),
+            usage=[] if cached else merge_usage(usage),
+            cached=cached,
+        )
 
     async def list_author_works(
         self,

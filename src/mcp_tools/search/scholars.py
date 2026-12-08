@@ -9,6 +9,7 @@ from ..contracts import ProviderUsage
 from ..ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..providers.base import extract_usage, merge_usage, usage_to_dicts
 from ..schemas import (
+    GetAuthorsInput,
     GetPaperInput,
     GetScholarInput,
     ListAuthorWorksInput,
@@ -377,6 +378,18 @@ class ScholarServiceImpl:
         if isinstance(data, dict):
             data.setdefault("match", {"confidence": "low", "reasons": []})
         return provider_tool_result(response, data)
+
+    async def get_authors(self, payload: GetAuthorsInput):
+        response = await self.providers.get_authors(list(payload.author_ids))
+        data = response.data if isinstance(response.data, Mapping) else {}
+        return provider_tool_result(
+            response,
+            {
+                "authors": data.get("authors") or [],
+                "missing": data.get("missing") or [],
+                "requested": data.get("requested") or list(payload.author_ids),
+            },
+        )
 
     async def list_author_works(self, payload: ListAuthorWorksInput):
         canonical = canonical_author_id(payload.author_id)

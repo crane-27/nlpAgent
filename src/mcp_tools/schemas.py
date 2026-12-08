@@ -36,6 +36,10 @@ class GetScholarInput(StrictModel):
     author_id: str = Field(min_length=1, max_length=200)
 
 
+class GetAuthorsInput(StrictModel):
+    author_ids: list[str] = Field(min_length=1, max_length=50)
+
+
 class ListAuthorWorksInput(StrictModel):
     author_id: str = Field(min_length=1, max_length=200)
     year_from: int | None = Field(default=None, ge=1000, le=3000)

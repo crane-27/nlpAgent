@@ -52,6 +52,9 @@ EVIDENCE_CSV_COLUMNS = [
     "author_name",
     "author_is_high_impact",
     "author_signals",
+    "author_h_index",
+    "author_cited_by_count",
+    "paper_cited_by_count",
     "notes",
 ]
 
@@ -732,7 +735,211 @@ class TriagingCitationsPhase:
         ctx.citations["updated_at"] = utc_now()
         ctx.write_citations()
         ctx.save_status()
-        return PhaseOutcome.advance(Phase.FETCHING_FULLTEXT, "citations triaged")
+        return PhaseOutcome.advance(Phase.ENRICHING_IMPACT, "citations triaged")
+
+
+IMPACT_RULES_VERSION = "impact-v1"
+
+
+def _impact_config(ctx: PhaseContext) -> Any:
+    return getattr(ctx.config, "impact", None)
+
+
+def _percentile_value(value: Any) -> int | None:
+    if isinstance(value, dict):
+        for key in ("max", "min"):
+            try:
+                parsed = int(value.get(key))
+            except (TypeError, ValueError):
+                continue
+            return parsed
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _metric_value(author: dict[str, Any], key: str) -> int | None:
+    value = author.get(key)
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _impact_signals(
+    authors: list[dict[str, Any]],
+    paper_cited_by_count: int | None,
+    impact: Any,
+) -> tuple[list[str], bool | None]:
+    if impact is None:
+        return [], None
+    h_threshold = getattr(impact, "author_h_index", None)
+    cited_threshold = getattr(impact, "author_cited_by_count", None)
+    paper_threshold = getattr(impact, "paper_cited_by_count", None)
+    if all(value is None for value in (h_threshold, cited_threshold, paper_threshold)):
+        return [], None
+    signals: list[str] = []
+    if h_threshold is not None:
+        if any(
+            value is not None and value >= int(h_threshold)
+            for value in (_metric_value(author, "h_index") for author in authors)
+        ):
+            signals.append(f"author_h_index>={int(h_threshold)}")
+    if cited_threshold is not None:
+        if any(
+            value is not None and value >= int(cited_threshold)
+            for value in (
+                _metric_value(author, "cited_by_count") for author in authors
+            )
+        ):
+            signals.append(f"author_cited_by_count>={int(cited_threshold)}")
+    if paper_threshold is not None and paper_cited_by_count is not None:
+        if paper_cited_by_count >= int(paper_threshold):
+            signals.append(f"paper_cited_by_count>={int(paper_threshold)}")
+    return signals, bool(signals)
+
+
+def _build_importance(
+    ctx: PhaseContext,
+    candidate: dict[str, Any],
+    metrics_by_id: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    citing = _candidate_citing(candidate)
+    raw_authors = citing.get("authors")
+    if not isinstance(raw_authors, list):
+        raw_authors = []
+    authors: list[dict[str, Any]] = []
+    for raw in raw_authors:
+        if not isinstance(raw, dict):
+            continue
+        author_id = raw.get("author_id")
+        metrics = metrics_by_id.get(str(author_id)) if author_id else None
+        affiliations = []
+        if isinstance(metrics, dict):
+            for item in metrics.get("affiliations") or []:
+                if item and item not in affiliations:
+                    affiliations.append(str(item))
+        if not affiliations:
+            for item in raw.get("institutions") or []:
+                if item and item not in affiliations:
+                    affiliations.append(str(item))
+        authors.append(
+            {
+                "name": raw.get("name") or (metrics or {}).get("name") or "",
+                "author_id": author_id,
+                "h_index": _metric_value(metrics or {}, "h_index"),
+                "cited_by_count": _metric_value(metrics or {}, "cited_by_count"),
+                "works_count": _metric_value(metrics or {}, "works_count"),
+                "affiliations": affiliations,
+                "author_position": raw.get("author_position"),
+                "is_corresponding": raw.get("is_corresponding"),
+            }
+        )
+
+    paper_cited = _metric_value(citing, "citation_count")
+    paper_percentile = _percentile_value(citing.get("cited_by_percentile_year"))
+    signals, high_impact = _impact_signals(authors, paper_cited, _impact_config(ctx))
+    metric_sources = {
+        source
+        for metrics in metrics_by_id.values()
+        for source in (metrics.get("sources") or [])
+        if source
+    }
+    if "openalex" in metric_sources or str(citing.get("source") or "") == "openalex":
+        source = "openalex"
+    elif metric_sources:
+        source = "+".join(sorted(metric_sources))
+    else:
+        source = "unknown"
+    importance = {
+        "authors": authors,
+        "paper": {
+            "cited_by_count": paper_cited,
+            "cited_by_percentile_year": paper_percentile,
+        },
+        "signals": signals,
+        "rules_version": IMPACT_RULES_VERSION,
+        "source": source,
+    }
+    if high_impact is not None:
+        importance["is_high_impact_proxy"] = high_impact
+    return importance
+
+
+class EnrichingImpactPhase:
+    phase = Phase.ENRICHING_IMPACT
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        works = ctx.citations.get("works")
+        if not isinstance(works, list):
+            works = []
+        selected: list[dict[str, Any]] = []
+        author_ids: list[str] = []
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            for candidate in work.get("candidates") or []:
+                if not isinstance(candidate, dict) or not candidate.get("selected"):
+                    continue
+                selected.append(candidate)
+                citing = _candidate_citing(candidate)
+                raw_authors = citing.get("authors")
+                if not isinstance(raw_authors, list):
+                    continue
+                for author in raw_authors:
+                    if not isinstance(author, dict):
+                        continue
+                    author_id = author.get("author_id")
+                    if isinstance(author_id, str) and author_id and author_id not in author_ids:
+                        author_ids.append(author_id)
+
+        metrics_by_id: dict[str, dict[str, Any]] = {}
+        for start in range(0, len(author_ids), 50):
+            chunk = author_ids[start : start + 50]
+            try:
+                payload = await _call_tool(
+                    ctx, "get_authors", {"author_ids": chunk}
+                )
+            except BudgetExhausted:
+                raise
+            except CiteAgentError as exc:
+                self._warn(ctx, exc.message)
+                continue
+            except Exception as exc:  # noqa: BLE001 - impact is best-effort
+                self._warn(ctx, str(exc))
+                continue
+            error = _payload_error(payload)
+            if error:
+                self._warn(ctx, error)
+                continue
+            data = _data(payload)
+            for author in data.get("authors") or []:
+                if isinstance(author, dict) and author.get("author_id"):
+                    metrics_by_id[str(author["author_id"])] = dict(author)
+
+        for candidate in selected:
+            candidate["importance"] = _build_importance(ctx, candidate, metrics_by_id)
+
+        coverage = ctx.citations.setdefault("coverage", {})
+        coverage["impact_enriched"] = len(selected)
+        ctx.citations["updated_at"] = utc_now()
+        ctx.write_citations()
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.FETCHING_FULLTEXT, "impact enriched")
+
+    def _warn(self, ctx: PhaseContext, message: str) -> None:
+        ctx.store.append_event(
+            {
+                "type": "warning",
+                "code": "IMPACT_ENRICH_FAILED",
+                "message": message,
+            }
+        )
 
 
 class FetchingFulltextPhase:
@@ -864,6 +1071,8 @@ def _selected_candidate_summary(ctx: PhaseContext) -> list[dict[str, Any]]:
                     "contexts": candidate.get("contexts") or [],
                     "intents": candidate.get("intents") or [],
                     "is_influential": bool(candidate.get("is_influential")),
+                    "citing_authors": citing.get("authors") or [],
+                    "importance": candidate.get("importance"),
                     "triage_score": candidate.get("triage_score"),
                     "fulltext_checked": bool(candidate.get("fulltext_checked")),
                     "text_sha256": candidate.get("text_sha256"),
@@ -902,7 +1111,9 @@ class RecordingEvidencePhase:
             "7. 全文确实不可得时，直接使用 metadata_only + unknown + 空 quote 记录，"
             "不要反复重试同一个错误；\n"
             "8. 不要编造 paper_id、hash 或引文；\n"
-            "9. 完成必要证据后停止调用工具并输出简短总结。"
+            "9. 候选带有 importance 时，author_assessment 必须原样传入该对象；"
+            "不得声称诺贝尔奖、图灵奖、院士或 Fellow，只能使用 OpenAlex 指标代理；\n"
+            "10. 完成必要证据后停止调用工具并输出简短总结。"
         )
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
@@ -927,10 +1138,63 @@ class RecordingEvidencePhase:
             user_prompt=user_prompt,
             allowed_tools=self.allowed_tools,
         )
+        self._backfill_author_assessment(ctx)
         self._update_evidence_count(ctx)
         ctx.write_citations()
         ctx.save_status()
         return PhaseOutcome.advance(Phase.WRITING_REPORT, "evidence recorded")
+
+    def _backfill_author_assessment(self, ctx: PhaseContext) -> None:
+        """Attach the deterministic impact structure when the model omitted it."""
+
+        lookup: dict[tuple[str, str], dict[str, Any]] = {}
+        for work in ctx.citations.get("works") or []:
+            if not isinstance(work, dict):
+                continue
+            target = _canonical_paper_id(work.get("target_paper_id"))
+            for candidate in work.get("candidates") or []:
+                if not isinstance(candidate, dict):
+                    continue
+                importance = candidate.get("importance")
+                if not target or not isinstance(importance, dict):
+                    continue
+                citing = _candidate_paper_id(candidate)
+                if citing:
+                    lookup[(target, citing)] = importance
+        if not lookup:
+            return
+        path = ctx.store.root / "evidence.json"
+        if not path.exists():
+            return
+        try:
+            document = ctx.store.read_document("evidence.json")
+        except CiteAgentError:
+            return
+        evidence = document.get("evidence") if isinstance(document, dict) else None
+        if not isinstance(evidence, list):
+            return
+        changed = False
+        for item in evidence:
+            if not isinstance(item, dict) or item.get("author_assessment"):
+                continue
+            target = _canonical_paper_id(
+                _first(
+                    item.get("target_paper_id"),
+                    _get_nested(item, "target", "paper_id"),
+                )
+            )
+            citing = _canonical_paper_id(
+                _first(
+                    item.get("citing_paper_id"),
+                    _get_nested(item, "citing", "paper_id"),
+                )
+            )
+            importance = lookup.get((target, citing))
+            if importance is not None:
+                item["author_assessment"] = importance
+                changed = True
+        if changed:
+            ctx.store.write_document("evidence.json", document)
 
     def _update_evidence_count(self, ctx: PhaseContext) -> None:
         _backfill_evidence_links(ctx)
@@ -960,7 +1224,9 @@ class WritingReportPhase:
             "2 学者消歧与代表作\n"
             "3 逐篇被引分析（每篇代表作使用 3.x.1 检索覆盖、3.x.2 实质性正向、"
             "3.x.3 背景/局限/数据复用、3.x.4 未核查/限制）\n"
-            "4 高影响力引用者观察（可整节省略）\n"
+            "4 高影响力引用者观察（可整节省略；若填写，只能基于 evidence.author_assessment "
+            "的 OpenAlex h-index/总引用/论文被引指标，并带 [E####]；禁止声称诺贝尔奖、"
+            "图灵奖、院士或 Fellow）\n"
             "5 覆盖统计与限制\n"
             "6 证据表\n"
             "第 7 节人工分析不要生成。"
@@ -1062,6 +1328,19 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     author_signals = author.get("signals")
     if isinstance(author_signals, list):
         author_signals = ";".join(str(item) for item in author_signals)
+    author_items = author.get("authors")
+    primary_author: dict[str, Any] = {}
+    if isinstance(author_items, list):
+        candidates = [item for item in author_items if isinstance(item, dict)]
+        if candidates:
+            primary_author = max(
+                candidates,
+                key=lambda item: (
+                    _metric_value(item, "h_index") or -1,
+                    _metric_value(item, "cited_by_count") or -1,
+                ),
+            )
+    paper = author.get("paper") if isinstance(author.get("paper"), dict) else {}
     verification = str(evidence.get("verification") or "").lower()
     source_sha256 = _first(
         evidence.get("source_sha256"), source.get("source_sha256")
@@ -1097,9 +1376,32 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         "parser": _first(evidence.get("parser"), source.get("parser")),
         "parser_version": _first(evidence.get("parser_version"), source.get("parser_version")),
         "retrieved_at": _first(evidence.get("retrieved_at"), source.get("retrieved_at")),
-        "author_name": _first(evidence.get("author_name"), author.get("name")),
-        "author_is_high_impact": _first(evidence.get("author_is_high_impact"), author.get("is_high_impact")),
+        "author_name": _first(
+            evidence.get("author_name"),
+            author.get("name"),
+            primary_author.get("name"),
+        ),
+        "author_is_high_impact": _first(
+            evidence.get("author_is_high_impact"),
+            author.get("is_high_impact"),
+            author.get("is_high_impact_proxy"),
+        ),
         "author_signals": _first(evidence.get("author_signals"), author_signals),
+        "author_h_index": _first(
+            evidence.get("author_h_index"),
+            author.get("h_index"),
+            primary_author.get("h_index"),
+        ),
+        "author_cited_by_count": _first(
+            evidence.get("author_cited_by_count"),
+            author.get("cited_by_count"),
+            primary_author.get("cited_by_count"),
+        ),
+        "paper_cited_by_count": _first(
+            evidence.get("paper_cited_by_count"),
+            author.get("paper_cited_by_count"),
+            paper.get("cited_by_count"),
+        ),
         "notes": evidence.get("notes"),
     }
     return ["" if values[column] is None else values[column] for column in EVIDENCE_CSV_COLUMNS]
@@ -1246,6 +1548,7 @@ class FinalizingPhase:
             "citations_returned": _as_int(previous.get("citations_returned"))
             or sum(_as_int(work.get("returned")) for work in works if isinstance(work, dict)),
             "fulltext_checked": fulltext_checked,
+            "impact_enriched": _as_int(previous.get("impact_enriched")),
             "evidence_verified": sum(
                 1 for item in evidence if item.get("status") == EvidenceStatus.VERIFIED.value
             ),

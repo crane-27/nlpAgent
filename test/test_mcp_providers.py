@@ -64,6 +64,7 @@ OPENALEX_WORK = {
     "publication_year": 2017,
     "publication_date": "2017-06-12",
     "cited_by_count": 129949,
+    "cited_by_percentile_year": {"min": 99, "max": 100},
     "referenced_works_count": 94,
     "ids": {
         "openalex": "https://openalex.org/W2626778328",
@@ -73,6 +74,7 @@ OPENALEX_WORK = {
     "authorships": [
         {
             "author_position": "first",
+            "is_corresponding": True,
             "author": {"id": "https://openalex.org/A1", "display_name": "Ashish Vaswani"},
             "institutions": [{"display_name": "Google"}],
         }
@@ -302,6 +304,14 @@ async def test_openalex_normalizes_work_and_sends_credentials(cache: Cache) -> N
     assert paper["external_ids"]["doi"] == "10.48550/arxiv.1706.03762"
     assert paper["oa_locations"][0]["pdf_url"] == "https://example.org/paper.pdf"
     assert paper["source"] == "openalex"
+    assert paper["cited_by_percentile_year"] == 100
+    assert paper["authors"][0] == {
+        "name": "Ashish Vaswani",
+        "author_id": "openalex:A1",
+        "author_position": "first",
+        "is_corresponding": True,
+        "institutions": ["Google"],
+    }
     assert response.api_usage() == [{"provider": "openalex", "count": 1, "cost_usd": 0.0}]
     assert transport.calls[0]["params"]["api_key"] == "oa-key"
     assert transport.calls[0]["params"]["mailto"] == "research@example.com"
@@ -325,6 +335,7 @@ async def test_openalex_author_search_normalizes(cache: Cache) -> None:
     assert candidate["works_count"] == 120
     assert candidate["cited_by_count"] == 8000
     assert candidate["h_index"] == 45
+    assert candidate["summary_stats"] == {"h_index": 45}
     assert candidate["sources"] == ["openalex"]
     assert response.api_usage() == [{"provider": "openalex", "count": 1, "cost_usd": 0.001}]
     assert cache.get_author("openalex:A1") is not None
@@ -550,3 +561,55 @@ def test_app_config_requires_key_and_allows_explicit_s2_disable(
         providers={"grobid": {"url": "http://127.0.0.1:8070"}}
     )
     assert with_grobid.grobid_url == "http://127.0.0.1:8070"
+
+
+@pytest.mark.anyio
+async def test_openalex_batch_authors_reports_missing_and_uses_cache(cache: Cache) -> None:
+    def handler(url: str, params: Mapping[str, Any], headers: Mapping[str, str]):
+        assert url == "https://api.openalex.org/authors"
+        assert params["filter"] == "ids.openalex:A1|A2"
+        return 200, {"meta": {"count": 1}, "results": [OPENALEX_AUTHORS["results"][0]]}
+
+    transport = FakeTransport(handler)
+    provider = OpenAlexProvider(FakeRuntime(transport, cache), retry_attempts=1)
+
+    response = await provider.get_authors(["openalex:A1", "openalex:A2"])
+
+    assert [item["author_id"] for item in response.data["authors"]] == ["openalex:A1"]
+    assert response.data["missing"] == ["openalex:A2"]
+    assert response.data["requested"] == ["openalex:A1", "openalex:A2"]
+    assert response.api_usage() == [
+        {"provider": "openalex", "count": 1, "cost_usd": 0.0001}
+    ]
+    assert cache.get_author("openalex:A1") is not None
+
+    calls_before = len(transport.calls)
+    cached = await provider.get_authors(["openalex:A1"])
+    assert cached.data["missing"] == []
+    assert cached.usage == []
+    assert len(transport.calls) == calls_before
+
+
+@pytest.mark.anyio
+async def test_bundle_get_authors_falls_back_to_single_requests(cache: Cache) -> None:
+    def handler(url: str, params: Mapping[str, Any], headers: Mapping[str, str]):
+        if url == "https://api.openalex.org/authors" and "filter" in params:
+            return 429, {}
+        if url.endswith("/authors/A1"):
+            return 200, OPENALEX_AUTHORS["results"][0]
+        if url.endswith("/authors/A2"):
+            return 404, {}
+        raise AssertionError(f"unexpected url: {url}")
+
+    transport = FakeTransport(handler)
+    bundle = DefaultProviderBundle(
+        FakeRuntime(transport, cache, s2_key=None), retry_attempts=1
+    )
+
+    response = await bundle.get_authors(["openalex:A1", "openalex:A2"])
+
+    assert [item["author_id"] for item in response.data["authors"]] == ["openalex:A1"]
+    assert response.data["missing"] == ["openalex:A2"]
+    assert response.provider == "openalex"
+    usage = {item["provider"]: item for item in response.api_usage()}
+    assert usage["openalex"]["count"] == 3

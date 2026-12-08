@@ -24,6 +24,11 @@
     "openalex": {"enabled": true},
     "grobid": {"url": "", "context_extraction": true}
   },
+  "impact": {
+    "author_h_index": null,
+    "author_cited_by_count": null,
+    "paper_cited_by_count": null
+  },
   "runs_dir": "runs",
   "cache_dir": "cache",
   "local_pdf_dir": "",

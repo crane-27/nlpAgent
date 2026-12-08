@@ -114,6 +114,7 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
         "echo",
         "search_scholars",
         "get_scholar",
+        "get_authors",
         "list_author_works",
         "list_citations",
         "get_fulltext",
