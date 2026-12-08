@@ -1,5 +1,14 @@
 # OpenAlex-only + GROBID 引用语境方案
 
+> **历史目标方案（2026-12-08 标注）**：本文是早期目标设计，不是当前实现说明。
+> 当前实际阶段顺序是 `COLLECTING_CITATIONS → ENRICHING_IMPACT → TRIAGING_CITATIONS → FETCHING_FULLTEXT`；
+> `ENRICHING_IMPACT` 是 triage **之前**的预富集池（`top_k*3`，至少 `top_k+20`），不是只富集 selected；
+> S2 不可用，当前按 OpenAlex-only 实现和测试，不要按本文建议申请 S2 key。
+> 与当前实现冲突的段落已在行内标注 `[历史方案]`，当前行为以 `docs/current-flow.md` 为准。
+> 补充：本文 §1 所说“`author_assessment` 没有任何自动填充逻辑”已过时——当前由
+> `RecordingEvidencePhase._backfill_author_assessment` 用候选 `importance` 确定性回填；
+> 代表作角色过滤已实现（含 mega-author `authors_truncated` 回源补全），见当前流程 §3。
+>
 > 状态：GROBID 冒烟测试已完成，计划已按实测结果修订；待实现  
 > 测试样本：`1901.02860v3.pdf`（Transformer-XL）  
 > 日期：2026-12-07  
@@ -292,8 +301,9 @@ TEI root
   - 优先在 `ScholarServiceImpl` 增加 `get_author_metrics(author_ids)`；
   - 或新增 MCP 工具 `get_authors`，输入最多 50 个 OpenAlex author ID；
   - 失败时逐个 `get_author`，结果写作者缓存。
-- 新增 `ENRICHING_IMPACT` 阶段（`TRIAGING_CITATIONS` 之后、`FETCHING_FULLTEXT` 之前）：
-  - 只对 `triage_top_k` / `selected` 候选做 enrichment；
+- **`[历史方案]`** 新增 `ENRICHING_IMPACT` 阶段（原文写 `TRIAGING_CITATIONS` 之后、`FETCHING_FULLTEXT` 之前）：
+  - 当前实现是 `COLLECTING_CITATIONS` 之后、`TRIAGING_CITATIONS` 之前，作为 triage 前预富集池；
+  - 原文“只对 `triage_top_k` / `selected` 候选做 enrichment”已不成立，当前富集 `top_k*3`（至少 `top_k+20`）的池；
   - 读取 `citing_paper.authors`；
   - 批量取作者指标；
   - 读取 `citing_paper.cited_by_count` / `cited_by_percentile_year`；

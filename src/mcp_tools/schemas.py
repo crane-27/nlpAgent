@@ -141,6 +141,13 @@ class RecordEvidenceInput(StrictModel):
             raise ValueError("relations must not contain duplicates")
         if Relation.UNKNOWN in self.relations and len(self.relations) > 1:
             raise ValueError("unknown must be the only relation")
+        if (
+            Relation.POSITIVE_EVALUATION in self.relations
+            and Relation.LIMITATION in self.relations
+        ):
+            raise ValueError(
+                "positive_evaluation and limitation are contradictory"
+            )
         return self
 
 

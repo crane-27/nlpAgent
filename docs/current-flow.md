@@ -1,9 +1,9 @@
 # citeAgent 当前完整流程（实现快照）
 
 > 快照日期：2026-12-08  
-> 代码基线：`HEAD 5a56f49` + 当前工作区未提交修改  
-> 测试结果：`conda run -n nlp python -m pytest test -q` → **198 passed**  
-> 说明：本文只描述当前代码的实际行为。`docs/openalex-grobid-plan.md` 是目标方案，部分内容尚未实现或已与代码不一致，不能直接当作当前流程文档。  
+> 代码基线：`HEAD d72d3ca` + 当前工作区 P0/P1 复审修复的未提交修改
+> 测试结果：`conda run -n nlp python -m pytest test -q` → **282 passed**
+> 说明：本文只描述当前代码的实际行为。`docs/history_docs/openalex-grobid-plan.md` 是历史目标方案，部分内容尚未实现或已与代码不一致，不能直接当作当前流程文档。
 > 行号基于当前工作区；后续改动后行号会漂移，优先按函数名和文件定位。
 
 ---
@@ -14,19 +14,19 @@
 RESOLVING_SCHOLAR        LLM 工具循环：定位学者
         │
         ▼
-SELECTING_WORKS          规则：按被引数选代表作
+SELECTING_WORKS          规则：分页拉代表作，按作者角色过滤
         │
         ▼
 COLLECTING_CITATIONS     规则：逐篇拉引用，扫描/去重/排序/截断
         │
         ▼
-ENRICHING_IMPACT         规则：对候选池批量取作者/论文指标
+ENRICHING_IMPACT         规则：triage 前对候选池批量取作者/论文指标
         │
         ▼
 TRIAGING_CITATIONS       规则：按 profile 打分，每篇取 top_k
         │
         ▼
-FETCHING_FULLTEXT        规则：按 work 顺序取前 max_fulltexts 个 selected
+FETCHING_FULLTEXT        规则：全局排序 + 按 citing paper 去重，取唯一论文尝试名额
         │
         ▼
 RECORDING_EVIDENCE       LLM 工具循环：从 selected 中挑证据
@@ -49,8 +49,9 @@ COLLECTING_CITATIONS
 → WRITING_REPORT
 ```
 
-注意：`README.md` 和 `docs/openalex-grobid-plan.md` 仍写旧的
-`TRIAGING_CITATIONS → ENRICHING_IMPACT → FETCHING_FULLTEXT` 顺序。
+注意：`README.md` 和 `docs/implementation.md` 已同步为本轮顺序；
+`docs/history_docs/openalex-grobid-plan.md` 是历史目标方案，仍写
+`TRIAGING_CITATIONS → ENRICHING_IMPACT` 且只富集 selected，不能当作当前流程。
 
 ---
 
@@ -160,16 +161,18 @@ OpenAlex-only 时，本地重排主要使用：
 - 姓名；
 - 引用数作为最终 tie-break。
 
-当前 OpenAlex 作者对象不提供主页字段，`homepage` 恒为 `null`；但
-`_compute_match` 仍保留 homepage 分支，见第 11 节。
+OpenAlex 作者对象不提供主页字段，`homepage` 恒为 `null`，且不参与
+`_compute_match`、候选合并和 confidence；只有 S2 候选可能带 homepage，作为展示字段透传。
 
 ---
 
 ## 3. SELECTING_WORKS：代表作筛选
 
-代码：`SelectingWorksPhase`，`src/core/phases.py:446`。
+代码：`SelectingWorksPhase`，`src/core/phases.py:513`。
 
-### 3.1 调用
+### 3.1 分页拉取
+
+每页调用：
 
 ```python
 list_author_works(
@@ -179,8 +182,15 @@ list_author_works(
     sort="cited_by_count",
     order="desc",
     limit=100,
+    cursor=cursor,
 )
 ```
+
+- 最多 5 页 / 500 篇；
+- `next_cursor` 为空、或与当前/已见 cursor 相同（上游不前进）时停止；
+- **分页失败策略**：第 1 页失败仍直接 fail；第 2 页起失败写 `WORK_PAGE_FAILED` warning 后 `break`，保留已扫描到的 works；
+- provider 的 `next_cursor` 优先由 `meta.page` / `meta.per_page` / `meta.count` 计算；`count` 缺失时整页续页、短页（或空页）停止；
+- 页内作品先累积，角色过滤在 `max_works` 截断前完成。
 
 默认 scope：
 
@@ -188,58 +198,74 @@ list_author_works(
 - `year_to=2026`
 - `max_works=5`
 
-### 3.2 Provider 行为
+### 3.2 作者角色过滤（方案 C）
 
-OpenAlex：
+`_author_is_important(author_position, is_corresponding)`：
 
-- `/works?filter=authorships.author.id:...,publication_year:...`
-- `sort=cited_by_count:desc`
-- `per-page=100`
-- `page=1`
+- `first` → 重要，即使 `is_corresponding=true`；
+- 非 first 且 `is_corresponding=true` → 纯通讯作者，排除；
+- `middle` / `last` / 未知位置且非通讯作者 → 共同作者，重要。
 
-因此 OpenAlex 路径拿的是该学者在年份范围内**被引数最高的第一页 100 篇**。
-`next_cursor` 被编排层忽略。
+`is_corresponding` 用 `_as_bool` 归一：`bool`、`int(0/1)`、字符串
+`true/false/1/0/yes/no` 都可解析；非法值按 `unknown`（`None`）处理，provider 不再
+`bool(...)` 强转。
 
-S2：
+**逐作者判定**：`_important_authors()` 对列表中每个作者独立调用
+`_author_is_important`，未知位置且非通讯作者按共同作者保留。**不再**采用“只要有一个
+作者带位置信息，就丢弃所有未知位置作者”的整批规则。
 
-- 先取 S2 author papers 第一页 100 篇；
-- 再在本地按 `citation_count` 排序；
-- 不保证是 S2 全量作品中被引最高的 100 篇。
-- S2 默认关闭，实际默认走 OpenAlex。
+**mega-author 截断**：OpenAlex list 端点的 `_WORK_SELECT` 含 `is_authors_truncated`。
+当 authorships 被截断、且目标作者角色缺失时，provider 会回源单作品端点
+（`/works/{id}`）补全角色。补全失败时保留 `authors_truncated=True` 且
+`author_position=None`；`SelectingWorksPhase` 跳过该 work 并写
+`WORK_AUTHOR_ROLE_UNKNOWN` warning，不猜角色。
 
-### 3.3 服务层与阶段层处理
+OpenAlex provider 在 work 记录上写入目标作者的：
 
-`filter_and_sort_works()`：
+- `author_position`（first/middle/last）
+- `is_corresponding`
+- `authors_truncated`（是否被上游截断）
 
-1. 按 canonical `paper_id` 去重；
-2. 合并 `versions`、`oa_locations`、`external_ids`；
-3. 年份过滤；
-4. 排序：`citation_count` 降序、`year` 降序、`paper_id` 升序。
+过滤发生在截断**之前**，因此高被引 middle-author 论文不会把 first-author 论文挤出 `max_works`。
 
-`SelectingWorksPhase` 再执行一次：
+### 3.3 排序与截断
 
-```python
-filtered.sort(key=lambda item: (-citation_count, -(year or 0), paper_id))
+过滤后依次：
+
+1. 年份过滤（`year_from <= year <= year_to`）；**`year` 缺失的 work 不再被误杀**，
+   phase 层保留缺失 year（`filter_and_sort_works` 同样不丢弃无 year 的 work）；
+2. 排序：`citation_count` 降序、`year` 降序、`paper_id` 升序；
+3. 按 canonical `paper_id` 去重；
+4. 截取 `chosen = deduped[: scope.max_works]`。
+
+**版本合并**：多个版本记录合并时，`author_position` 与 `is_corresponding` 作为一对
+（同一条 authorship）合并，`first` 优先，不把不同记录的位置和通讯标志混用。
+
+**canonical id**：`_canonical_paper_id` 复用 `mcp_tools.ids.canonical_paper_id`，
+统一 DOI 大小写 / DOI URL / arXiv `vN` / OpenAlex id 大小写；跨阶段查找、
+去重和排序末维都使用同一规范形式。
+
+写出的 work 骨架保留：
+
+```text
+target_paper_id / target_title / year / venue / citation_count /
+author_position / is_corresponding
 ```
 
-然后按 canonical `paper_id` 去重，截取：
-
-```python
-chosen = deduped[: scope.max_works]
-```
+另有 `total` / `scanned` / `returned` / `deduped` / `contexts_available` /
+`fulltext_checked` / `unknown` / `candidates` 等运行字段。
 
 ### 3.4 实际含义
 
-代表作选择是：
-
-> 年份范围内、被引数最高的前 `max_works` 篇；默认 5 篇。
+> 年份范围内分页扫描最多 500 篇，只保留“目标是第一作者或非通讯共同作者”的论文，再按被引数取前 `max_works` 篇；默认 5 篇。
 
 没有主题过滤、相关性模型或 LLM 参与。
 
 潜在问题：
 
-- 只看第一页 100 篇，第 101 篇之后即使年份符合、被引更高也不会进入；
-- 同一论文的 arXiv/DOI 版本如果 canonical ID 不同，可能不会合并，重复版本可能占用 `max_works` 名额；
+- 扫描上限 500 篇，第 501 篇之后即使符合角色和年份也不会进入；
+- 同一论文的 arXiv/DOI 版本在缺少 `external_ids` 关联时，跨命名空间仍可能不合并，重复版本可能占用 `max_works` 名额（canonical id 已统一同一命名空间内的大小写/URL/`vN`）；
+- 上游分页在扫描期间发生漂移（新论文插入/排序变动）时，可能漏掉或重复某些 work；
 - 只按被引数，不代表与调研主题最相关。
 
 ---
@@ -369,6 +395,14 @@ pool_size = min(50, max(60, 40)) = 50
 
 缺失指标写 `null`，不阻塞其他作者。
 
+`importance.authors` 保留该候选的全部作者，但后续信号、tie-break 与
+`impact_enriched` 只使用 `_important_authors()` 过滤出的重要作者（方案 C：逐作者判定，
+first 永远重要、纯通讯作者排除、其余非通讯作者算共同作者）。纯通讯作者的高 h-index
+不会触发信号，也不影响 tie-break 或 enrichment 计数。
+
+`author_id` 在查询 metrics 前先 canonical 化（`_canonical_author_id`）：裸 `A123`
+补成 `openalex:A123`，小写 id 转大写，因此缓存/上游返回的不同写法都能命中同一作者。
+
 ### 5.3 论文指标
 
 从 `citing_paper` 读取：
@@ -425,6 +459,14 @@ pool_size = min(50, max(60, 40)) = 50
 - `signals=[]`；
 - 原始 h-index、总引用、论文被引仍然写入 `importance`。
 
+`source` 只由**当前候选重要作者**的 metrics sources 推导：
+
+- 没有任何来源 → `unknown`；
+- 含 `openalex` → `openalex`；
+- 其他来源按名称排序拼接。
+
+不会因为同批其他候选有 OpenAlex 指标就把当前候选标成 `openalex`。
+
 ### 5.5 覆盖统计
 
 写入：
@@ -432,13 +474,17 @@ pool_size = min(50, max(60, 40)) = 50
 ```json
 {
   "coverage": {
-    "impact_enriched": 50,
+    "impact_enriched": 48,
     "impact_pool": 50
   }
 }
 ```
 
-当前 `impact_enriched` 统计的是“尝试富集的候选数”，不是“成功拿到指标的候选数”。
+- `impact_pool`：进入富集池的候选数（尝试数）；
+- `impact_enriched`：至少有**一个重要作者**拿到作者级非 `None` 指标
+  （`h_index` / `cited_by_count` / `works_count`）的候选数；纯通讯作者的指标不算。
+
+论文被引是从 citing 记录直接复制的，不算一次成功 enrichment。
 
 ---
 
@@ -452,7 +498,7 @@ pool_size = min(50, max(60, 40)) = 50
 profile = "s2_v1" if s2_enabled else "openalex_only_v1"
 ```
 
-当前默认无 S2 key，因此实际是 `openalex_only_v1`。
+当前 S2 不可用，因此实际是 `openalex_only_v1`。
 
 注意：profile 是**按全局配置选择**的，不是按每篇论文实际的
 `contexts_available` 选择。若 S2 开启但某篇 `list_citations` 回退到
@@ -521,7 +567,7 @@ score =
   -max_author_h_index,
   -paper_cited_by_count,
   -citing_year,
-  paper_id
+  _candidate_paper_id(candidate)
 )
 ```
 
@@ -529,7 +575,10 @@ score =
 
 - `impact_proxy=1` 当 `is_high_impact_proxy=True`，否则 0；
 - `signals` 是阈值命中数量；
-- `max_author_h_index`、`paper_cited_by_count` 来自 `importance`；
+- `max_author_h_index` 取**重要作者**的最大 h-index（`_impact_tiebreak` 内部先做角色过滤），
+  纯通讯作者不参与；`paper_cited_by_count` 来自 `importance.paper`；
+- 末维改用 `_candidate_paper_id`（canonical citing paper id），保证不同命名空间/大小写的
+  同一论文排序稳定；
 - 只有进入 impact 池的候选才有这些值，池外候选全为 0。
 
 因此：
@@ -561,44 +610,69 @@ candidate["selected"] = index < top_k
 
 ## 7. FETCHING_FULLTEXT：全文获取
 
-代码：`FetchingFulltextPhase`，`src/core/phases.py:1084`。
+代码：`FetchingFulltextPhase`，`src/core/phases.py:1220`。
 
-### 7.1 选择顺序
+### 7.1 全局选择
 
-先收集所有 work 的 `selected=True` 候选：
+1. 展平所有 work 的 `selected=True` 候选，得到 `(work, candidate)` 列表；
+2. 用与 triage 相同的 `_candidate_sort_key(candidate, s2_enabled=当前配置)` 全局排序：
+   分数优先，impact tie-break 只作用于重要作者，末尾用 citing `paper_id` 保证稳定；
+3. work 顺序不再决定额度。前面的代表作即使有很多低分 selected，也不会饿死后面代表作的高分候选。
 
-```python
-selected = []
-for work in works:
-    for candidate in work["candidates"]:
-        if candidate["selected"]:
-            selected.append((work, candidate))
+例如 5 篇代表作各有 20 个 selected，而 `max_fulltexts=20` 时，取的是全局排序前 20 个
+**唯一论文**，不是第一篇代表作的 20 个。
+
+### 7.2 按 citing paper 去重
+
+全局排序后按 canonical citing `paper_id` 分组：
+
+- 同一 citing paper 被多个 work 选中时，只调用一次 `get_fulltext`；
+- 成功/失败字段（`fulltext_checked`、`fulltext_error`、`text_sha256`、`pdf_sha256`、
+  `parser`、`source` 等）应用到该论文在所有 work 中的候选实例；
+- 没有 `paper_id` 的候选无法去重，各自独立成组、各自消耗名额；
+- 每个 work 的 `fulltext_checked` 由 `_refresh_work_fulltext` 按其候选重新计算。
+
+### 7.3 名额语义
+
+```text
+max_fulltexts = 唯一论文尝试名额（默认 20）
+attempts = 去重后前 max_fulltexts 组
 ```
 
-然后按这个列表顺序取前 `max_fulltexts` 个：
+- 失败、无 `paper_id` 都消耗名额；
+- 不重试、不补位：失败后不会用下一个候选填空；
+- `fulltext_checked` 仍只表示成功，失败写 `fulltext_error`；
+- 失败时清除可能残留的旧成功字段：`text_sha256` / `pdf_sha256` / `parser` /
+  `parser_version` / `fulltext_version` / `source`；
+- `ok=True` 但 `data.text_sha256` 缺失视为失败（`empty fulltext payload`），同样消耗名额、
+  不补位；
+- `fulltexts_total = min(唯一候选数, max_fulltexts)`；
+- `fulltexts_done` 按唯一尝试数递增；
+- **先落盘再尝试**：写完 `total/done`（done=0）后立即 `write_citations()` + `save_status()`；
+  若第一次 `get_fulltext` 触发 `BudgetExhausted` 向上抛，coverage 已记录
+  `fulltexts_total=total`、`fulltexts_done=0`。
 
-```python
-max_fulltexts = scope.max_fulltexts   # 默认 20
-```
+### 7.3.1 coverage 计数语义
 
-这不是全局按分数取前 20，而是：
+- `fulltext_checked`：**候选实例数**——同一 citing paper 被两个 work 选中且成功时计 2；
+- `fulltexts_total` / `fulltexts_done`：**唯一论文尝试数**（去重后）。
 
-1. 先按代表作顺序；
-2. 每篇内按 triage 排序；
-3. 前面的代表作优先消耗完全文额度。
+### 7.4 coverage/status 同步
 
-例如 5 篇代表作各有 20 个 selected，而 `max_fulltexts=20`：
+同一份计数同时写入：
 
-> 第一篇代表作的 20 个候选就会用完额度，后面 4 篇不会获得全文。
+- `ctx.status.progress.fulltexts_total` / `fulltexts_done`
+- `citations.coverage.fulltexts_total` / `fulltexts_done`
 
-### 7.2 获取行为
+`FinalizingPhase._coverage()` 保留这两个字段，不用 work 顺序的旧计数重算。
+
+### 7.5 获取与解析边界
 
 - OpenAlex-only 时 `contexts=[]`，`query=""`；
-- S2 有 contexts 时取第一条 `contexts[0][:200]` 作为检索 query；
-- 调用 `get_fulltext`；
-- 失败不重试，`fulltext_checked=false`；
-- 失败的候选也会 `done += 1`，会消耗 `max_fulltexts` 名额；
-- 没有 `paper_id` 的候选也会消耗名额；
+- 有 S2 contexts 时取第一条 `contexts[0][:200]` 作为检索 query（当前 S2 不可用）；
+- 调用 `get_fulltext`，使用默认 auto parser：`PyMuPDF → pdftotext → GROBID`；
+- **GROBID TEI citation context 属于后续阶段**；PyMuPDF/pdftotext 文本不能被当成
+  TEI context，也不能据此声称有 section/paragraph/ref 定位；
 - 成功时写 `text_sha256`、`pdf_sha256`、`parser`、`parser_version`、`source`。
 
 `get_fulltext` 会优先使用缓存；缓存不可用时才发现并下载全文。
@@ -608,7 +682,7 @@ max_fulltexts = scope.max_fulltexts   # 默认 20
 
 ## 8. RECORDING_EVIDENCE：证据记录
 
-代码：`RecordingEvidencePhase`，`src/core/phases.py:1230`。
+代码：`RecordingEvidencePhase`，`src/core/phases.py:1455`。
 
 ### 8.1 输入
 
@@ -650,12 +724,65 @@ LLM 决定记录哪些证据、用什么 `relations`。
 - `verification` 与来源类型校验；
 - `status` 判定。
 
-### 8.3 当前限制
+### 8.3 relation 语义定义
+
+`RecordingEvidencePhase.system_prompt` 已写入 7 个 relation 的定义：
+
+| relation | 含义 |
+|---|---|
+| `method_use` | 采用目标论文的方法/模型/流程/算法 |
+| `extension` | 在目标工作基础上扩展、改进、后续工作 |
+| `positive_evaluation` | 明确正面评价、报告收益、验证有效 |
+| `data_reuse` | 复用目标论文的数据集/实验设置/评测集 |
+| `background` | 背景列举、相关工作、泛泛提及 |
+| `limitation` | 指出局限、负面对比、失败复现、不足 |
+| `unknown` | 无法从可获得文本判断 |
+
+同时写入约束：
+
+- 一条证据只选一个主 relation；`positive_evaluation + limitation` 禁止，
+  `unknown` 只能单独使用且只能配 `metadata_only`；
+- `method_use` 不等于正面评价；`background` 不能写成正面；
+  `is_influential=true` 不是“正向”证据；
+- OpenAlex-only 且没有 contexts 时，只能基于摘要/全文判断，不能凭标题猜；
+- 摘要证据不能标 `positive_evaluation` / `method_use` / `extension` / `limitation`；
+  `positive_evaluation` 必须有 fulltext quote；
+- quote 必须直接支持 `claim_zh` 和所选 relation。
+
+**写入时冲突拒绝**：`record_evidence` 在请求模型（`schemas.py`）和 service
+（`evidence.py`）两层都拒绝 `positive_evaluation + limitation`；前者是输入校验错误，
+后者返回 `InvalidArgument`（`details.reason=conflicting_relations`）。`unknown` 混其它
+relation 同样拒绝。
+
+### 8.4 author_assessment 回填
+
+`_backfill_author_assessment` 用当前候选的 role-filtered `importance` **确定性覆盖**：
+
+- target 优先解析为 `_work_paper_id(work)`（缺失时回退 `target_paper_id`）；
+  evidence 侧允许顶层 `target_paper_id` 与嵌套 `target.paper_id` 任一命中，
+  `citing_paper_id` / `citing.paper_id` 同理，组合任一命中即可；
+- 能匹配到候选 → 覆盖 `author_assessment`，即使 LLM 写了错误结构也覆盖；
+- 匹配不到 → 保持原样；
+- 旧 session 的空 assessment 仍可回填。
+
+`evidence.csv` 的 author 列：`author_assessment` 有 `authors` 时，
+`author_name` / `author_h_index` / `author_cited_by_count` / `author_is_high_impact` /
+`author_signals` / `paper_cited_by_count` **全部只取 assessment**；只有 assessment 没有
+`authors` 时才回退旧的顶层字段。primary author 仍按：
+
+```text
+first > middle > 其他重要作者（按作者列表顺序）
+```
+
+不按 h-index 选人，也不回退到纯通讯作者。
+
+### 8.5 当前限制
 
 > triage 只决定“哪些论文进入证据阶段”，不决定“这篇论文是正向、背景还是局限”。
 
-正向/背景/局限是 LLM 依据摘要、全文和 contexts 写出来的。
-当前没有 GROBID context 分类器；OpenAlex-only 也没有 contexts。
+正向/背景/局限仍由 LLM 依据摘要、全文和 contexts 写出；prompt 与
+`report_rules` 只约束 relation 结构，quote 是否真正支持 claim/relation 仍需人工抽查。
+当前没有 GROBID context 分类器，OpenAlex-only 也没有 contexts。
 
 ---
 
@@ -702,6 +829,25 @@ LLM 决定记录哪些证据、用什么 `relations`。
    - 更新 `citations["coverage"]`；
    - `status.phase=COMPLETED`。
 
+`validate_report()` 的 relation 相关规则：
+
+- **role 解析只认 `3.x.y` 第三段**：`3.1.2.1` 归到 `3.2`；2 级 `3.x` 标题是 work 标题，
+  不是 role，直接挂在它下面的引用回退到 generic `3`，**不享受矩阵豁免**；
+- `3.x.1` 允许 `metadata_only` / `needs_review` / `unknown`（`UNVERIFIED_ALLOWED`）；
+- `3.x.2`（实质性正向）如果只引用 `background` / `data_reuse` → warning；relations 为空时
+  不再给误导 warning；
+- `3.x.3`（背景/局限）只要证据不包含 `background` / `limitation` / `data_reuse` 就 warning
+  （只写 `method_use` 也会 warning）；
+- 旧账本里若仍有 `positive_evaluation + limitation`、`unknown + 其他` →
+  `conflicting_relations` **error**（写入时已被拒绝，此处只用于兜底旧数据）；
+- warning 不阻断旧报告，error 阻断最终化。
+
+Finalizing 的 coverage 会：
+
+- 保留 `fulltexts_total` / `fulltexts_done`（全文阶段写入的值）；
+- 重新计算 `impact_pool` / `impact_enriched`（按 `impact_pool` 标记和作者级指标）；
+- 统计 `fulltext_checked`、`evidence_verified`、`evidence_needs_review`、`unknown`。
+
 `evidence.csv` 列：
 
 ```text
@@ -734,7 +880,7 @@ notes
 | `year_to` | 2026 | 代表作年份上限 |
 | `max_works` | 5 | 代表作家数 |
 | `max_citations_per_work` | 50 | 每篇代表作返回候选数 |
-| `max_fulltexts` | 20 | 全 session 全文尝试数 |
+| `max_fulltexts` | 20 | 全 session 唯一论文尝试名额 |
 | `triage_top_k` | 20 | 每篇代表作选中的引用论文数 |
 
 默认数量上限：
@@ -743,7 +889,7 @@ notes
 候选引用总量：5 × 50 = 250
 impact 池：每篇 min(50, max(60, 40)) = 50（默认全部）
 selected：5 × 20 = 最多 100
-实际全文：最多 20
+实际全文：最多 20 个唯一论文尝试（去重后）
 ```
 
 `request.example.json`：
@@ -770,12 +916,35 @@ max_fulltexts=5
 
 以下按当前工作区代码列出，供后续调整。
 
-### 11.1 计划/README 与代码不一致
+### 11.1 本轮已修复
 
-- `docs/openalex-grobid-plan.md` 仍写 `ENRICHING_IMPACT` 在 `TRIAGING_CITATIONS` 之后；
-- 计划仍写只 enrichment `top_k` / `selected`，实际是 `top_k*3`（至少 `top_k+20`）的池；
-- `README.md` 的阶段图仍是 `TRIAGING → FETCHING`，没有 `ENRICHING_IMPACT`；
-- `docs/implementation.md` 已更新为当前顺序，相对一致。
+- **homepage 残留**：`_compute_match` / `merge_scholar_candidates` / rerank 都不再使用
+  homepage；OpenAlex 恒为 `null`，只作为 S2 展示字段透传，不参与 confidence。
+- **全文额度按 work 顺序消耗**：已改为全局排序 + 按 citing paper 去重，
+  `max_fulltexts` 是唯一论文尝试名额，失败不重试、不补位。
+- **`importance.source`**：改为只看当前候选重要作者的 metrics sources，无来源写 `unknown`。
+- **`coverage.impact_enriched`**：改为“重要作者至少一个非 None 指标”的成功数，
+  `impact_pool` 是尝试数。
+- **代表作只取第一页 100 篇**：现在最多 5 页 / 500 篇，cursor 不前进即停止；
+  第 2 页起失败写 `WORK_PAGE_FAILED` warning 后保留已扫描 works。
+- **importance / tie-break / CSV primary author**：已按角色过滤，纯通讯作者不再污染。
+- **证据 relation**：prompt 已写 7 个 relation 定义，`report_rules` 已加章节-relation
+  warning 和冲突 relation error（见 8.3、9.2）。
+- **作者角色 fallback**：改为逐作者判定，未知位置且非通讯作者按共同作者保留；不再整批丢弃。
+- **`is_corresponding` 解析**：支持 bool/int/字符串，非法值按 unknown，不再 `bool(...)` 强转。
+- **OpenAlex mega-author**：`is_authors_truncated` 触发单作品回源补全；失败跳过并写
+  `WORK_AUTHOR_ROLE_UNKNOWN`。
+- **canonical id**：跨阶段 paper id 统一走 `ids.canonical_paper_id`，排序末维用
+  `_candidate_paper_id`；version merge 的 `author_position`/`is_corresponding` 成对合并。
+- **year 缺失**：`filter_and_sort_works` 与 phase 层都不再误杀无 year 的 work。
+- **全文失败清理**：失败清除旧 hash/parser/source；空 payload 视为失败；BudgetExhausted
+  前已落盘 total/done。
+- **coverage 语义**：`fulltext_checked` 是候选实例数，`fulltexts_total/done` 是唯一论文尝试数。
+- **CSV author 列**：有 `author_assessment.authors` 时全部只取 assessment。
+- **author_id canonical**：metrics 查询前归一裸 `A123`/小写 id。
+- **写入时冲突拒绝**：schemas + evidence service 都拒绝 `positive_evaluation + limitation`。
+- **report role 解析**：只认 `3.x.y` 第三段；2 级 `3.x` 是 work 标题，不享受豁免；
+  `3.x.1` 允许未核查；`3.x.3` 扩大到“没有 background/limitation/data_reuse 就 warning”。
 
 ### 11.2 OpenAlex 打分把论文指标当主分
 
@@ -790,8 +959,8 @@ max_fulltexts=5
 ### 11.3 S2 fallback 仍使用 S2 profile
 
 `profile` 按全局 `s2_enabled` 选择，不看每篇 work 的
-`contexts_available`。S2 开启但某篇回退 OpenAlex 时，该篇使用
-S2 打分公式，只有摘要/年份信号，分数会明显偏低。
+`contexts_available`。当前 S2 不可用，实际恒为 `openalex_only_v1`；
+若将来启用 S2，某篇回退 OpenAlex 时仍会使用 S2 打分公式，分数会明显偏低。
 
 ### 11.4 引用排序只覆盖扫描子集
 
@@ -800,48 +969,20 @@ S2 打分公式，只有摘要/年份信号，分数会明显偏低。
 - 本地只对这 200 条按 `citation_count` 排序；
 - 不能保证覆盖该论文全部引用中的高被引论文。
 
-### 11.5 代表作只取第一页 100 篇
+### 11.5 语义支持仍需人工抽查
 
-`list_author_works(limit=100)` 后忽略 `next_cursor`；OpenAlex 路径是
-服务端按被引排序的前 100 篇，但第 101 篇之后不会进入候选。
+prompt 与 `report_rules` 只能约束 relation 的名称、来源和章节匹配，
+不能判断 quote 是否真正支持 claim/relation。OpenAlex-only 没有 contexts，
+判断依据主要是摘要和全文，仍需人工抽查。
 
-### 11.6 全文额度按 work 顺序消耗
-
-`max_fulltexts` 是全局上限，但选择顺序是 work 顺序 + 每篇候选顺序；
-前面的代表作会优先用完额度。失败和缺少 paper_id 的候选也会消耗额度。
-
-### 11.7 Impact 池和 tie-break 的细节
+### 11.6 Impact 池和 tie-break 的剩余细节
 
 - 默认 `top_k=20`、候选 50 条时，池大小 60，实际全部 50 条被富集；
 - 池外候选没有 `importance`，impact tie-break 为 0；
 - 即使没有配置 impact 阈值，h-index 和论文被引仍然参与 tie-break；
-- OpenAlex 主分已经用了论文被引，tie-break 又用一次 `paper.cited_by_count`，存在重复加权；
-- `importance.source` 用整批 `metrics_by_id` 的来源推导，不是按候选作者逐个推导，混合来源时可能标错；
-- `coverage.impact_enriched` 统计尝试数，不是成功数。
+- OpenAlex 主分已经用了论文被引，tie-break 又用一次 `paper.cited_by_count`，存在重复加权。
 
-### 11.8 Homepage 残留
-
-OpenAlex provider 现在将 `homepage` 固定为 `null`，`rerank_candidates_locally`
-也不再使用 homepage。
-
-但 `_compute_match()` 仍计算 `homepage_match` 并输出“主页一致”，
-`merge_scholar_candidates()` 仍会按 homepage 合并候选，
-测试中也仍断言 `["主页一致"]`。
-
-因此如果候选来自旧缓存或测试数据并带有 homepage，OpenAlex-only 的
-confidence 仍可能受 homepage 影响；和
-`docs/mcp-contracts.md` 的“homepage 不参与 OpenAlex 消歧”不完全一致。
-
-### 11.9 没有 GROBID context 分类
-
-当前没有 Phase 3 的 GROBID context 提取/分类：
-
-- OpenAlex-only 的 `contexts` 为空；
-- 引用关系（正向/方法采用/背景/局限）完全由 LLM 根据摘要、全文和
-  有限的 S2 contexts 判断；
-- report 规则的“正向”结论没有确定性的 context 证据背书。
-
-### 11.10 `is_influential` 的当前语义
+### 11.7 `is_influential` 的当前语义
 
 当前代码已经修正为：
 
@@ -851,33 +992,68 @@ confidence 仍可能受 homepage 影响；和
 
 这是正确的方向；但报告写作者仍需理解 `null` 不等于 `false`。
 
+### 11.8 跨命名空间 paper_id 仍无法去重
+
+canonical id 只统一同一命名空间内的写法（DOI 大小写/URL、arXiv `vN`、OpenAlex 大小写）。
+若记录缺少 `external_ids` 关联，`doi:` / `arxiv:` / `openalex:` 无法互相识别为同一论文：
+- 代表作去重可能让同一论文的不同版本各占一个 `max_works` 名额；
+- 全文阶段的 citing paper 去重也可能对同一论文调用两次 `get_fulltext`。
+
+### 11.9 OpenAlex page 分页漂移
+
+`list_author_works` 使用 `page`/`per-page` 而不是稳定游标。扫描期间若学者新增作品或排序
+变化，页边界会漂移，可能漏掉或重复某些 work。当前用 `seen_cursors` + 页上限缓解死循环，
+但不能消除数据漂移。
+
+### 11.10 pre-existing 学者合并启发式
+
+`merge_scholar_candidates` 仍按 ORCID、姓名+机构、别名合并；没有 ORCID 时，
+“同名同机构”的不同学者可能被合并成同一候选，或同一学者的不同拼写被拆开。
+这属于 OpenAlex-only 的固有风险，本轮未改动。
+
+### 11.11 报告结构解析的边角
+
+`report_rules` 依赖标题编号识别章节：
+- 重复标题（同一 `3.1.2` 出现两次）会按 label 合并关系集合；
+- 未编号的子标题不会获得 role，引用会回退到 generic `3`（不享受矩阵豁免）；
+- 这些情况不会静默通过矩阵，但 warning/error 的定位可能不如编号规范时清晰。
+
 ---
 
 ## 12. 后续调整点索引
 
 | 想调整什么 | 优先修改位置 |
 |---|---|
+| 代表作作者角色定义（方案 C） | `_author_is_important()`、`_important_authors()`、`_as_bool()` |
 | 代表作筛选规则/权重 | `SelectingWorksPhase`、`search/works.py::filter_and_sort_works` |
-| 代表作拉取数量/分页 | `SelectingWorksPhase` 的 `list_author_works(limit=100)`、各 provider 的 `list_author_works` |
+| 代表作拉取数量/分页 | `SelectingWorksPhase` 的 5 页 / 500 篇上限与 `WORK_PAGE_FAILED` 策略、各 provider 的 `list_author_works` |
+| 代表作版本合并 | `search/works.py::_merge_author_role()`、`merge_works()` |
+| mega-author 截断补全 | `OpenAlexProvider._expand_truncated_work()`、`_WORK_SELECT`、`WORK_AUTHOR_ROLE_UNKNOWN` |
+| 跨阶段 paper id 归一 | `_canonical_paper_id()`、`_candidate_paper_id()`、`mcp_tools.ids.canonical_paper_id` |
 | 引用扫描范围/排序 | `CollectingCitationsPhase`、`search/citations.py::CitationServiceImpl`、`OpenAlexProvider.list_citations` |
 | S2 打分公式 | `_triage_score_s2()` |
 | OpenAlex 打分公式 | `_triage_score_openalex()` |
 | impact tie-break | `_impact_tiebreak()`、`_candidate_sort_key()` |
 | impact 池大小 | `_impact_pool()`、`EnrichingImpactPhase.run()` |
 | 每篇/全局 top_k 语义 | `TriagingCitationsPhase`、`Scope.triage_top_k` |
+| 全文全局排序/去重 | `FetchingFulltextPhase.run()`、`_candidate_sort_key()`、`_refresh_work_fulltext()` |
+| 全文失败清理/空 payload | `FetchingFulltextPhase._apply_failure()`、`_apply_success()` |
 | 全文选择顺序/上限 | `FetchingFulltextPhase`、`Scope.max_fulltexts` |
-| 引用关系分类 | `RecordingEvidencePhase`、未来的 GROBID context 提取 |
-| 学者消歧 homepage 残留 | `search/scholars.py::_compute_match`、`merge_scholar_candidates` |
+| relation 语义/选择约束 | `RecordingEvidencePhase.system_prompt` |
+| 写入时冲突拒绝 | `schemas.py::RecordEvidenceInput`、`evidence.py::record_evidence` |
+| 引用关系与章节校验 | `report_rules.py::_role_of()`、`UNVERIFIED_ALLOWED`、warning/error |
+| 证据 CSV 的 primary author | `_primary_author()`、`_evidence_row()`、`_backfill_author_assessment()` |
+| 引用关系分类（未来） | `RecordingEvidencePhase`、未来的 GROBID context 提取 |
+| homepage 展示字段 | `search/scholars.py`（不参与 match/merge/rerank） |
 | 默认参数 | `src/core/models.py::Scope` |
-| 文档同步 | `README.md`、`docs/openalex-grobid-plan.md`、`docs/implementation.md` |
+| 文档同步 | `README.md`、`docs/implementation.md`、`docs/current-flow.md` |
 
 ---
 
 ## 13. 当前最值得优先验证的调整
 
 1. **把 OpenAlex 的论文被引/百分位从主分移到 tie-break**，或明确接受“高被引优先”的产品决策。
-2. **让 triage profile 按 work 的 `contexts_available` 选择**，避免 S2 fallback 被 S2 公式低估。
+2. **让 triage profile 按 work 的 `contexts_available` 选择**，避免将来 S2 fallback 被 S2 公式低估。
 3. **修正引用扫描策略**：要么扩大 `scan_limit`，要么让 OpenAlex 服务端按被引排序，避免只在前 200 条里排序。
-4. **决定全文额度是 work 维度还是全局分数维度**；当前是 work 顺序，容易让后面的代表作完全拿不到全文。
-5. **清理 homepage 残留**：如果确认 OpenAlex 不提供作者主页，就从 `_compute_match`/合并逻辑和契约文档中彻底移除，或只在 S2 候选上使用。
-6. **补 GROBID context 提取/分类**，否则 OpenAlex-only 的“正向/背景”判断只能依赖 LLM 和摘要/全文。
+4. **补 GROBID context 提取/分类**，否则 OpenAlex-only 的“正向/背景”判断只能依赖 LLM 和摘要/全文。
+5. **语义抽查**：prompt 与 `report_rules` 已约束 relation 结构，但 quote 是否真正支持 claim/relation 仍需人工抽查。

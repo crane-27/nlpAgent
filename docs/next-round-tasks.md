@@ -1,8 +1,8 @@
 # 下一轮修复任务清单
 
 > 生成日期：2026-12-08  
-> 代码基线：当前工作区（`HEAD 5a56f49` + 未提交修复）  
-> 当前测试：`conda run -n nlp python -m pytest test -q` → **198 passed**  
+> 代码基线：当前工作区（`HEAD d72d3ca` + P0/P1 复审修复的未提交修改）
+> 当前测试：`conda run -n nlp python -m pytest test -q` → **198 passed**（任务生成时基线；P0/P1 复审修复后 **282 passed**）
 > 流程快照：`docs/current-flow.md`  
 > 重要前提：**S2 不可用，没有 key，也不要在本轮建议申请 S2 key。所有实现和测试按 OpenAlex-only 设计。**  
 > 参考代码限制：`refs/` 只能阅读，不能以任何形式直接引用或软链接。
@@ -46,6 +46,44 @@ OpenAlex **没有共同第一作者标志**。
 或者明确：通讯作者一律不计入作者重要性，即使同时是第一作者。
 
 用户标注：只有“纯”通讯作者不纳入考量，即按照上面的不等式判断
+
+### 0.3 最终定义（2026-12-08 实施）
+
+本节是实际落地口径，A/B 两组均以此为准；上面的方案 C 与“纯通讯作者”判断已经写进代码。
+
+- **重要作者（方案 C）**
+  - `author_position=first`：永远重要，即使 `is_corresponding=true`；
+  - 非 first 且 `is_corresponding=true`：纯通讯作者，不重要；
+  - `middle` / `last` / 未知位置且非通讯作者：算共同作者，重要（**逐作者判定**）；
+- **无位置信息时的 fallback（逐作者判定）**：`_important_authors` 对每个作者独立调用 `_author_is_important`——未知位置且非通讯作者按共同作者算重要；只有明确 `is_corresponding=true` 的非 first 作者被排除。**不再**采用“只要有一个作者带位置就丢掉所有未知位置作者”的整批规则。
+- **bool 解析**：`is_corresponding` 支持 `bool` / `int(0/1)` / 字符串 `true/false/1/0/yes/no`；非法值按 `unknown`（`None`）处理，provider 不再用 `bool(...)` 强转。
+- **mega-author 截断**：OpenAlex list 端点的 `_WORK_SELECT` 含 `is_authors_truncated`；当 authorships 被截断且目标作者角色缺失时，provider 回源单作品端点（`/works/{id}`）补全。补全失败时保留 `authors_truncated=True` 且 `author_position=None`，`SelectingWorksPhase` 跳过该 work 并写 `WORK_AUTHOR_ROLE_UNKNOWN` warning，不猜角色。
+- **primary author**：`first` > `middle` > 其余重要作者（按作者列表顺序），不按 h-index；`author_name` / `author_h_index` / `author_cited_by_count` 都取同一个 primary author。
+- **代表作选择**：`SelectingWorksPhase` 先分页拉取（最多 5 页 / 500 篇，cursor 不前进即停止；第 1 页失败仍 fail，第 2 页起失败写 `WORK_PAGE_FAILED` warning 后 break 并保留已扫描 works），按上述角色过滤，再按 `citation_count desc, year desc, paper_id asc` 排序并截取 `max_works`；过滤发生在截断之前。`year` 缺失的 work 不再被误杀。work 记录保留目标作者的 `author_position` / `is_corresponding`。
+- **importance**：`_impact_signals` / `_impact_tiebreak` / `impact_enriched` 只用重要作者；纯通讯作者的 h-index 既不触发信号，也不参与 tie-break。
+- **author_assessment**：`_backfill_author_assessment` 对能匹配到候选的 evidence 做确定性覆盖；匹配不到保持原样。
+
+实施后测试：`conda run -n nlp python -m pytest test -q` → **282 passed**（2026-12-08，含 P0/P1 复审修复）。
+
+### 0.4 P0/P1 复审修复（2026-12-08）
+
+首轮 A/B/C/D/E 组实现后，复审又修了一轮 P0/P1 行为，均以当前工作区代码为准：
+
+1. **作者角色 fallback 改为逐作者判定**：未知位置且非通讯作者算共同作者，重要；只有明确 `is_corresponding=true` 的非 first 才排除。不再“只要有一个作者带位置就丢掉未知位置作者”。
+2. **`is_corresponding` 宽松解析**：bool/int/字符串 `true/false/1/0/yes/no` 均可，非法值按 unknown；provider 不再 `bool(...)` 强转。
+3. **OpenAlex mega-author**：`_WORK_SELECT` 含 `is_authors_truncated`；list 端点截断且目标角色缺失时，provider 回源单作品端点补全；补全失败保留 `authors_truncated=True` + 角色 `None`，`SelectingWorksPhase` 跳过并写 `WORK_AUTHOR_ROLE_UNKNOWN` warning。
+4. **`SelectingWorksPhase` 分页失败策略**：第 1 页失败仍 fail；第 2 页起失败写 `WORK_PAGE_FAILED` warning 后 break，保留已扫描 works。`next_cursor` 优先用 `meta.page/per_page/count`；count 缺失时整页续页、短页停止。
+5. **版本合并**：`author_position` / `is_corresponding` 成对合并，first 优先，不混用不同记录。
+6. **`filter_and_sort_works`**：`year` 缺失的 work 不再误杀；phase 层也保留 year 缺失。
+7. **canonical paper id**：`_canonical_paper_id` 复用 `mcp_tools.ids.canonical_paper_id`，DOI 大小写/DOI URL/arXiv `vN`/OpenAlex 大小写统一；`_candidate_sort_key` 末维改用 `_candidate_paper_id`。
+8. **`FetchingFulltextPhase` 失败清理**：失败时清除旧 `text_sha256/pdf_sha256/parser/parser_version/fulltext_version/source`；`ok=True` 但无 `text_sha256` 视为失败（empty fulltext payload），消耗名额不补位；写 total/done 后先落盘 citations/status，`BudgetExhausted` 时 coverage 已有 total/done=0。
+9. **coverage 语义**：`fulltext_checked` 是候选实例数（同一 paper 跨 work 可计 2）；`fulltexts_total/done` 是唯一论文尝试数。
+10. **CSV author 列**：`author_assessment` 有 `authors` 时，`author_name/h_index/cited_by_count/is_high_impact/signals/paper_cited_by_count` 全部只取 assessment；无 `authors` 才回退旧字段。
+11. **impact 统计**：`impact_enriched` 只统计重要作者有指标；`author_id` 在 metrics 查询前 canonical 化（裸 `A123`/小写均可命中）；`importance.source` 只看当前候选重要作者。
+12. **author_assessment 回填**：target 优先 `_work_paper_id(work)`；evidence 顶层/嵌套 `target` + `citing` 组合任一命中即可。
+13. **`report_rules` role 解析**：role 只认 `3.x.y` 第三段（`3.1.2.1` → `3.2`）；2 级 `3.x` 是 work 标题，不享受矩阵豁免；`3.x.1` 允许 `metadata_only`/`needs_review`/`unknown`；`3.x.3` 只要没有 `background/limitation/data_reuse` 就 warning（`method_use`-only 也 warning）；`3.x.2` 空 relations 不再给误导 warning。
+14. **写入时冲突拒绝**：`schemas` + `evidence` service 都拒绝 `positive_evaluation + limitation`；`report_rules` 仍对旧账本报 `conflicting_relations` 硬错误。
+15. **工具数**：实际 15 个 MCP 工具。
 
 ---
 
@@ -525,7 +563,7 @@ PyMuPDF → pdftotext → GROBID
 ### E4. 文档同步
 
 - `README.md` 阶段图/阶段表仍是旧顺序；
-- `docs/openalex-grobid-plan.md` 仍写 `ENRICHING_IMPACT` 在 `TRIAGING_CITATIONS` 之后，且写只 enrichment selected；
+- `docs/history_docs/openalex-grobid-plan.md` 原写 `ENRICHING_IMPACT` 在 `TRIAGING_CITATIONS` 之后，且写只 enrichment selected；已在顶部加历史方案提示并就地标注；
 - `docs/implementation.md` 已更新，但需核对；
 - `docs/current-flow.md` 本轮改完后必须更新（作者角色、全文全局排序、relation 定义）。
 
@@ -596,13 +634,17 @@ conda run -n nlp python -m pytest test/test_mcp_impact.py -q
 conda run -n nlp python -m pytest test/test_orchestrator.py -q
 ```
 
-当前基线：
+当前基线（任务生成时）：
 
 ```text
 198 passed
 ```
 
-新增测试后更新 README/implementation 的数字。
+实施后（2026-12-08，含 P0/P1 复审修复）：
+
+```text
+282 passed
+```
 
 ---
 
@@ -618,13 +660,14 @@ conda run -n nlp python -m pytest test/test_orchestrator.py -q
 
 ## 9. 完成定义
 
-- [ ] “共同作者”定义已写入文档；
-- [ ] 代表作过滤符合定义，且过滤发生在 `max_works` 截断前；
-- [ ] importance、tie-break、CSV 的作者都按角色筛选，不再被通讯作者 h-index 污染；
-- [ ] 全文按全局混合排名拉取，按 citing paper 去重；
-- [ ] relation prompt 有完整语义定义；
-- [ ] report_rules 能发现 positive 章节引用 background 证据；
-- [ ] homepage 在 OpenAlex-only 下不再影响 confidence；
-- [ ] `importance.source`、`impact_enriched` 统计修正；
-- [ ] README / plan / implementation / current-flow 同步；
-- [ ] `pytest test` 全绿。
+- [x] “共同作者”定义已写入文档（§0.3）；
+- [x] 代表作过滤符合定义，且过滤发生在 `max_works` 截断前；
+- [x] importance、tie-break、CSV 的作者都按角色筛选，不再被通讯作者 h-index 污染；
+- [x] 全文按全局混合排名拉取，按 citing paper 去重；
+- [x] relation prompt 有完整语义定义；
+- [x] report_rules 能发现 positive 章节引用 background 证据（warning）；
+- [x] homepage 在 OpenAlex-only 下不再影响 confidence；
+- [x] `importance.source`、`impact_enriched` 统计修正；
+- [x] README / plan / implementation / current-flow 同步；
+- [x] `pytest test` 全绿（复审修复后 282 passed）。
+- [ ] quote 是否真正支持 claim / relation 的自动语义校验——本轮只做了 prompt 约束与 `report_rules` 结构校验，语义支持仍靠人工抽查。

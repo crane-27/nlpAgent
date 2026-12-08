@@ -747,3 +747,341 @@ def test_finalizing_coverage_does_not_inflate_impact_enriched() -> None:
 
     assert coverage["impact_pool"] == 2
     assert coverage["impact_enriched"] == 1
+
+
+def test_loose_bool_corresponding_flags_are_normalized() -> None:
+    from src.core.phases import _important_authors
+
+    authors = [
+        {
+            "name": "First Corresponding",
+            "author_position": "first",
+            "is_corresponding": " yes ",
+        },
+        {
+            "name": "String Corresponding",
+            "author_position": "last",
+            "is_corresponding": " TRUE ",
+        },
+        {
+            "name": "Int Corresponding",
+            "author_position": "middle",
+            "is_corresponding": 1,
+        },
+        {"name": "Unknown None", "is_corresponding": None},
+        {"name": "Unknown False", "is_corresponding": "false"},
+    ]
+
+    important = _important_authors(authors)
+
+    assert [author["name"] for author in important] == [
+        "First Corresponding",
+        "Unknown None",
+        "Unknown False",
+    ]
+
+
+def test_mixed_roles_keep_first_and_unknown_non_corresponding() -> None:
+    from src.core.phases import _important_authors, _primary_author
+
+    important = _important_authors(
+        [
+            {
+                "name": "First",
+                "author_position": "first",
+                "is_corresponding": False,
+            },
+            {
+                "name": "Unknown",
+                "author_position": None,
+                "is_corresponding": 0,
+            },
+            {
+                "name": "Pure Corresponding",
+                "author_position": "last",
+                "is_corresponding": "true",
+            },
+        ]
+    )
+
+    assert [author["name"] for author in important] == ["First", "Unknown"]
+    assert _primary_author(important)["name"] == "First"
+
+
+def test_evidence_row_does_not_use_top_level_fields_with_assessment() -> None:
+    from src.core.phases import EVIDENCE_CSV_COLUMNS, _evidence_row
+
+    evidence = {
+        "evidence_id": "E0001",
+        "author_name": "Legacy Name",
+        "author_h_index": 80,
+        "author_is_high_impact": True,
+        "author_signals": "legacy-signal",
+        "paper_cited_by_count": 999,
+        "author_assessment": {
+            "authors": [
+                {
+                    "name": "First Author",
+                    "author_position": "first",
+                    "is_corresponding": False,
+                    "h_index": 5,
+                    "cited_by_count": 100,
+                }
+            ],
+            "paper": {"cited_by_count": 7},
+            "signals": ["author_h_index>=30"],
+            "is_high_impact_proxy": False,
+        },
+    }
+
+    row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(evidence)))
+
+    assert row["author_name"] == "First Author"
+    assert row["author_h_index"] == 5
+    assert row["author_cited_by_count"] == 100
+    assert row["author_is_high_impact"] is False
+    assert row["author_signals"] == "author_h_index>=30"
+    assert row["paper_cited_by_count"] == 7
+
+    no_important = {
+        "evidence_id": "E0002",
+        "author_is_high_impact": True,
+        "author_signals": "legacy-signal",
+        "paper_cited_by_count": 999,
+        "author_assessment": {
+            "authors": [
+                {
+                    "name": "Corresponding",
+                    "author_position": "last",
+                    "is_corresponding": True,
+                    "h_index": 80,
+                }
+            ]
+        },
+    }
+    no_important_row = dict(
+        zip(EVIDENCE_CSV_COLUMNS, _evidence_row(no_important))
+    )
+    assert no_important_row["author_name"] == ""
+    assert no_important_row["author_is_high_impact"] == ""
+    assert no_important_row["author_signals"] == ""
+    assert no_important_row["paper_cited_by_count"] == ""
+
+
+def test_importance_author_metric_ignores_pure_corresponding() -> None:
+    from src.core.phases import _importance_has_author_metric
+
+    pure_corresponding = {
+        "authors": [
+            {
+                "name": "Corresponding",
+                "author_position": "last",
+                "is_corresponding": True,
+                "h_index": 80,
+                "cited_by_count": 9000,
+                "works_count": 200,
+            }
+        ]
+    }
+    coauthor = {
+        "authors": [
+            {
+                "name": "Coauthor",
+                "author_position": "last",
+                "is_corresponding": False,
+                "h_index": 5,
+            }
+        ]
+    }
+
+    assert _importance_has_author_metric(pure_corresponding) is False
+    assert _importance_has_author_metric(coauthor) is True
+
+
+async def test_impact_coverage_ignores_pure_corresponding_metrics(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(
+        tmp_path, "ses_impactcorr", phase=Phase.ENRICHING_IMPACT
+    )
+    candidate = _triage_candidate("doi:10.1000/corresponding")
+    candidate["selected"] = True
+    candidate["citing_paper"]["authors"] = [
+        {
+            "name": "Corresponding",
+            "author_id": "openalex:A2",
+            "author_position": "last",
+            "is_corresponding": True,
+        }
+    ]
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [candidate],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    mcp = FakeMCP(
+        {
+            "get_authors": lambda args: {
+                "ok": True,
+                "data": {
+                    "authors": [
+                        {
+                            "author_id": "openalex:A2",
+                            "name": "Corresponding",
+                            "h_index": 80,
+                            "cited_by_count": 9000,
+                            "works_count": 200,
+                            "sources": ["openalex"],
+                        }
+                    ]
+                },
+            }
+        }
+    )
+
+    await EnrichingImpactPhase().run(_context(store, config, mcp))
+
+    coverage = store.read_document("citations.json")["coverage"]
+    assert coverage["impact_pool"] == 1
+    assert coverage["impact_enriched"] == 0
+
+
+async def test_impact_phase_canonicalizes_author_ids_for_metrics(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(
+        tmp_path, "ses_impactcanon", phase=Phase.ENRICHING_IMPACT
+    )
+    candidate = _triage_candidate("doi:10.1000/canonical")
+    candidate["selected"] = True
+    candidate["citing_paper"]["authors"] = [
+        {"name": "Ada", "author_id": "a123", "author_position": "first"},
+        {"name": "Bob", "author_id": "A456", "author_position": "middle"},
+    ]
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [candidate],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    seen: dict = {}
+
+    def get_authors(args):
+        seen["author_ids"] = args.get("author_ids")
+        return {
+            "ok": True,
+            "data": {
+                "authors": [
+                    {
+                        "author_id": "openalex:A123",
+                        "name": "Ada",
+                        "h_index": 42,
+                        "cited_by_count": 9000,
+                        "works_count": 100,
+                        "sources": ["openalex"],
+                    },
+                    {
+                        "author_id": "openalex:A456",
+                        "name": "Bob",
+                        "h_index": 7,
+                        "cited_by_count": 300,
+                        "works_count": 20,
+                        "sources": ["openalex"],
+                    },
+                ]
+            },
+        }
+
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    mcp = FakeMCP({"get_authors": get_authors})
+
+    await EnrichingImpactPhase().run(_context(store, config, mcp))
+
+    assert seen["author_ids"] == ["openalex:A123", "openalex:A456"]
+    importance = store.read_document("citations.json")["works"][0]["candidates"][0][
+        "importance"
+    ]
+    assert [author["author_id"] for author in importance["authors"]] == [
+        "openalex:A123",
+        "openalex:A456",
+    ]
+    assert importance["authors"][0]["h_index"] == 42
+    assert importance["authors"][1]["h_index"] == 7
+
+
+def test_backfill_matches_paper_id_only_work_and_nested_evidence(
+    tmp_path: Path,
+) -> None:
+    from src.core.phases import RecordingEvidencePhase
+
+    store = prepare_session(
+        tmp_path, "ses_backfillnested", phase=Phase.RECORDING_EVIDENCE
+    )
+    importance = {
+        "authors": [
+            {
+                "name": "First Author",
+                "author_id": "openalex:A1",
+                "author_position": "first",
+                "is_corresponding": False,
+                "h_index": 5,
+            }
+        ],
+        "paper": {"cited_by_count": 10},
+        "signals": [],
+        "source": "openalex",
+    }
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    # Old work: no target_paper_id, only paper_id (versioned).
+                    "paper_id": "arxiv:2401.00001v2",
+                    "candidates": [
+                        {"paper_id": "doi:10.1000/citing", "importance": importance}
+                    ],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    store.write_document(
+        "evidence.json",
+        {
+            "session_id": store.session_id,
+            "evidence": [
+                {
+                    "evidence_id": "E0001",
+                    "status": "verified",
+                    "target": {"paper_id": "arxiv:2401.00001"},
+                    "citing": {"paper_id": "doi:10.1000/citing"},
+                    "author_assessment": {},
+                }
+            ],
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    context = _context(store, config, FakeMCP({}))
+
+    RecordingEvidencePhase()._backfill_author_assessment(context)
+
+    evidence = store.read_document("evidence.json")["evidence"]
+    assert evidence[0]["author_assessment"] == importance

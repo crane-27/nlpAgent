@@ -3,7 +3,7 @@
 > 面向“学者引用影响力调研”的端到端 Agent：从学者消歧、代表作筛选、被引检索、全文语境核查，到证据账本、中文报告与可校验轨迹。
 >
 > 当前版本：0.3.0
-> 最近更新：2026-12-05
+> 最近更新：2026-12-08
 
 ---
 
@@ -14,29 +14,70 @@
 - **真实端到端已完成一次**：`runs/ses_e2e002`，目标学者使用 ORCID 精确匹配，代表作 F5-TTS（ACL 2025）。
 - 最终状态：`state=completed`、`phase=COMPLETED`、`verify_session` 返回 `ok: true`。
 - 该轮产物：`report.md`（约 19 KB）、`evidence.json`（11 条）、`evidence.csv`、`manifest.json`、完整 `events.jsonl` / `llm_logs` / `tool_logs`。
-- 测试：**198 passed**。
+- 测试：**282 passed**。
 
 ### 最近修复
 
-1. **HTML 下载页不再被当成 PDF 全文**
+1. **代表作按作者角色筛选（方案 C）**
+   - `first` 作者永远重要，纯通讯作者（非 first + `is_corresponding=true`）排除，其余非通讯作者算共同作者。
+   - 逐作者判定：未知位置且非通讯作者按共同作者保留，不再“有位置就丢掉未知位置作者”。
+   - `SelectingWorksPhase` 先分页拉取（最多 5 页 / 500 篇，cursor 不前进即停止），过滤后再按被引数截取 `max_works`；work 记录保留 `author_position` / `is_corresponding`。
+2. **importance / evidence CSV 只看重要作者**
+   - `_impact_signals` / `_impact_tiebreak` 只用重要作者，纯通讯作者 h-index 不再触发信号或影响 tie-break。
+   - `_evidence_row` 的 `author_name` / `author_h_index` / `author_cited_by_count` 来自同一个 role-based primary author（first > middle > 其他重要作者），不再按 h-index 选人。
+   - `_backfill_author_assessment` 对能匹配候选的 evidence 做确定性覆盖。
+3. **全文选择改为全局排名 + 去重**
+   - 展平所有 `selected` 后按 `_candidate_sort_key` 全局排序，再按 citing paper_id 去重。
+   - `max_fulltexts` 是唯一论文尝试名额；同一论文只 `get_fulltext` 一次，成功/失败应用到所有 work 的该论文实例。
+   - 失败或无 paper_id 消耗名额，不重试、不补位；`fulltexts_total == min(唯一候选数, max_fulltexts)`。
+4. **证据 relation 语义约束**
+   - `RECORDING_EVIDENCE` prompt 写入 7 个 relation 定义和互斥/来源约束（`method_use` ≠ 正面、`background` 不能写成正面、abstract 不能标 fulltext-only 关系等）。
+   - `report_rules`：3.x.2 只引用 `background`/`data_reuse` → warning；3.x.3 没有 `background`/`limitation`/`data_reuse`（如只写 `method_use`）→ warning；旧账本 `positive_evaluation`+`limitation`、`unknown`+其他 → `conflicting_relations` error。
+5. **homepage 彻底退出 OpenAlex 消歧**
+   - `_compute_match` / `merge_scholar_candidates` / `rerank` 都不再使用 homepage；OpenAlex 恒为 `null`，只作为 S2 展示字段透传。
+6. **impact 统计修正**
+   - `importance.source` 只看当前候选重要作者的 metrics sources，无来源写 `unknown`。
+   - `impact_pool` 是尝试数，`impact_enriched` 是重要作者至少拿到一个指标的成功数。
+7. **新增测试**
+   - `test/test_fulltext_selection.py`、`test/test_report_relations.py`、`test/test_recording_prompt.py`。
+
+8. **P0/P1 复审修复（2026-12-08，测试 282）**
+   - **mega-author**：OpenAlex list 端点带 `is_authors_truncated`；authorships 截断且目标角色缺失时回源单作品端点补全，补全失败则跳过并写 `WORK_AUTHOR_ROLE_UNKNOWN`，不猜角色。
+   - **作者角色/布尔解析**：改为逐作者判定，未知位置且非通讯作者算共同作者；`is_corresponding` 支持 bool/int/字符串 `true/false/1/0/yes/no`，非法值按 unknown，provider 不再 `bool(...)` 强转。
+   - **分页失败**：代表作扫描第 1 页失败仍 fail，第 2 页起失败写 `WORK_PAGE_FAILED` warning 后保留已扫描 works；`next_cursor` 优先用 `meta.page/per_page/count`，count 缺失时整页续页、短页停止。
+   - **canonical id**：跨阶段 paper id 统一复用 `ids.canonical_paper_id`（DOI 大小写/URL、arXiv `vN`、OpenAlex 大小写），tie-break 末维改用 canonical id。
+   - **版本合并**：`author_position` / `is_corresponding` 成对合并、first 优先；`year` 缺失的 work 不再被误杀。
+   - **全文失败清理**：失败清除旧 `text_sha256/pdf_sha256/parser/parser_version/fulltext_version/source`；`ok=True` 但空 `text_sha256` 视为失败；写入 total/done 后先落盘，`BudgetExhausted` 时 coverage 已有 total/done=0。
+   - **coverage/CSV/impact**：`fulltext_checked` 是候选实例数，`fulltexts_total/done` 是唯一论文尝试数；CSV 有 `author_assessment.authors` 时只取 assessment；`impact_enriched` 只统计重要作者，`author_id` 查询前 canonical 化。
+   - **报告与写入**：`report_rules` role 只认 `3.x.y` 第三段，2 级 `3.x` 是 work 标题不享受豁免，`3.x.1` 允许未核查，`3.x.3` 扩大到“无 background/limitation/data_reuse 即 warning”；`record_evidence` 在 schemas + service 两层拒绝 `positive_evaluation + limitation`。
+
+更早的修复（保留记录）：
+
+9. **HTML 下载页不再被当成 PDF 全文**
    - `src/mcp_tools/search/fulltext.py` 在 PDF 解析前检查 HTML/下载提示页。
    - `MIN_FULLTEXT_CHARS` 从 20 提到 200。
    - 增加 `preparing to download`、`HHS Vulnerability Disclosure`、`access denied` 等占位页特征检测。
-2. **`record_evidence` 的 hash/quote 组合说明清楚**
-   - 候选摘要补充 `record_sha256` / `abstract_sha256` / `text_sha256`。
-   - `RECORDING_EVIDENCE` 系统提示明确三种 verification 的合法组合。
-   - 全文不可得时直接记录 `metadata_only + unknown + 空 quote`，避免反复试错。
-3. **`max_agent_steps` 从 12 调到 30**
-   - 仅改本地 `config.local.json`；该文件被 gitignore。
+10. **`record_evidence` 的 hash/quote 组合说明清楚**
+    - 候选摘要补充 `record_sha256` / `abstract_sha256` / `text_sha256`。
+    - `RECORDING_EVIDENCE` 系统提示明确三种 verification 的合法组合。
+    - 全文不可得时直接记录 `metadata_only + unknown + 空 quote`，避免反复试错。
+11. **`max_agent_steps` 从 12 调到 30**
+    - 仅改本地 `config.local.json`；该文件被 gitignore。
 
 ### 仍然欠缺
 
-- **高影响力引用者核验未真正完成**：报告第 4 节目前只按来源类型观察，`author_assessment` 全部为空。
-- **证据 relation 与报告结论存在不一致**：`evidence.csv` 中 6 条已核验证据均为 `background`，但报告 3.1.2 将其中 3 条解释为“实质性正向（作为基线被评测）”。
+- **高影响力引用者核验未真正完成**：报告第 4 节目前只按来源类型观察；`author_assessment` 已由候选 `importance` 确定性回填，但“头衔级”核验仍只能靠 OpenAlex 指标代理。
+- **证据 relation 的语义支持仍建议人工抽查**：prompt 和 `report_rules` 已约束结构，但 quote 是否真正支持 claim/relation 仍需抽查。
 - **前端未实现**：目前只有文件协议和 CLI。
 - **全文获取可靠性不足**：真实运行中 5/10 条引用只有 metadata，arXiv PDF 请求多次 60s 超时。
-- **S2 API key 未配置**：无 key 时 `contexts_available=false`，只能使用 OpenAlex 兜底。
+- **S2 不可用**：系统按 OpenAlex-only 设计和测试，`contexts_available=false`；不要建议申请 S2 key。
 - **`disambiguate` CLI 只切状态，不会自动继续执行**：需要额外调用 `Orchestrator.run(session_id)` 恢复。
+- **跨命名空间 paper_id 无法完全去重**：canonical id 只统一同一命名空间内的写法；缺少 `external_ids` 时，`doi:`/`arxiv:`/`openalex:` 可能被当成不同论文，影响代表作名额与全文去重。
+- **OpenAlex page 分页漂移**：`list_author_works` 用 page/per-page 而非稳定游标，扫描期间新增作品或排序变化可能漏/重 work。
+- **pre-existing 学者合并启发式**：无 ORCID 时，“同名同机构”的不同学者可能被合并，或同一学者的不同拼写被拆开。
+- **OpenAlex 主分重复计权**：论文被引/百分位既进 triage 主分，又参与 tie-break，存在重复加权。
+- **报告结构边角**：重复标题或未编号子标题会让 `report_rules` 的定位/role 解析变粗糙，需人工确认。
+- **语义支持仍需人工抽查**：矩阵只检查结构，不能判断 quote 是否真正支持 claim/relation。
 
 ---
 
@@ -75,7 +116,7 @@ src/
   mcp_server.py            # stdio MCP server 入口
   core/
     orchestrator.py        # 状态机、阶段调度、暂停/恢复/失败/取消
-    phases.py              # 8 个默认阶段 handler、最终化、CSV/manifest
+    phases.py              # 9 个默认阶段 handler、最终化、CSV/manifest
     llm.py                 # OpenAI-compatible AsyncOpenAI 客户端
     conversation.py        # 消息拼接、合法性校验、reasoning 回放
     tool_loop.py           # LLM <-> MCP 工具循环、轨迹、预算
@@ -87,10 +128,10 @@ src/
     mcp_client.py          # stdio MCP 客户端
     __init__.py            # 时间、hash、JSON、脱敏、截断
   mcp_tools/
-    registry.py            # 14 个 MCP 工具注册
+    registry.py            # 15 个 MCP 工具注册
     services.py            # provider + 五个 service 装配
     contracts.py           # ProviderBundle / 五个 Service Protocol
-    schemas.py             # 14 个工具的严格输入模型
+    schemas.py             # 15 个工具的严格输入模型
     envelope.py            # {ok,data,meta} / {ok:false,error,meta}
     paths.py               # session 路径、原子写、大小限制
     ids.py                 # DOI / arXiv / S2 / OpenAlex 规范化
@@ -106,13 +147,18 @@ src/
     report_rules.py        # 报告章节解析与证据状态矩阵
 test/
   fixtures/                # mock HTTP、tiny PDF、S2 fulltext
-  test_*.py                # 180 个 pytest 用例
+  test_*.py                # 282 个 pytest 用例
 docs/
   homework.md              # 作业要求
-  initialPlan.md           # 早期设计
   implementation.md        # 实现说明
   mcp-contracts.md         # MCP 契约
-  handover.md              # 交接文档
+  current-flow.md          # 当前流程快照
+  next-round-tasks.md      # 下一轮修复任务清单
+  refs-and-academic-apis.md # 参考代码与学术 API 说明
+  history_docs/
+    handover.md            # 历史交接文档
+    initialPlan.md         # 早期设计
+    openalex-grobid-plan.md # 历史目标方案
 config.example.json
 config.local.json          # gitignored，运行时优先读取
 request.example.json       # 真实运行使用的输入样例
@@ -131,6 +177,7 @@ CREATED
   → NEEDS_DISAMBIGUATION（暂停，等待人工选择）
   → SELECTING_WORKS
   → COLLECTING_CITATIONS
+  → ENRICHING_IMPACT
   → TRIAGING_CITATIONS
   → FETCHING_FULLTEXT
   → RECORDING_EVIDENCE
@@ -151,11 +198,12 @@ FAILED / CANCELLED / BUDGET_EXHAUSTED
 |---|---|---|
 | `RESOLVING_SCHOLAR` | LLM + `search_scholars` / `get_scholar`；只有 `high` confidence 可自动选中 | `status.selected_scholar`、候选列表 |
 | `NEEDS_DISAMBIGUATION` | 暂停，等待 `disambiguate` 或人工选择 | `status.candidates` |
-| `SELECTING_WORKS` | 确定性调用 `list_author_works`，按引用数排序、版本去重、取 `max_works` | `citations.json` 的 `works` 骨架 |
+| `SELECTING_WORKS` | 分页拉取 `list_author_works`（≤5 页 / 500 篇；第 2 页起失败 warning 保留已扫描）；mega-author 截断回源补齐，角色仍未知则跳过；按方案 C 逐作者过滤（first 永远重要、纯通讯作者排除、其余算共同作者）后再按引用数排序、版本去重、取 `max_works`；过滤在截断前 | `citations.json` 的 `works` 骨架（含 `author_position` / `is_corresponding`） |
 | `COLLECTING_CITATIONS` | 逐篇调用 `list_citations`；单篇失败 warning 继续 | `citations.json` |
-| `TRIAGING_CITATIONS` | 确定性打分：influential、intents、contexts、abstract/tldr、年份 | `candidates[].triage_score` |
-| `FETCHING_FULLTEXT` | 逐篇调用 `get_fulltext`，受 `max_fulltexts` 限制 | `citations.json` 的全文 hash / parser / version |
-| `RECORDING_EVIDENCE` | LLM tool loop：`search_within_paper` / `get_fulltext` / `record_evidence` | `evidence.json` |
+| `ENRICHING_IMPACT` | triage 前对 `top_k*3`（至少 `top_k+20`）的候选池批量 `get_authors`，写 `importance`；`impact_pool` 为尝试数、`impact_enriched` 为成功数 | `candidates[].importance` |
+| `TRIAGING_CITATIONS` | 确定性打分：S2 开启用 `s2_v1`，关闭用 OpenAlex profile（摘要、论文被引、百分位、年份）；作者/论文 impact 只做 tie-break，且只用重要作者 | `candidates[].triage_score` / `selected` |
+| `FETCHING_FULLTEXT` | 展平所有 `selected` 后全局排序，按 citing paper_id 去重；`max_fulltexts` 是唯一论文尝试名额，失败/空 payload/无 paper_id 不重试不补位，失败清理旧成功字段 | `citations.json` 的全文 hash / parser / version |
+| `RECORDING_EVIDENCE` | LLM tool loop：`search_within_paper` / `get_fulltext` / `record_evidence`；prompt 定义 7 个 relation；`author_assessment` 由候选 `importance` 确定性覆盖 | `evidence.json` |
 | `WRITING_REPORT` | LLM tool loop：`write_report` / `read_report` / `edit_report`；写后必须通过报告矩阵 | `report.md` |
 | `FINALIZING` | 复用 `report_rules.validate_report`，生成 CSV/manifest | `evidence.csv`、`manifest.json` |
 | `COMPLETED` | 成功终态 | `status.json` |
@@ -168,6 +216,7 @@ request.json
   → selected_scholar
   → list_author_works
   → list_citations
+  → enrich impact（get_authors）
   → triage
   → get_fulltext / search_within_paper
   → record_evidence
@@ -310,7 +359,7 @@ cp config.example.json config.local.json
 ```bash
 export OPENALEX_API_KEY='...'
 export OPENALEX_MAILTO='...'       # 可选
-export S2_API_KEY='...'            # 可选；无 key 时回退 OpenAlex
+# S2 不可用：不要设置 S2_API_KEY，系统按 OpenAlex-only 运行
 ```
 
 ### 6.3 运行
@@ -466,7 +515,7 @@ payload = await ToolLoop(...).call_tool_logged("list_author_works", args)
 
 它和 LLM 调用一样写 `tool_logs`、`events` 和预算。
 
-### 7.5 MCP 服务端与 14 个工具
+### 7.5 MCP 服务端与 15 个工具
 
 ```python
 from src.mcp_server import build_server
@@ -478,6 +527,7 @@ server.run("stdio")
 |---|---|---|
 | search | `search_scholars` | 姓名/ORCID/机构检索学者候选 |
 | search | `get_scholar` | 学者详情 |
+| search | `get_authors` | 批量作者指标（最多 50 个 ID） |
 | search | `list_author_works` | 目标作者作品列表 |
 | search | `resolve_paper` | DOI/arXiv/标题解析 |
 | search | `get_paper` | 论文元数据 |
@@ -503,7 +553,7 @@ server.run("stdio")
 ### 7.6 服务与契约
 
 - `src/mcp_tools/contracts.py`：`ProviderBundle` + 五个 Service Protocol。
-- `src/mcp_tools/schemas.py`：14 个工具的严格 Pydantic 输入。
+- `src/mcp_tools/schemas.py`：15 个工具的严格 Pydantic 输入。
 - `src/mcp_tools/services.py`：生产装配入口。
 - `src/mcp_tools/evidence.py`：`EvidenceService(runtime, session_id=...)`。
 - `src/mcp_tools/search/fulltext.py`：`FulltextService(runtime, providers)`。
@@ -582,7 +632,7 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 ```bash
 conda run -n nlp python -m compileall -q src test
 conda run -n nlp python -m pytest -q test
-# 198 passed
+# 282 passed
 ```
 
 测试覆盖：
@@ -603,11 +653,14 @@ conda run -n nlp python -m pytest -q test
 | `test_mcp_paths.py` | session 路径、路径穿越、大小限制 |
 | `test_mcp_cache.py` | papers/aliases、TTL、引用边、全文索引 |
 | `test_mcp_http.py` | JSON/bytes、404/429/5xx、重试、SSRF |
-| `test_mcp_server_contract.py` | 真实 stdio 14 工具、schema、session env |
+| `test_mcp_server_contract.py` | 真实 stdio 15 工具、schema、session env |
 | `test_mcp_providers.py` | S2/OpenAlex/arXiv 归一化、缓存、错误映射 |
 | `test_mcp_search_metadata.py` | 候选合并、作品去重、resolve_paper |
 | `test_mcp_citations.py` | 方向、分页、去重、排序、OpenAlex 兜底 |
 | `test_mcp_fulltext.py` | 版本选择、双 hash、PDF/S2 文本、HTML/占位页拒绝 |
+| `test_fulltext_selection.py` | 全文全局排序、按 citing paper 去重、唯一尝试名额、失败不补位、coverage 同步 |
+| `test_report_relations.py` | relation 与章节匹配 warning、冲突 relation error |
+| `test_recording_prompt.py` | RECORDING_EVIDENCE prompt 的 7 个 relation 定义与约束 |
 | `test_mcp_evidence.py` | 伪造 quote、metadata-only、冲突、source mismatch |
 | `test_mcp_writer.py` | 报告矩阵、未知 E、3.x 覆盖、edit 回滚 |
 | `test_mcp_e2e.py` | 真实 MCP server 的 evidence + writer |
@@ -620,16 +673,14 @@ conda run -n nlp python -m pytest -q test
 ### P0：作业硬要求
 
 1. **高影响力引用者核验**
-   - 现状：报告第 4 节只按来源类型观察；`author_assessment` 全部为空。
-   - 目标：对引用文献作者做 OpenAlex/S2 作者检索，识别诺奖/图灵奖/院士/Fellow/领域知名团队，并在证据中记录核验依据。
+   - 现状：报告第 4 节只按来源类型观察；`author_assessment` 已由候选 `importance` 确定性回填，但仍只是 OpenAlex 指标代理。
+   - 目标：对引用文献作者做 OpenAlex 作者检索，识别诺奖/图灵奖/院士/Fellow/领域知名团队，并在证据中记录核验依据。
    - 验收：至少 1–2 条“高影响力引用者 + 原文正面引用”证据，报告中能回查作者身份。
 
 2. **证据 relation 与报告结论一致性**
-   - 现状：`evidence.csv` 中 6 条已核验证据均为 `background`，报告 3.1.2 将其中 3 条解释为“实质性正向（作为基线被评测）”。
+   - 现状：`RECORDING_EVIDENCE` prompt 已定义 7 个 relation 并写入互斥约束；`report_rules` 会对 3.x.2 只引用 `background`/`data_reuse`、3.x.3 不含 `background`/`limitation`/`data_reuse` 给出 warning，对旧账本冲突 relation 给出 error。
    - 目标：统一 `relations` 字段与报告归类；不能既在证据表写 `background`，又在正文写“实质性正向”。
-   - 方案 A：记录证据时直接使用 `positive_evaluation` / `method_use` / `data_reuse` 等正确关系；
-   - 方案 B：保留检索标签，但报告明确说明“证据表 relation 是检索层标签”，并保持克制措辞；
-   - 验收：人工抽查 `[E####]` 与 `evidence.csv` 的 relation/status 一致。
+   - 验收：人工抽查 `[E####]` 与 `evidence.csv` 的 relation/status 一致（语义支持仍建议人工抽查）。
 
 3. **人工语义抽查**
    - 抽查每条 `[E####]` 的 quote 是否真正支持 claim；
@@ -656,9 +707,9 @@ conda run -n nlp python -m pytest -q test
    - S2 `/paper/{id}/full-document` 有 key 后补验；
    - 可引入 `negative_cache` 避免重复失败。
 
-7. **S2 key 与 contexts/intents**
-   - 配置 `S2_API_KEY` 后确认 `contexts_available=true`、`contexts` / `intents` 有值；
-   - 无 key 时报告必须说明 `contexts_available=false`。
+7. **S2 与 contexts/intents**
+   - S2 不可用，系统按 OpenAlex-only 设计和测试；`contexts_available=false`；
+   - 报告必须说明没有 S2 contexts/intents，引用关系来自摘要/全文判断。
 
 ### P2：CLI 与工程化
 
@@ -713,8 +764,12 @@ LLM:            16 calls / 344,078 tokens
 ## 12. 文档索引
 
 - `docs/homework.md`：作业要求与评分标准
-- `docs/initialPlan.md`：早期设计与冻结契约
-- `docs/implementation.md`：实现说明（部分测试计数需同步到 180）
+- `docs/implementation.md`：实现说明
 - `docs/mcp-contracts.md`：MCP 数据形状与语义
-- `docs/handover.md`：交接文档、当前状态、下一步任务
+- `docs/current-flow.md`：当前流程快照与已知问题
+- `docs/next-round-tasks.md`：下一轮修复任务清单
+- `docs/refs-and-academic-apis.md`：参考代码与学术 API 说明
+- `docs/history_docs/initialPlan.md`：早期设计与冻结契约（历史）
+- `docs/history_docs/handover.md`：历史交接文档
+- `docs/history_docs/openalex-grobid-plan.md`：历史目标方案（与当前实现有差异）
 - `README.md`：本文件，面向新成员和复现者

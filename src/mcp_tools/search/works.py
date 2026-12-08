@@ -32,6 +32,33 @@ def _canonical_or_raw(work: Mapping[str, Any]) -> str:
         return str(paper_id)
 
 
+def _is_first_position(value: Any) -> bool:
+    return isinstance(value, str) and value.strip().lower() == "first"
+
+
+def _merge_author_role(target: dict[str, Any], other: Mapping[str, Any]) -> None:
+    """Merge the target author's role as a ``(position, corresponding)`` pair.
+
+    The two fields describe one authorship record, so they must never be
+    borrowed from different copies.  ``first`` always wins; otherwise the first
+    non-empty position (and its own flag) is kept.
+    """
+
+    target_position = target.get("author_position")
+    other_position = other.get("author_position")
+    if _is_first_position(target_position):
+        return
+    if _is_first_position(other_position):
+        target["author_position"] = other_position
+        target["is_corresponding"] = other.get("is_corresponding")
+        return
+    if target_position not in (None, ""):
+        return
+    if other_position not in (None, ""):
+        target["author_position"] = other_position
+        target["is_corresponding"] = other.get("is_corresponding")
+
+
 def _merge_versions(target: dict[str, Any], other: Mapping[str, Any]) -> None:
     target_versions = target.setdefault("versions", [])
     seen = {
@@ -74,13 +101,7 @@ def _merge_versions(target: dict[str, Any], other: Mapping[str, Any]) -> None:
         right = other.get(field)
         if right is not None and (left is None or right > left):
             target[field] = right
-    if not target.get("author_position") and other.get("author_position"):
-        target["author_position"] = other.get("author_position")
-    if (
-        target.get("is_corresponding") is None
-        and other.get("is_corresponding") is not None
-    ):
-        target["is_corresponding"] = other.get("is_corresponding")
+    _merge_author_role(target, other)
 
 
 def merge_works(works: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -146,9 +167,15 @@ def filter_and_sort_works(
     filtered = []
     for work in merged:
         year = work.get("year")
-        if year_from is not None and (year or 0) < year_from:
-            continue
-        if year_to is not None and (year or 0) > year_to:
-            continue
+        if year is not None:
+            try:
+                year_value = int(year)
+            except (TypeError, ValueError):
+                year_value = None
+            if year_value is not None:
+                if year_from is not None and year_value < year_from:
+                    continue
+                if year_to is not None and year_value > year_to:
+                    continue
         filtered.append(work)
     return sort_works(filtered, sort=sort, order=order)

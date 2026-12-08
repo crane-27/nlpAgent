@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import csv
 import io
-import re
 from typing import Any
 
 from .errors import (
@@ -23,6 +22,7 @@ from .models import (
 )
 from .orchestrator import PhaseContext, PhaseOutcome
 from .tool_loop import ToolLoop, ToolLoopResult
+from ..mcp_tools.ids import canonical_author_id, canonical_paper_id
 from ..mcp_tools.report_rules import validate_report
 from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
 
@@ -294,13 +294,38 @@ class ResolvingScholarPhase:
 
 
 def _canonical_paper_id(value: Any) -> str:
-    if not isinstance(value, str):
+    """Best-effort canonical paper id for cross-phase lookups.
+
+    Delegates to the MCP contract canonicalizer so DOI case, DOI URLs, arXiv
+    version suffixes and OpenAlex id case normalize identically everywhere.
+    Empty or non-string values become ``""``; an unrecognized id keeps its
+    stripped raw form so legacy records never crash lookups.
+    """
+
+    if not isinstance(value, str) or not value.strip():
         return ""
     text = value.strip()
-    match = re.match(r"^(arxiv:.+?)v\d+$", text)
-    if match:
-        return match.group(1)
-    return text
+    try:
+        return canonical_paper_id(text)
+    except (InvalidArgument, CiteAgentError):
+        return text
+
+
+def _canonical_author_id(value: Any) -> str:
+    """Best-effort canonical author id used as the metrics lookup key.
+
+    Bare ``A123`` becomes ``openalex:A123`` and lowercase ids are uppercased.
+    Empty or unrecognized ids keep their stripped raw form so lookups never
+    crash on legacy records.
+    """
+
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    text = value.strip()
+    try:
+        return canonical_author_id(text)
+    except (InvalidArgument, ValueError):
+        return text
 
 
 def _work_paper_id(work: dict[str, Any]) -> str:
@@ -315,25 +340,53 @@ def _work_paper_id(work: dict[str, Any]) -> str:
     return ""
 
 
+def _as_bool(value: Any) -> bool | None:
+    """Normalize loose boolean values to ``bool`` or ``None``.
+
+    Provider payloads and cached LLM output may encode the same flag as a
+    real bool, an integer (``0``/``1``), or a string (``"true"``, ``"yes"``,
+    ``"0"`` ...).  Anything else is treated as unknown instead of truthy.
+    """
+
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        if value == 1:
+            return True
+        if value == 0:
+            return False
+        return None
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in {"true", "1", "yes"}:
+            return True
+        if text in {"false", "0", "no"}:
+            return False
+    return None
+
+
 def _author_is_important(author_position: Any, is_corresponding: Any) -> bool:
-    """Author importance by role (``plan C``).
+    """Author importance by role (``plan C``), per author.
 
     - ``first`` authors are important even when they are also corresponding;
-    - a non-first author with ``is_corresponding=true`` is a *pure*
+    - a non-first author whose corresponding flag is true is a *pure*
       corresponding author and is not important;
     - every other author (middle/last/unknown position) counts as a
-      co-author and is important.
+      co-author and is important, so an unknown position never implies
+      "pure corresponding".
 
-    Missing-role fallback: when no author has first/middle/last information
-    the rule above degrades to "all authors whose corresponding flag is not
-    true", never to corresponding authors.  An empty list therefore yields no
-    important authors.
+    The corresponding flag is normalized with :func:`_as_bool`, so ``"true"``
+    or ``1`` are equivalent to ``True``.  This is the same per-author rule
+    used by :func:`_important_authors`, including for cached records where no
+    author has a first/middle/last position.
     """
 
     position = str(author_position or "").strip().lower()
     if position == "first":
         return True
-    if is_corresponding is True:
+    if _as_bool(is_corresponding) is True:
         return False
     return True
 
@@ -341,30 +394,20 @@ def _author_is_important(author_position: Any, is_corresponding: Any) -> bool:
 def _important_authors(authors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return role-filtered authors preserving the original list order.
 
-    When at least one author has a usable position, unknown-position authors
-    are not guessed into the important pool.  Only when the whole list lacks
-    position information do we degrade to "all non-corresponding authors",
-    which keeps legacy cached records usable without ever preferring a
-    corresponding author.
+    Each author is classified independently with
+    :func:`_author_is_important` (``plan C``): first authors and unknown
+    positions are important unless they are pure corresponding authors.
+    Unknown roles are therefore kept as co-authors; the helper never
+    short-circuits the whole list based on a single known position.
     """
 
     items = [author for author in authors if isinstance(author, dict)]
-    known = [
+    return [
         author
         for author in items
-        if str(author.get("author_position") or "").strip().lower()
-        in {"first", "middle", "last"}
-    ]
-    if known:
-        return [
-            author
-            for author in known
-            if _author_is_important(
-                author.get("author_position"), author.get("is_corresponding")
-            )
-        ]
-    return [
-        author for author in items if author.get("is_corresponding") is not True
+        if _author_is_important(
+            author.get("author_position"), author.get("is_corresponding")
+        )
     ]
 
 
@@ -527,7 +570,7 @@ class SelectingWorksPhase:
         seen_cursors: set[str] = set()
         max_pages = 5
         max_scanned = 500
-        for _ in range(max_pages):
+        for page_index in range(1, max_pages + 1):
             args = {
                 "author_id": selected.author_id,
                 "year_from": scope.year_from,
@@ -540,12 +583,18 @@ class SelectingWorksPhase:
             try:
                 payload = await _call_tool(ctx, "list_author_works", args)
             except CiteAgentError as exc:
-                return PhaseOutcome.fail(exc)
+                if page_index == 1:
+                    return PhaseOutcome.fail(exc)
+                self._warn_page(ctx, page_index, exc.message)
+                break
             error = _payload_error(payload)
             if error:
-                return PhaseOutcome.fail(
-                    UpstreamError(error, details={"tool": "list_author_works"})
-                )
+                if page_index == 1:
+                    return PhaseOutcome.fail(
+                        UpstreamError(error, details={"tool": "list_author_works"})
+                    )
+                self._warn_page(ctx, page_index, error)
+                break
             data = _data(payload)
             page = data.get("works")
             if isinstance(page, list):
@@ -567,6 +616,24 @@ class SelectingWorksPhase:
                 continue
             year = _work_year(work)
             if year is not None and not (scope.year_from <= year <= scope.year_to):
+                continue
+            # Mega-author works may arrive with a truncated authorship list, so
+            # an empty role is genuinely unknown rather than "some co-author".
+            # Skip them instead of guessing them into the important pool.
+            if _as_bool(work.get("authors_truncated")) is True and not str(
+                work.get("author_position") or ""
+            ).strip():
+                ctx.store.append_event(
+                    {
+                        "type": "warning",
+                        "code": "WORK_AUTHOR_ROLE_UNKNOWN",
+                        "paper_id": _work_paper_id(work) or work.get("paper_id"),
+                        "message": (
+                            "skipped work whose authorships were truncated and "
+                            "whose author role is unknown"
+                        ),
+                    }
+                )
                 continue
             # Keep only works where the target author is first or a
             # non-corresponding co-author.  Filtering happens here, before
@@ -644,6 +711,19 @@ class SelectingWorksPhase:
         return PhaseOutcome.advance(
             Phase.COLLECTING_CITATIONS,
             f"selected {len(works)} works",
+        )
+
+    def _warn_page(self, ctx: PhaseContext, page_index: int, message: str) -> None:
+        """Record a failed non-first scan page and keep the works we have."""
+
+        ctx.store.append_event(
+            {
+                "type": "warning",
+                "code": "WORK_PAGE_FAILED",
+                "tool": "list_author_works",
+                "page": page_index,
+                "message": message,
+            }
         )
 
 
@@ -904,7 +984,7 @@ def _candidate_sort_key(
         year_int = int(year) if year is not None else 0
     except (TypeError, ValueError):
         year_int = 0
-    paper_id = str(citing.get("paper_id") or "")
+    paper_id = _candidate_paper_id(candidate)
     proxy, signals, max_h_index, paper_cited = _impact_tiebreak(candidate)
     return (
         -score,
@@ -918,17 +998,16 @@ def _candidate_sort_key(
 
 
 def _importance_has_author_metric(importance: Any) -> bool:
-    """True when enrichment returned at least one author-level metric.
+    """True when enrichment returned a metric for an *important* author.
 
-    Paper citations are copied from the citing record without an API call, so
-    they do not count as a successful *enrichment* here.
+    Pure corresponding authors must not count: their metrics do not make the
+    citation enriched for impact purposes.  Paper citations are copied from
+    the citing record without an API call, so they do not count either.
     """
 
     if not isinstance(importance, dict):
         return False
-    for author in importance.get("authors") or []:
-        if not isinstance(author, dict):
-            continue
+    for author in _important_authors(importance.get("authors") or []):
         if any(
             _metric_value(author, key) is not None
             for key in ("h_index", "cited_by_count", "works_count")
@@ -988,8 +1067,8 @@ class EnrichingImpactPhase:
                 for author in raw_authors:
                     if not isinstance(author, dict):
                         continue
-                    author_id = author.get("author_id")
-                    if isinstance(author_id, str) and author_id and author_id not in author_ids:
+                    author_id = _canonical_author_id(author.get("author_id"))
+                    if author_id and author_id not in author_ids:
                         author_ids.append(author_id)
 
         metrics_by_id: dict[str, dict[str, Any]] = {}
@@ -1014,7 +1093,10 @@ class EnrichingImpactPhase:
             data = _data(payload)
             for author in data.get("authors") or []:
                 if isinstance(author, dict) and author.get("author_id"):
-                    metrics_by_id[str(author["author_id"])] = dict(author)
+                    key = _canonical_author_id(author["author_id"]) or str(
+                        author["author_id"]
+                    )
+                    metrics_by_id[key] = dict(author)
 
         for candidate in pool:
             candidate["importance"] = _build_importance(ctx, candidate, metrics_by_id)
@@ -1156,7 +1238,7 @@ def _build_importance(
     for raw in raw_authors:
         if not isinstance(raw, dict):
             continue
-        author_id = raw.get("author_id")
+        author_id = _canonical_author_id(raw.get("author_id")) or raw.get("author_id")
         metrics = metrics_by_id.get(str(author_id)) if author_id else None
         affiliations = []
         if isinstance(metrics, dict):
@@ -1176,7 +1258,7 @@ def _build_importance(
                 "works_count": _metric_value(metrics or {}, "works_count"),
                 "affiliations": affiliations,
                 "author_position": raw.get("author_position"),
-                "is_corresponding": raw.get("is_corresponding"),
+                "is_corresponding": _as_bool(raw.get("is_corresponding")),
             }
         )
 
@@ -1189,8 +1271,8 @@ def _build_importance(
     important = _important_authors(authors)
     metric_sources: set[str] = set()
     for author in important:
-        author_id = author.get("author_id")
-        metrics = metrics_by_id.get(str(author_id)) if author_id else None
+        author_id = _canonical_author_id(author.get("author_id"))
+        metrics = metrics_by_id.get(author_id) if author_id else None
         if not isinstance(metrics, dict):
             continue
         for source in metrics.get("sources") or []:
@@ -1307,6 +1389,11 @@ class FetchingFulltextPhase:
         coverage = ctx.citations.setdefault("coverage", {})
         coverage["fulltexts_total"] = total
         coverage["fulltexts_done"] = 0
+        # Persist totals before the first attempt: a BudgetExhausted on the
+        # first ``get_fulltext`` propagates, and citations.json/status must
+        # already report total with done=0 instead of the previous values.
+        ctx.write_citations()
+        ctx.save_status()
 
         done = 0
         for group in attempts:
@@ -1346,11 +1433,18 @@ class FetchingFulltextPhase:
                 continue
 
             error = _payload_error(payload)
+            data = _data(payload)
+            if not error and not (
+                isinstance(data, dict) and data.get("text_sha256")
+            ):
+                # ``ok`` with no text hash is a false success: treat it as a
+                # failed attempt (the slot is spent, no backfill).
+                error = "empty fulltext payload"
             if error:
                 self._apply_failure(instances, error)
                 self._warn(ctx, paper_id, error)
             else:
-                self._apply_success(instances, _data(payload))
+                self._apply_success(instances, data)
             self._refresh_instances(instances)
             done += 1
             self._record_progress(ctx, coverage, done)
@@ -1385,6 +1479,17 @@ class FetchingFulltextPhase:
         for _, candidate in instances:
             candidate["fulltext_checked"] = False
             candidate["fulltext_error"] = message
+            # Clear stale success fields from any earlier fetch so a failed
+            # candidate never advertises a text/parser it no longer has.
+            for key in (
+                "text_sha256",
+                "pdf_sha256",
+                "parser",
+                "parser_version",
+                "fulltext_version",
+                "source",
+            ):
+                candidate.pop(key, None)
 
     @staticmethod
     def _refresh_instances(
@@ -1540,7 +1645,12 @@ class RecordingEvidencePhase:
         for work in ctx.citations.get("works") or []:
             if not isinstance(work, dict):
                 continue
-            target = _canonical_paper_id(work.get("target_paper_id"))
+            # Older works may only carry paper_id/versions instead of
+            # target_paper_id; fall back to the same resolver used when
+            # selecting works.
+            target = _canonical_paper_id(
+                _first(_work_paper_id(work), work.get("target_paper_id"))
+            )
             for candidate in work.get("candidates") or []:
                 if not isinstance(candidate, dict):
                     continue
@@ -1566,19 +1676,22 @@ class RecordingEvidencePhase:
         for item in evidence:
             if not isinstance(item, dict):
                 continue
-            target = _canonical_paper_id(
-                _first(
-                    item.get("target_paper_id"),
-                    _get_nested(item, "target", "paper_id"),
-                )
-            )
-            citing = _canonical_paper_id(
-                _first(
-                    item.get("citing_paper_id"),
-                    _get_nested(item, "citing", "paper_id"),
-                )
-            )
-            importance = lookup.get((target, citing))
+            targets = [
+                _canonical_paper_id(item.get("target_paper_id")),
+                _canonical_paper_id(_get_nested(item, "target", "paper_id")),
+            ]
+            citings = [
+                _canonical_paper_id(item.get("citing_paper_id")),
+                _canonical_paper_id(_get_nested(item, "citing", "paper_id")),
+            ]
+            importance = None
+            for target in targets:
+                for citing in citings:
+                    if target and citing and (target, citing) in lookup:
+                        importance = lookup[(target, citing)]
+                        break
+                if importance is not None:
+                    break
             if importance is None:
                 continue
             # Deterministic override: the current candidate's role-filtered
@@ -1731,12 +1844,20 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         # Role-based primary author: first author, else the first important
         # co-author in list order.  Never chosen by h-index.
         primary_author = _primary_author(_important_authors(candidates))
+    paper = author.get("paper") if isinstance(author.get("paper"), dict) else {}
     if has_author_list:
         # The assessment owns the author columns; do not fall back to the old
         # top-level evidence fields even when no important author exists.
         author_name = primary_author.get("name")
         author_h_index = primary_author.get("h_index")
         author_cited_by_count = primary_author.get("cited_by_count")
+        author_is_high_impact = _first(
+            author.get("is_high_impact"), author.get("is_high_impact_proxy")
+        )
+        author_signals_value = author_signals
+        paper_cited_by_count = _first(
+            author.get("paper_cited_by_count"), paper.get("cited_by_count")
+        )
     else:
         # Legacy evidence without an author list keeps the old fallback.
         author_name = _first(evidence.get("author_name"), author.get("name"))
@@ -1744,7 +1865,17 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         author_cited_by_count = _first(
             evidence.get("author_cited_by_count"), author.get("cited_by_count")
         )
-    paper = author.get("paper") if isinstance(author.get("paper"), dict) else {}
+        author_is_high_impact = _first(
+            evidence.get("author_is_high_impact"),
+            author.get("is_high_impact"),
+            author.get("is_high_impact_proxy"),
+        )
+        author_signals_value = _first(evidence.get("author_signals"), author_signals)
+        paper_cited_by_count = _first(
+            evidence.get("paper_cited_by_count"),
+            author.get("paper_cited_by_count"),
+            paper.get("cited_by_count"),
+        )
     verification = str(evidence.get("verification") or "").lower()
     source_sha256 = _first(
         evidence.get("source_sha256"), source.get("source_sha256")
@@ -1781,19 +1912,11 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         "parser_version": _first(evidence.get("parser_version"), source.get("parser_version")),
         "retrieved_at": _first(evidence.get("retrieved_at"), source.get("retrieved_at")),
         "author_name": author_name,
-        "author_is_high_impact": _first(
-            evidence.get("author_is_high_impact"),
-            author.get("is_high_impact"),
-            author.get("is_high_impact_proxy"),
-        ),
-        "author_signals": _first(evidence.get("author_signals"), author_signals),
+        "author_is_high_impact": author_is_high_impact,
+        "author_signals": author_signals_value,
         "author_h_index": author_h_index,
         "author_cited_by_count": author_cited_by_count,
-        "paper_cited_by_count": _first(
-            evidence.get("paper_cited_by_count"),
-            author.get("paper_cited_by_count"),
-            paper.get("cited_by_count"),
-        ),
+        "paper_cited_by_count": paper_cited_by_count,
         "notes": evidence.get("notes"),
     }
     return ["" if values[column] is None else values[column] for column in EVIDENCE_CSV_COLUMNS]
@@ -1903,6 +2026,9 @@ class FinalizingPhase:
     ) -> dict[str, Any]:
         works = citations.get("works") if isinstance(citations.get("works"), list) else []
         previous = citations.get("coverage") if isinstance(citations.get("coverage"), dict) else {}
+        # ``fulltext_checked`` counts candidate instances (a citing paper
+        # selected under two works counts twice), while ``fulltexts_total`` /
+        # ``fulltexts_done`` count unique-paper attempts.
         fulltext_checked = 0
         unknown = 0
         impact_pool = 0

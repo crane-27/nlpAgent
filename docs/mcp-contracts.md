@@ -2,7 +2,7 @@
 
 > 状态：实现契约，P1–P5 并行开发依据。  
 > 代码接口以 `src/mcp_tools/contracts.py` 为准；本文件补充数据形状、语义和文件归属。  
-> 不在本阶段修改 `docs/initialPlan.md` 的冻结契约；如有冲突，以 `initialPlan.md` 为准并先报告。
+> 不在本阶段修改 `docs/history_docs/initialPlan.md` 的冻结契约；如有冲突，以 `initialPlan.md` 为准并先报告。
 
 ---
 
@@ -194,8 +194,21 @@ ToolResult(
 ### 3.3 `list_author_works`
 
 - 只返回目标 author_id 的作品。
-- 年份过滤、排序、游标分页。
+- 年份过滤、排序、游标分页；`next_cursor` 优先由 `meta.page` / `meta.per_page` / `meta.count`
+  计算，`count` 缺失时整页续页、短页停止。
 - 合并 arXiv/published 版本；规范 ID 不带 `vN`。
+- 每篇 work 保留**目标作者**在该论文中的角色字段：
+  - `author_position`：`first` / `middle` / `last`（缺失为 `null`）；
+  - `is_corresponding`：`true` / `false` / `null`。解析接受 bool、整数 `0/1` 或字符串
+    `true/false/1/0/yes/no`，非法值归一为 `null`，不使用 `bool(...)` 真值强转。
+  - `authors_truncated`：OpenAlex list 端点的 `is_authors_truncated`，表示 authorships
+    被上游截断。
+- **mega-author 补全**：当 `authors_truncated=true` 且目标作者角色缺失时，provider 回源
+  单作品端点（`/works/{id}`）补全角色；补全失败保留 `authors_truncated=true` 且
+  `author_position=null`，由上层跳过（`WORK_AUTHOR_ROLE_UNKNOWN`），不猜角色。
+- 上层 `SelectingWorksPhase` 用角色字段做方案 C **逐作者**过滤：first 永远重要；非 first
+  且 `is_corresponding=true` 的纯通讯作者排除；middle/last/未知位置且非通讯作者算共同作者。
+  过滤发生在 `max_works` 截断之前。
 
 ### 3.4 `resolve_paper` / `get_paper`
 
@@ -239,8 +252,19 @@ ToolResult(
 ### 4.3 Writer
 
 - `report_rules.py` 提供共享校验：章节解析、`[E####]`、3.x 覆盖、状态矩阵。
-- 1–6 节所有 E 必须存在；3.2/3.3 禁止 `needs_review`/`metadata_only`/`unknown`；3.4/5 允许；4 只允许 `verified`；6 允许但 `needs_review` 需标“未验证”。
+- **role 解析**：role 只认 `3.x.y` 的第三段（`3.1.2` 与 `3.1.2.1` 都是 role `3.2`）；
+  2 级 `3.x` 标题是 work 标题而非 role，直接挂在其下的引用回退到 generic `3`，
+  **不享受** `3.x.1`/`3.x.4`/第 5/6 节的未核查豁免。
+- 1–6 节所有 E 必须存在；3.2/3.3 禁止 `needs_review`/`metadata_only`/`unknown`；
+  `3.x.1` 允许 `metadata_only`/`needs_review`/`unknown`（`UNVERIFIED_ALLOWED`）；
+  3.4/5 允许；4 只允许 `verified`；6 允许但 `needs_review` 需标“未验证”。
 - 每个 3.x 至少一个 E，或 `3.x.1` 有 `returned=0`；只有无证据的 3.x 才额外要求 `3.x.1` 覆盖说明。
+- **relation 与章节匹配（warning）**：`3.x.2` 只引用 `background`/`data_reuse` → warning；
+  `3.x.3` 不含 `background`/`limitation`/`data_reuse`（如只写 `method_use`）→ warning；
+  `3.x.2` relations 为空不给误导 warning。
+- **冲突 relation**：`record_evidence` 在 `schemas.py` 与 `evidence.py` 两层都拒绝
+  `positive_evaluation + limitation`（`unknown` + 其他同样拒绝）；旧账本若仍含此类组合，
+  `report_rules` 报 `conflicting_relations` **error** 阻断最终化。
 - `write_report` / `read_report` / `edit_report` 要求服务端绑定 session（`runtime.session_id` 或 `CITEAGENT_SESSION_ID`）；未绑定返回 `session_id_required`，参数与绑定 session 不一致返回 `session_mismatch`。
 - `write_report` 默认不覆盖；`edit_report` 字面替换 + 重新校验 + 原子替换。
 - 报告最大 200 KB；失败保留原文件。

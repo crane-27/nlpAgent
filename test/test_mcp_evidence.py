@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from src.core.errors import (
     CitationEdgeNotFound,
@@ -369,3 +370,42 @@ async def test_list_and_get_evidence(ledger) -> None:
 
     with pytest.raises(NotFound):
         await service.get_evidence(GetEvidenceInput(evidence_id="E9999"))
+
+
+def test_record_evidence_input_rejects_conflicting_relations() -> None:
+    with pytest.raises(ValidationError) as exc:
+        RecordEvidenceInput(
+            target_paper_id=TARGET,
+            citing_paper_id=CITING,
+            quote="We adopt the proposed method",
+            claim_zh="既肯定又批评。",
+            relations=[Relation.POSITIVE_EVALUATION, Relation.LIMITATION],
+            source_sha256="sha256:" + "0" * 64,
+            verification=Verification.FULLTEXT,
+        )
+    assert "contradictory" in str(exc.value)
+
+
+@pytest.mark.anyio
+async def test_service_rejects_conflicting_relations_without_schema(ledger) -> None:
+    service = ledger["service"]
+    bypass = RecordEvidenceInput.model_construct(
+        target_paper_id=TARGET,
+        citing_paper_id=CITING,
+        quote="We adopt the proposed method",
+        locator={},
+        claim_zh="既肯定又批评。",
+        relations=[Relation.POSITIVE_EVALUATION, Relation.LIMITATION],
+        source_sha256=ledger["fulltext_sha"],
+        verification=Verification.FULLTEXT,
+        needs_review=False,
+        author_assessment=None,
+        notes="",
+    )
+
+    with pytest.raises(InvalidArgument) as exc:
+        await service.record_evidence(bypass)
+
+    assert exc.value.details.get("reason") == "conflicting_relations"
+    path = session_root(ledger["store"].runs_dir, SESSION_ID) / "evidence.json"
+    assert not path.exists()

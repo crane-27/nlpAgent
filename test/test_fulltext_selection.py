@@ -12,6 +12,7 @@ import pytest
 
 from src.config import AppConfig
 from src.core.budget import BudgetTracker
+from src.core.errors import BudgetExhausted
 from src.core.models import Budget, Phase, ScholarInput, SessionRequest
 from src.core.orchestrator import PhaseContext
 from src.core.phases import FetchingFulltextPhase
@@ -72,17 +73,19 @@ def _context(
     mcp: FakeMCP,
     *,
     max_fulltexts: int,
+    budget: Budget | None = None,
 ) -> PhaseContext:
+    budget = budget or Budget(max_llm_calls=10, max_tool_calls=10)
     request = SessionRequest(
         scholar=ScholarInput(name="Ada Lovelace"),
         scope={"max_fulltexts": max_fulltexts},
-        budget=Budget(max_llm_calls=10, max_tool_calls=10),
+        budget=budget,
     )
     return PhaseContext(
         store=store,
         request=request,
         status=store.read_status(),
-        budget=BudgetTracker(Budget(max_llm_calls=10, max_tool_calls=10)),
+        budget=BudgetTracker(budget),
         llm=None,  # type: ignore[arg-type]
         mcp=mcp,
         config=config,
@@ -97,12 +100,13 @@ async def _run(
     handlers: dict,
     *,
     max_fulltexts: int,
+    budget: Budget | None = None,
 ):
     store = prepare_session(tmp_path, session_id, phase=Phase.FETCHING_FULLTEXT)
     store.write_document("citations.json", citations)
     config = AppConfig(runs_dir=str(tmp_path / "runs"))
     mcp = FakeMCP(handlers)
-    ctx = _context(store, config, mcp, max_fulltexts=max_fulltexts)
+    ctx = _context(store, config, mcp, max_fulltexts=max_fulltexts, budget=budget)
     outcome = await FetchingFulltextPhase().run(ctx)
     return outcome, store, ctx
 
@@ -352,3 +356,209 @@ async def test_total_is_capped_by_max_fulltexts(tmp_path: Path) -> None:
     assert stored["coverage"]["fulltexts_done"] == 2
     assert store.read_status().progress.fulltexts_total == 2
     assert ctx.status.progress.fulltexts_done == 2
+
+
+async def test_doi_case_variants_dedupe_to_one_fetch_and_update_both(
+    tmp_path: Path,
+) -> None:
+    """Canonical paper id: DOI case must not defeat cross-work dedupe."""
+
+    upper = _candidate("doi:10.1000/ABC", citation_count=200, year=2024)
+    lower = _candidate("doi:10.1000/abc", citation_count=200, year=2024)
+    citations = {
+        "schema_version": "1.0",
+        "works": [
+            _work("doi:10.1000/target1", [upper]),
+            _work("doi:10.1000/target2", [lower]),
+        ],
+        "coverage": {},
+    }
+    calls: list[str] = []
+
+    def handler(args: dict) -> dict:
+        calls.append(args["paper_id"])
+        return _fulltext_ok(args["paper_id"])
+
+    outcome, store, _ = await _run(
+        tmp_path,
+        "ses_ftcase1",
+        citations,
+        {"get_fulltext": handler},
+        max_fulltexts=5,
+    )
+
+    assert outcome.next_phase == Phase.RECORDING_EVIDENCE
+    # One canonical paper -> exactly one fetch.
+    assert calls == ["doi:10.1000/abc"]
+    stored = store.read_document("citations.json")
+    for work in stored["works"]:
+        candidate = work["candidates"][0]
+        assert candidate["fulltext_checked"] is True
+        assert work["fulltext_checked"] == 1
+    assert stored["coverage"]["fulltexts_total"] == 1
+    assert stored["coverage"]["fulltexts_done"] == 1
+
+
+async def test_failure_clears_stale_success_fields(tmp_path: Path) -> None:
+    """A failed re-fetch must not keep the previous fetch's success fields."""
+
+    stale = _candidate("doi:10.1000/stale", citation_count=500, year=2025)
+    stale.update(
+        {
+            "fulltext_checked": True,
+            "text_sha256": "sha256:old-text",
+            "pdf_sha256": "sha256:old-pdf",
+            "parser": "grobid",
+            "parser_version": "0.8",
+            "fulltext_version": "preprint",
+            "source": "arxiv_pdf",
+        }
+    )
+    citations = {
+        "schema_version": "1.0",
+        "works": [_work("doi:10.1000/target", [stale])],
+        "coverage": {},
+    }
+
+    def handler(args: dict) -> dict:
+        return {"ok": False, "error": {"message": "pdf unavailable"}}
+
+    outcome, store, _ = await _run(
+        tmp_path,
+        "ses_ftstale1",
+        citations,
+        {"get_fulltext": handler},
+        max_fulltexts=1,
+    )
+
+    assert outcome.next_phase == Phase.RECORDING_EVIDENCE
+    stored = store.read_document("citations.json")
+    candidate = stored["works"][0]["candidates"][0]
+    assert candidate["fulltext_checked"] is False
+    assert candidate["fulltext_error"] == "pdf unavailable"
+    for key in (
+        "text_sha256",
+        "pdf_sha256",
+        "parser",
+        "parser_version",
+        "fulltext_version",
+        "source",
+    ):
+        assert key not in candidate
+
+
+@pytest.mark.parametrize("payload", [{"ok": True}, {"ok": True, "data": {}}])
+async def test_ok_without_text_is_treated_as_failure(
+    tmp_path: Path, payload: dict
+) -> None:
+    """``ok`` with no text hash is a false success: fail, spend slot, no backfill."""
+
+    failing = _candidate("doi:10.1000/failing", citation_count=500, year=2025)
+    later = _candidate("doi:10.1000/later", citation_count=1, year=2015)
+    citations = {
+        "schema_version": "1.0",
+        "works": [_work("doi:10.1000/target", [failing, later])],
+        "coverage": {},
+    }
+    calls: list[str] = []
+
+    def handler(args: dict) -> dict:
+        calls.append(args["paper_id"])
+        return payload
+
+    outcome, store, _ = await _run(
+        tmp_path,
+        "ses_ftempty1",
+        citations,
+        {"get_fulltext": handler},
+        max_fulltexts=1,
+    )
+
+    assert outcome.next_phase == Phase.RECORDING_EVIDENCE
+    assert calls == ["doi:10.1000/failing"]
+    stored = store.read_document("citations.json")
+    work = stored["works"][0]
+    first, second = work["candidates"]
+    assert first["fulltext_checked"] is False
+    assert first["fulltext_error"] == "empty fulltext payload"
+    assert "fulltext_error" not in second
+    assert work["fulltext_checked"] == 0
+    assert stored["coverage"]["fulltexts_total"] == 1
+    assert stored["coverage"]["fulltexts_done"] == 1
+
+    warnings = [
+        event
+        for event in store.read_events()
+        if event.get("type") == "warning" and event.get("code") == "FULLTEXT_FAILED"
+    ]
+    assert len(warnings) == 1
+    assert warnings[0]["message"] == "empty fulltext payload"
+
+
+async def test_zero_max_fulltexts_makes_no_calls(tmp_path: Path) -> None:
+    """A zero budget reports 0/0 without calling ``get_fulltext``."""
+
+    candidate = _candidate("doi:10.1000/zero", citation_count=100, year=2024)
+    citations = {
+        "schema_version": "1.0",
+        "works": [_work("doi:10.1000/target", [candidate])],
+        "coverage": {},
+    }
+    calls: list[str] = []
+
+    def handler(args: dict) -> dict:
+        calls.append(args["paper_id"])
+        return _fulltext_ok(args["paper_id"])
+
+    outcome, store, ctx = await _run(
+        tmp_path,
+        "ses_ftzero1",
+        citations,
+        {"get_fulltext": handler},
+        max_fulltexts=0,
+    )
+
+    assert outcome.next_phase == Phase.RECORDING_EVIDENCE
+    assert calls == []
+    stored = store.read_document("citations.json")
+    assert stored["coverage"]["fulltexts_total"] == 0
+    assert stored["coverage"]["fulltexts_done"] == 0
+    assert store.read_status().progress.fulltexts_total == 0
+    assert store.read_status().progress.fulltexts_done == 0
+    assert ctx.status.progress.fulltexts_done == 0
+
+
+async def test_budget_exhausted_persists_totals_before_first_attempt(
+    tmp_path: Path,
+) -> None:
+    """Exhausting the tool budget on attempt 1 still leaves total/done on disk."""
+
+    candidate = _candidate("doi:10.1000/expensive", citation_count=500, year=2025)
+    citations = {
+        "schema_version": "1.0",
+        "works": [_work("doi:10.1000/target", [candidate])],
+        "coverage": {"fulltexts_total": 99, "fulltexts_done": 99},
+    }
+    store = prepare_session(tmp_path, "ses_ftbudget1", phase=Phase.FETCHING_FULLTEXT)
+    store.write_document("citations.json", citations)
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    mcp = FakeMCP({"get_fulltext": lambda args: _fulltext_ok(args["paper_id"])})
+    ctx = _context(
+        store,
+        config,
+        mcp,
+        max_fulltexts=5,
+        budget=Budget(max_llm_calls=10, max_tool_calls=0),
+    )
+
+    with pytest.raises(BudgetExhausted):
+        await FetchingFulltextPhase().run(ctx)
+
+    stored = store.read_document("citations.json")
+    assert stored["coverage"]["fulltexts_total"] == 1
+    assert stored["coverage"]["fulltexts_done"] == 0
+    status = store.read_status()
+    assert status.progress.fulltexts_total == 1
+    assert status.progress.fulltexts_done == 0
+    # The budget check fires before the handler; nothing was fetched.
+    assert mcp.calls == []

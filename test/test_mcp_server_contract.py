@@ -92,6 +92,13 @@ async def test_server_exposes_full_tool_surface(tmp_path: Path) -> None:
         assert unknown.payload["error"]["code"] == "INVALID_ARGUMENT"
         assert unknown.payload["error"]["details"]["unknown"] == ["bogus"]
 
+        authors_unknown = await client.call_tool(
+            "get_authors", {"author_ids": ["openalex:A1"], "bogus": 1}
+        )
+        assert authors_unknown.payload["ok"] is False
+        assert authors_unknown.payload["error"]["code"] == "INVALID_ARGUMENT"
+        assert authors_unknown.payload["error"]["details"]["unknown"] == ["bogus"]
+
         wrong_type = await client.call_tool(
             "search_scholars", {"name": "Ada", "limit": "abc"}
         )

@@ -418,6 +418,61 @@ async def test_finalizing_rejects_matrix_violation(tmp_path: Path) -> None:
     assert not (store.root / "evidence.csv").exists()
 
 
+async def test_finalizing_coverage_counts_instances_not_unique_papers(
+    tmp_path: Path,
+) -> None:
+    """Same paper selected under two works: checked=2, unique attempts=1."""
+
+    store = prepare_session(tmp_path, "ses_ftfinal1", phase=Phase.WRITING_REPORT)
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "session_id": store.session_id,
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1/x",
+                    "target_title": "X",
+                    "collected": True,
+                    "candidates": [
+                        {
+                            "paper_id": "doi:10.1/y",
+                            "citing_paper": {"paper_id": "doi:10.1/y"},
+                            "fulltext_checked": True,
+                        }
+                    ],
+                },
+                {
+                    "target_paper_id": "doi:10.1/z",
+                    "target_title": "Z",
+                    "collected": True,
+                    "candidates": [
+                        {
+                            "paper_id": "doi:10.1/y",
+                            "citing_paper": {"paper_id": "doi:10.1/y"},
+                            "fulltext_checked": True,
+                        }
+                    ],
+                },
+            ],
+            "coverage": {"fulltexts_total": 1, "fulltexts_done": 1},
+        },
+    )
+    store.write_document("evidence.json", _evidence(store.session_id))
+    store.write_document("report.md", _report(missing=False))
+
+    outcome = await FinalizingPhase().run(_context(store))
+
+    assert outcome.error is None
+    assert outcome.next_phase == Phase.COMPLETED
+    coverage = store.read_document("manifest.json")["coverage"]
+    # Two candidate instances (same citing paper across two works) succeeded...
+    assert coverage["fulltext_checked"] == 2
+    # ...but only one unique paper was attempted.
+    assert coverage["fulltexts_total"] == 1
+    assert coverage["fulltexts_done"] == 1
+
+
 def test_normalize_candidate_preserves_unknown_influential() -> None:
     candidate = _normalize_candidate(
         {

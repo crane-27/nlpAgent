@@ -16,6 +16,7 @@ from src.mcp_tools.schemas import (
     SearchScholarsInput,
 )
 from src.mcp_tools.search.scholars import ScholarServiceImpl
+from src.mcp_tools.search.works import filter_and_sort_works, merge_works
 
 
 class FakeProviderBundle:
@@ -537,3 +538,83 @@ async def test_get_authors_passes_batch_and_keeps_missing() -> None:
     assert result.data["authors"][0]["h_index"] == 45
     assert result.data["missing"] == ["openalex:A404"]
     assert bundle.calls == [("get_authors", {"author_ids": ["openalex:A1", "openalex:A404"]})]
+
+
+def _role_work(
+    paper_id: str,
+    *,
+    position: Any,
+    corresponding: Any,
+    year: int | None = 2020,
+) -> dict[str, Any]:
+    return {
+        "paper_id": paper_id,
+        "title": paper_id,
+        "year": year,
+        "external_ids": {},
+        "versions": [],
+        "oa_locations": [],
+        "author_position": position,
+        "is_corresponding": corresponding,
+    }
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [
+        (("middle", True), ("first", False)),
+        (("first", False), ("middle", True)),
+    ],
+)
+def test_merge_versions_prefers_first_position_as_pair(
+    left: tuple[str, bool], right: tuple[str, bool]
+) -> None:
+    works = [
+        _role_work("doi:10.1/x", position=left[0], corresponding=left[1]),
+        _role_work("doi:10.1/x", position=right[0], corresponding=right[1]),
+    ]
+    merged = merge_works(works)
+    assert len(merged) == 1
+    # "first" always wins, and its own corresponding flag comes along.
+    assert merged[0]["author_position"] == "first"
+    assert merged[0]["is_corresponding"] is False
+
+
+def test_merge_versions_does_not_mix_position_and_corresponding() -> None:
+    merged = merge_works(
+        [
+            _role_work("doi:10.1/x", position="last", corresponding=True),
+            _role_work("doi:10.1/x", position=None, corresponding=False),
+        ]
+    )[0]
+    assert (merged["author_position"], merged["is_corresponding"]) == ("last", True)
+
+    merged = merge_works(
+        [
+            _role_work("doi:10.1/x", position=None, corresponding=True),
+            _role_work("doi:10.1/x", position="middle", corresponding=False),
+        ]
+    )[0]
+    assert (merged["author_position"], merged["is_corresponding"]) == ("middle", False)
+
+    # Two non-first copies: keep the first non-empty pair, never borrow a flag.
+    merged = merge_works(
+        [
+            _role_work("doi:10.1/x", position="middle", corresponding=True),
+            _role_work("doi:10.1/x", position="last", corresponding=False),
+        ]
+    )[0]
+    assert (merged["author_position"], merged["is_corresponding"]) == ("middle", True)
+
+
+def test_filter_and_sort_works_keeps_missing_year() -> None:
+    works = [
+        _role_work("doi:10.1/missing", position="first", corresponding=False, year=None),
+        _role_work("doi:10.1/old", position="first", corresponding=False, year=1990),
+        _role_work("doi:10.1/ok", position="first", corresponding=False, year=2015),
+    ]
+    filtered = filter_and_sort_works(works, year_from=2000, year_to=2020)
+    assert {item["paper_id"] for item in filtered} == {
+        "doi:10.1/missing",
+        "doi:10.1/ok",
+    }

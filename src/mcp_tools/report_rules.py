@@ -14,8 +14,8 @@ The rules mirror ``docs/initialPlan.md`` 4.4 / 5.11-5.14 and
 * contradictory relation sets (``positive_evaluation`` + ``limitation``,
   ``unknown`` + a concrete relation) are hard errors;
 * a relation that does not fit its subsection role (``3.x.2`` backed only by
-  background relations, ``3.x.3`` backed only by ``positive_evaluation``)
-  only produces a warning, so older reports stay valid.
+  background relations, ``3.x.3`` without any background/limitation/data_reuse
+  relation) only produces a warning, so older reports stay valid.
 
 The module has no I/O and no dependency on the session store so both callers
 can use the exact same predicate.
@@ -36,8 +36,8 @@ _RETURNED_ZERO_RE = re.compile(r"returned\s*=\s*0\b", re.IGNORECASE)
 
 VALIDATED_SECTIONS = frozenset({"1", "2", "3", "4", "5", "6"})
 # ``needs_review`` / ``metadata_only`` / ``unknown`` may only appear in
-# 3.x.4, section 5 and section 6.
-UNVERIFIED_ALLOWED = frozenset({"3.4", "5", "6"})
+# 3.x.1 (coverage/method-hits block) and 3.x.4, plus sections 5 and 6.
+UNVERIFIED_ALLOWED = frozenset({"3.1", "3.4", "5", "6"})
 # Relations that justify a ``3.x.2`` substantive-positive block.
 POSITIVE_RELATIONS = frozenset({"positive_evaluation", "method_use", "extension"})
 
@@ -146,15 +146,16 @@ def _work_key(path: tuple[int, ...] | None) -> str | None:
 def _role_of(ref: _Ref) -> str | None:
     """Return the matrix role for a reference.
 
-    Standard reports use ``3.<work>`` work headings and ``3.<work>.<role>``
-    subsections, so the role is the last path component.  Literal ``3.2`` /
-    ``3.3`` / ``3.4`` headings are treated the same way, which keeps the
-    shorthand in the contract working for both layouts.
+    Standard reports use a ``### 3.<work>`` work heading with
+    ``#### 3.<work>.<role>`` subsections, so the role is the third path
+    component (``3.1.2`` and ``3.1.2.1`` both mean role ``3.2``).  A two-level
+    ``3.x`` heading is a work title, not a role, so references directly below it
+    fall back to the generic ``3`` role and get no matrix exemption.
     """
 
     if ref.section == "3":
-        if ref.path and len(ref.path) >= 2:
-            return f"3.{ref.path[-1]}"
+        if ref.path and len(ref.path) >= 3 and ref.path[0] == 3:
+            return f"3.{ref.path[2]}"
         return "3"
     return ref.section
 
@@ -434,8 +435,8 @@ def validate_report(
 
     # Relation/section fit is advisory only: a 3.x.2 block should rest on at
     # least one positive/method/extension relation, and a 3.x.3 block should
-    # not cite nothing but positive_evaluation.  Warnings keep older reports
-    # valid while the prompt-side relation definitions settle.
+    # contain at least one background/limitation/data_reuse relation.  Warnings
+    # keep older reports valid while the prompt-side definitions settle.
     block_relations: dict[tuple[str, str], set[str]] = {}
     for ref in all_refs:
         role = _role_of(ref)
@@ -448,16 +449,20 @@ def validate_report(
         block_relations.setdefault(key, set()).update(_relations(record))
 
     for (label, role), relations in block_relations.items():
-        if role == "3.2" and not relations & POSITIVE_RELATIONS:
+        if role == "3.2" and relations and not relations & POSITIVE_RELATIONS:
             warnings.append(
                 f"{label} is a substantive-positive block but its evidence "
                 "lacks positive_evaluation/method_use/extension and looks "
                 "like background/data_reuse only"
             )
-        elif role == "3.3" and relations and relations <= {"positive_evaluation"}:
+        elif (
+            role == "3.3"
+            and relations
+            and not relations & {"background", "limitation", "data_reuse"}
+        ):
             warnings.append(
-                f"{label} is a background/limitation block but cites only "
-                "positive_evaluation evidence"
+                f"{label} is a background/limitation block but its evidence "
+                "has no background/limitation/data_reuse relation"
             )
 
     # Section 6 may list needs_review rows, but each such row must say 未验证.

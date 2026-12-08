@@ -595,3 +595,90 @@ async def test_selecting_works_without_role_information_keeps_works(
     ]
     assert chosen[0]["author_position"] is None
     assert chosen[0]["is_corresponding"] is None
+
+
+async def test_selecting_works_skips_truncated_unknown_role_with_warning(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_select5", phase=Phase.SELECTING_WORKS)
+    truncated = _selection_work("doi:10.1000/truncated", 100)
+    truncated["authors_truncated"] = True
+    unknown = _selection_work("doi:10.1000/unknown", 10)
+    works = [truncated, unknown]
+    mcp = FakeMCP(
+        {
+            "list_author_works": lambda args: {
+                "ok": True,
+                "data": {"works": works, "next_cursor": None},
+            }
+        }
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    outcome = await SelectingWorksPhase().run(_selection_context(store, config, mcp))
+
+    assert outcome.next_phase == Phase.COLLECTING_CITATIONS
+    chosen = store.read_document("citations.json")["works"]
+    assert [work["target_paper_id"] for work in chosen] == [
+        "doi:10.1000/unknown"
+    ]
+    warnings = [
+        event
+        for event in store.read_events()
+        if event.get("code") == "WORK_AUTHOR_ROLE_UNKNOWN"
+    ]
+    assert len(warnings) == 1
+    assert warnings[0]["paper_id"] == "doi:10.1000/truncated"
+
+
+async def test_selecting_works_continues_when_later_page_fails(
+    tmp_path: Path,
+) -> None:
+    from src.core.errors import UpstreamError
+
+    store = prepare_session(tmp_path, "ses_select6", phase=Phase.SELECTING_WORKS)
+    first_page = [
+        _selection_work("doi:10.1000/first0", 50, position="first", corresponding=False)
+    ]
+
+    def list_author_works(args):
+        if args.get("cursor") is None:
+            return {"ok": True, "data": {"works": first_page, "next_cursor": "2"}}
+        raise UpstreamError("page 2 failed")
+
+    mcp = FakeMCP({"list_author_works": list_author_works})
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    outcome = await SelectingWorksPhase().run(_selection_context(store, config, mcp))
+
+    assert outcome.error is None
+    assert outcome.next_phase == Phase.COLLECTING_CITATIONS
+    chosen = store.read_document("citations.json")["works"]
+    assert [work["target_paper_id"] for work in chosen] == [
+        "doi:10.1000/first0"
+    ]
+    warnings = [
+        event
+        for event in store.read_events()
+        if event.get("code") == "WORK_PAGE_FAILED"
+    ]
+    assert len(warnings) == 1
+    assert warnings[0]["page"] == 2
+
+
+async def test_selecting_works_fails_when_first_page_fails(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_select7", phase=Phase.SELECTING_WORKS)
+    mcp = FakeMCP(
+        {
+            "list_author_works": lambda args: {
+                "ok": False,
+                "error": {"message": "page 1 failed"},
+            }
+        }
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    outcome = await SelectingWorksPhase().run(_selection_context(store, config, mcp))
+
+    assert outcome.error is not None
+    assert "page 1 failed" in outcome.error.message

@@ -1,10 +1,10 @@
 # citeAgent Orchestrator 与 LLM 接入说明
 
-> **状态说明（2026-12-05）**：本文档记录 0.2.0 的实现细节；真实端到端运行、最新修复与当前测试数（198 passed）见 `README.md` 和 `docs/handover.md`。
-> 版本：0.2.0
-> 日期：2026-12-05
+> **状态说明（2026-12-08）**：本文档记录 0.3.0 的实现细节；真实端到端运行、最新修复与当前测试数（282 passed）见 `README.md` 和 `docs/history_docs/handover.md`。
+> 版本：0.3.0
+> 日期：2026-12-08
 > 对应代码：`src/`、`test/`、`src/mcp_tools/`
-> 配套契约：`docs/mcp-contracts.md`、`docs/initialPlan.md`
+> 配套契约：`docs/mcp-contracts.md`、`docs/history_docs/initialPlan.md`
 > 说明文档用途：记录已实现内容、接口契约、轨迹格式与验证方法，供人工与后续 Agent 交叉核对。
 
 ---
@@ -20,21 +20,20 @@
 - MCP 接入：stdio 客户端、工具发现、JSON Schema → OpenAI function tools、工具调用。
 - `src/mcp_server.py`：单个 stdio MCP server，暴露 Search / Evidence / Writer 三组共 15 个工具。
 - Provider：Semantic Scholar、OpenAlex、arXiv 的 HTTP、字段归一化、缓存与 `api_usage` 统计。
-- Search 服务：学者消歧、作者作品、论文解析、被引检索（S2 contexts/intents，OpenAlex 兜底）。
+- Search 服务：学者消歧、作者作品、论文解析、被引检索（S2 不可用时走 OpenAlex-only）。
 - 全文链：local_pdf → openalex_pdf → arxiv_pdf → s2_full_document；PyMuPDF / pdftotext / GROBID / s2_native。
 - 证据账本：引用边、quote 子串、source hash、关系/证据等级、去重、冲突、`needs_review`。
 - Writer：`write_report` / `read_report` / `edit_report`，共享报告章节矩阵与 `evidence.csv` / `manifest.json` 最终化。
 - 全局缓存：SQLite `cache/cache.db`，authors / papers / aliases / citation_edges / fulltexts / api_calls / negative_cache。
 - 轨迹系统：`events.jsonl`、`status.json`、`llm_logs/`、`tool_logs/`。
 - 校验器：`src/verify.py`，检查序号、引用、hash、请求头、消息合法性、reasoning 保留、脱敏和预算一致性。
-- 测试：当前 180 个 pytest 用例通过。
+- 测试：当前 282 个 pytest 用例通过。
 
 **尚未完成 / 本轮不包含**：
 
 - 真实 LLM 端到端已在 `runs/ses_e2e002` 跑通；极端限流、超时和不同 provider 的 reasoning 差异仍可能影响稳定性。
-- 真实 S2 API key 尚未配置；匿名 `paper/{id}` 可用，`citations` 可能 400/429，系统会按设计回退 OpenAlex（缺失 `contexts`）。
-- 真实 S2 + 真实 OpenAlex + 真实 LLM 已跑通一次（S2 为匿名）；有 key 后仍需补验 contexts/intents 与 `/paper/{id}/full-document`。
-- 报告语义支持性校验：Writer 只保证引用结构、E 编号与状态矩阵；quote 是否真正支持 claim 仍需人工抽查。
+- S2 不可用，系统按 OpenAlex-only 设计和测试；`list_citations` 的 `contexts_available=false`，引用关系只能基于摘要/全文判断。
+- 报告语义支持性校验：Writer 只保证引用结构、E 编号与状态矩阵；prompt/report_rules 已约束 relation，但 quote 是否真正支持 claim 仍需人工抽查。
 - 前端文件协议 / 轮询界面未实现。
 
 ---
@@ -48,7 +47,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 198 passed
+# 282 passed
 
 conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 # 1 passed
@@ -60,7 +59,7 @@ conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
   - ORCID 查询返回 `high / ORCID 精确匹配`。
   - `list_author_works` 能返回真实作品列表与 `total`。
   - `list_citations` 返回 citing papers，方向正确；S2 失败时 `contexts_available=false`。
-- **S2 匿名冒烟**：`paper/{id}` 成功；`citations` 因匿名/字段限制可能 400/429，系统会回退 OpenAlex。
+- **S2 历史冒烟（已不再使用）**：`paper/{id}` 曾成功；`citations` 因匿名/字段限制可能 400/429。当前 S2 不可用，系统按 OpenAlex-only 运行。
 - **本地 mock HTTP 全流程**：真实 `src.mcp_server` + provider + cache + 全文 + evidence + writer + Finalizing，生成 `evidence.csv` / `manifest.json`；仅上游数据是 mock。
 - **真实 LLM + OpenAlex 端到端**：`runs/ses_e2e002` 最终 `completed / COMPLETED`，`verify ok: true`；11 条证据、19 KB 报告。
 
@@ -98,7 +97,7 @@ src/
   mcp_tools/
     contracts.py        # ProviderBundle / 五个 Service 协议
     envelope.py         # {ok,data,meta} / {ok:false,error,meta}
-    schemas.py          # 14 个工具的严格 Pydantic 输入
+    schemas.py          # 15 个工具的严格 Pydantic 输入
     paths.py            # session 路径、原子写、大小限制
     ids.py              # DOI/arXiv/S2/OpenAlex 规范化、稳定 hash
     cache.py            # SQLite 缓存、TTL、负缓存接口、api_calls
@@ -111,7 +110,7 @@ src/
     evidence.py         # 证据账本与强校验
     report.py           # write/read/edit report
     report_rules.py     # 报告章节解析与证据状态矩阵
-    registry.py         # 14 个工具注册
+    registry.py         # 15 个工具注册
     services.py         # provider + 五个 service 装配
 test/
   conftest.py           # anyio asyncio backend
@@ -121,7 +120,7 @@ test/
     academic_mock.py    # 本地 S2/OpenAlex/arXiv/PDF mock
     tiny_paper.pdf
     s2_fulltext.txt
-  test_*.py             # 180 个测试
+  test_*.py             # 282 个测试
 ```
 
 ---
@@ -319,7 +318,7 @@ ctx.request_context.params
 
 ```text
 src/mcp_server.py
-  → src/mcp_tools/registry.py（14 个工具、严格输入校验、envelope）
+  → src/mcp_tools/registry.py（15 个工具、严格输入校验、envelope）
     → src/mcp_tools/services.py
       → ScholarService / CitationService / FulltextService / EvidenceService / WriterService
         → DefaultProviderBundle（S2 / OpenAlex / arXiv）
@@ -480,14 +479,14 @@ CREATED
 | 阶段 | 实现方式 |
 |---|---|
 | `RESOLVING_SCHOLAR` | LLM + `search_scholars` / `get_scholar`；解析最终 JSON，支持确定性 fallback |
-| `SELECTING_WORKS` | 确定性调用 `list_author_works`，按引用数排序、去重、取 `max_works` |
+| `SELECTING_WORKS` | 分页调用 `list_author_works`（≤5 页 / 500 篇，cursor 不前进即停止；第 1 页失败 fail，第 2 页起失败 `WORK_PAGE_FAILED` warning 后保留已扫描）；mega-author 截断回源单作品补全，失败写 `WORK_AUTHOR_ROLE_UNKNOWN` 并跳过；按方案 C **逐作者**过滤（first 永远重要、纯通讯作者排除、middle/last/未知且非通讯算共同作者），再按引用数排序、版本去重（角色字段成对合并、first 优先）、取 `max_works`；year 缺失保留；过滤在截断前 |
 | `COLLECTING_CITATIONS` | 逐篇调用 `list_citations`，写 `citations.json`，单篇失败 warning 继续 |
-| `ENRICHING_IMPACT` | 在 triage 前对 `top_k*3`（至少 `top_k+20`）的候选池批量调用 `get_authors`，写 `importance`（作者 h-index/总引用/论文数、论文被引/百分位、signals、`is_high_impact_proxy`） |
-| `TRIAGING_CITATIONS` | 确定性打分：S2 开启用 `s2_v1`（influential/intents/contexts/摘要/年份），S2 关闭用 `openalex_only_v1`（摘要、论文被引、百分位、年份）；impact 指标只做 tie-break |
-| `FETCHING_FULLTEXT` | 逐篇调用 `get_fulltext`，受 `max_fulltexts` 限制，记录 hash/version/parser |
-| `RECORDING_EVIDENCE` | LLM tool loop，工具已接真实服务：`search_within_paper` / `get_fulltext` / `record_evidence` / `list_evidence` / `get_evidence`；失败可换片段/标记 unknown |
+| `ENRICHING_IMPACT` | 在 triage 前对 `top_k*3`（至少 `top_k+20`）的候选池批量调用 `get_authors`，写 `importance`（作者 h-index/总引用/论文数、论文被引/百分位、signals、`is_high_impact_proxy`）；`author_id` 查询前 canonical 化；`source` 只按当前候选重要作者 metrics 推导；`impact_pool` 为尝试数、`impact_enriched` 为重要作者有指标的成功数 |
+| `TRIAGING_CITATIONS` | 确定性打分：S2 启用用 `s2_v1`，否则 `openalex_only_v1`（摘要、论文被引、百分位、年份）；impact 指标只做 tie-break，且只用重要作者 |
+| `FETCHING_FULLTEXT` | 展平所有 `selected` 后按 canonical id 全局排序，按 citing paper 去重；`max_fulltexts` 是唯一论文尝试名额，失败/空 payload/无 paper_id 不重试不补位；失败清除旧 hash/parser/source；total/done 先落盘；coverage/status 同步 `fulltexts_total`/`fulltexts_done` |
+| `RECORDING_EVIDENCE` | LLM tool loop，工具已接真实服务：`search_within_paper` / `get_fulltext` / `record_evidence` / `list_evidence` / `get_evidence`；prompt 定义 7 个 relation；`author_assessment` 由候选 `importance` 确定性覆盖，CSV 用 role-based primary author |
 | `WRITING_REPORT` | LLM tool loop，工具已接真实 Writer：`write_report` / `read_report` / `edit_report`；写入后必须通过章节/矩阵校验 |
-| `FINALIZING` | 复用 `report_rules.validate_report` 校验 1–6 节与矩阵，生成 `evidence.csv`、`manifest.json`，更新 coverage |
+| `FINALIZING` | 复用 `report_rules.validate_report` 校验 1–6 节与矩阵（role 只认 `3.x.y` 第三段，2 级 `3.x` 是 work 标题；`3.x.1` 允许未核查；旧账本冲突 relation 硬错误），生成 `evidence.csv`、`manifest.json`，更新 coverage |
 
 `RECORDING_EVIDENCE` 与 `WRITING_REPORT` 仍是通用 tool loop，但工具端已强制执行引用边、quote、hash、关系/等级和报告矩阵；“证据不足时补查/换版本”的策略仍由模型在工具循环中决定，尚未做成独立规则引擎。
 
@@ -587,7 +586,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 | `test_mcp_paths.py` | session 路径、`..`/绝对路径/符号链接、大小限制 |
 | `test_mcp_cache.py` | papers/aliases、TTL、引用边、全文文本/索引、PDF、负缓存 |
 | `test_mcp_http.py` | JSON/bytes、404/429/5xx 映射、大小上限、重试、URL 脱敏、SSRF |
-| `test_mcp_server_contract.py` | 真实 stdio 14 工具、schema、session env、envelope |
+| `test_mcp_server_contract.py` | 真实 stdio 15 工具、schema、session env、envelope |
 | `test_mcp_providers.py` | S2/OpenAlex/arXiv 归一化、缓存、usage、错误映射、bundle 回退 |
 | `test_mcp_search_metadata.py` | 候选合并、不自动选、作品去重/版本、resolve_paper |
 | `test_mcp_citations.py` | 方向、分页、去重、排序、scan_limit、OpenAlex 兜底 |
@@ -596,14 +595,17 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 | `test_mcp_writer.py` | 报告矩阵、未知 E、3.x 覆盖、edit 回滚、200 KB、分页 |
 | `test_mcp_e2e.py` | 真实 MCP server 的 evidence + writer + read/edit |
 | `test_mcp_full_flow.py` | 本地 mock HTTP 全流程：学者→代表作→被引→全文→证据→报告→Finalizing |
+| `test_fulltext_selection.py` | 全文全局排序、按 citing paper 去重、唯一尝试名额、失败不补位、coverage 同步 |
+| `test_report_relations.py` | relation 与章节匹配 warning、冲突 relation error |
+| `test_recording_prompt.py` | RECORDING_EVIDENCE prompt 的 7 个 relation 定义与约束 |
 
 ---
 
 ## 12. 已知限制与后续
 
 1. **真实 LLM 端到端已验证一次**：`runs/ses_e2e002` 完成 `completed / COMPLETED` 且 `verify ok: true`；不同 provider 的 reasoning 兼容性、429、超时仍需持续观察。
-2. **S2 API key 未配置**：匿名 `paper/{id}` 可用；`citations` 可能 400/429，系统按设计回退 OpenAlex，`contexts_available=false`，报告只能得到无语境证据。
-3. **真实双 API + 真实 LLM 全流程已跑通一次**（S2 为匿名）：OpenAlex key 已可用；S2 有 key 后仍需补验 contexts/intents 与 `/paper/{id}/full-document`。
+2. **S2 不可用**：系统按 OpenAlex-only 设计和测试；`contexts_available=false`，报告只能得到无 S2 context 的证据。不要建议申请 S2 key。
+3. **真实 OpenAlex + 真实 LLM 全流程已跑通一次**：`runs/ses_e2e002` 可作为样本；S2 路径不纳入当前验收。
 4. **OpenAlex 预算/限流**：匿名共享 `$0.10/天`，key 为 `$1/天`、30 RPS；单条 work 免费，list/search/PDF 有成本。`OpenAlexProvider` 目前按端点估算成本，未读取所有 `x-ratelimit-*` 响应头。
 5. **全文解析器依赖环境**：PyMuPDF 已安装；否则回退 `pdftotext`；GROBID 可选，未部署时不能单独作为全文来源。
 6. **通用阶段策略**：`RECORDING_EVIDENCE` / `WRITING_REPORT` 仍是通用 tool loop；“证据不足时补查/换版本”由模型在循环中决定，未做独立规则引擎。
@@ -612,7 +614,8 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 9. **前端未实现**：`status.json` / `events.jsonl` 文件协议仍在，但没有 HTTP 前端/轮询界面。
 10. **Git 状态**：`src/`、`test/`、`docs/`、`README.md` 已纳入版本控制；运行产物 `runs/`、`cache/` 被忽略。
 11. **HTML 假全文已修复**：PDF 分支先检查 HTML/占位页；`MIN_FULLTEXT_CHARS` 为 200。不要把阈值调低。
-12. **证据 relation 与报告一致性待复核**：真实样本中已核验证据均为 `background`，报告将其中 3 条解释为“实质性正向（作为基线被评测）”；需要统一字段或明确说明检索标签与正文归类的区别。
+12. **证据 relation 语义支持仍需抽查**：`RECORDING_EVIDENCE` prompt 已定义 7 个 relation，`report_rules` 会对章节-relation 不匹配给出 warning、对冲突 relation 给出 error；但 quote 是否真正支持 claim/relation 仍需人工抽查。
+13. **残余数据风险**：跨命名空间 `paper_id` 在缺少 `external_ids` 时无法去重；OpenAlex `page` 分页可能漂移；无 ORCID 时“同名同机构”的学者合并启发式可能误合/误拆；OpenAlex 论文被引在主分与 tie-break 中重复计权。
 
 ---
 
@@ -622,9 +625,9 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] git status 确认改动范围
 [ ] config.local.json 已填 LLM base_url/model；API key 只通过环境变量提供
 [ ] OpenAlex：OPENALEX_API_KEY（可选 OPENALEX_MAILTO）
-[ ] S2：S2_API_KEY（未配置时 `s2_enabled=false`、OpenAlex-only、`contexts_available=false`）
+[ ] S2：当前不可用，确认 `s2_enabled=false`、OpenAlex-only、`contexts_available=false`
 [ ] conda run -n nlp python -m compileall -q src test
-[ ] conda run -n nlp python -m pytest -q test          # 当前 198 passed
+[ ] conda run -n nlp python -m pytest -q test          # 当前 282 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 真实 OpenAlex 冒烟：search_authors / get_author / list_author_works / list_citations
 [ ] 选一个 runs/ses_xxx，运行 python -m src -- verify --session ...

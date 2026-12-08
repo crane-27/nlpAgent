@@ -464,6 +464,7 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
     tool_models = {
         "search_scholars": SearchScholarsInput,
         "get_scholar": GetScholarInput,
+        "get_authors": GetAuthorsInput,
         "list_author_works": ListAuthorWorksInput,
         "resolve_paper": ResolvePaperInput,
         "get_paper": GetPaperInput,

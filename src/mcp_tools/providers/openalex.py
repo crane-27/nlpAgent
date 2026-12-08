@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from ...core.errors import CiteAgentError, NotFound, UpstreamError
+from ...core.errors import BudgetExhausted, CiteAgentError, NotFound, UpstreamError
 from ...utils import utc_now
 from ..contracts import ProviderResponse, ProviderUsage
 from ..ids import (
@@ -31,7 +31,8 @@ _AUTHOR_SELECT = (
 _WORK_SELECT = (
     "id,doi,title,display_name,publication_year,publication_date,cited_by_count,"
     "cited_by_percentile_year,referenced_works_count,authorships,"
-    "abstract_inverted_index,ids,primary_location,best_oa_location,locations,type"
+    "abstract_inverted_index,ids,primary_location,best_oa_location,locations,type,"
+    "is_authors_truncated"
 )
 
 COST_WORK_LIST = 0.0001
@@ -44,6 +45,32 @@ def _as_int(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _as_bool(value: Any) -> bool | None:
+    """Parse OpenAlex boolean-ish fields without truthiness coercion.
+
+    OpenAlex may emit booleans as real booleans, integers (``1``/``0``) or
+    strings (``"true"``/``"false"``).  Anything else is unknown, not ``False``.
+    """
+
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        if value == 1:
+            return True
+        if value == 0:
+            return False
+        return None
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in {"true", "1", "yes"}:
+            return True
+        if lowered in {"false", "0", "no"}:
+            return False
+    return None
 
 
 def _percentile_max(value: Any) -> int | None:
@@ -192,11 +219,7 @@ class OpenAlexProvider(ProviderBase):
                 if institution_name and institution_name not in institutions:
                     institutions.append(institution_name)
             position = clean_text(authorship.get("author_position"))
-            corresponding = (
-                bool(authorship.get("is_corresponding"))
-                if "is_corresponding" in authorship
-                else None
-            )
+            corresponding = _as_bool(authorship.get("is_corresponding"))
             if name or aid:
                 authors.append(
                     {
@@ -207,7 +230,9 @@ class OpenAlexProvider(ProviderBase):
                         "institutions": institutions,
                     }
                 )
-            if author_id and aid == author_id:
+            if author_id and aid == author_id and position is not None:
+                # Duplicate authorships must not let a null position erase a
+                # real role; position and flag always come from one record.
                 author_position = position
                 author_corresponding = corresponding
         if author_position is None and author_id:
@@ -219,14 +244,14 @@ class OpenAlexProvider(ProviderBase):
                     aid = canonical_author_id(str(author.get("id")))
                 except CiteAgentError:
                     continue
-                if aid == author_id:
-                    author_position = clean_text(authorship.get("author_position"))
-                    author_corresponding = (
-                        bool(authorship.get("is_corresponding"))
-                        if "is_corresponding" in authorship
-                        else None
-                    )
-                    break
+                if aid != author_id:
+                    continue
+                position = clean_text(authorship.get("author_position"))
+                if position is None:
+                    continue
+                author_position = position
+                author_corresponding = _as_bool(authorship.get("is_corresponding"))
+                break
 
         venue = None
         for key in ("primary_location", "best_oa_location", "host_venue"):
@@ -326,11 +351,70 @@ class OpenAlexProvider(ProviderBase):
         )
         paper["author_position"] = author_position
         paper["is_corresponding"] = author_corresponding
+        paper["authors_truncated"] = _as_bool(raw.get("is_authors_truncated"))
         paper["cited_by_percentile_year"] = _percentile_max(
             raw.get("cited_by_percentile_year")
         )
         paper["type"] = raw.get("type")
         return paper
+
+    async def _expand_truncated_work(
+        self,
+        raw: Mapping[str, Any],
+        work: dict[str, Any],
+        canonical_author: str,
+        usage: list[ProviderUsage],
+    ) -> dict[str, Any]:
+        """Fetch a single work when list authorships are truncated.
+
+        OpenAlex's list endpoint truncates ``authorships`` for very large
+        author lists.  Only works whose target author role is still unknown
+        need the extra request.  A failed fetch keeps the partial record so a
+        single bad work cannot fail the whole page.
+        """
+
+        external = (
+            work.get("external_ids")
+            if isinstance(work.get("external_ids"), Mapping)
+            else {}
+        )
+        openalex_work_id = external.get("openalex")
+        if not openalex_work_id:
+            raw_id = raw.get("id")
+            if isinstance(raw_id, str) and raw_id.strip():
+                try:
+                    openalex_work_id = normalize_external_ids(
+                        {"openalex": raw_id}
+                    ).get("openalex")
+                except CiteAgentError:
+                    openalex_work_id = None
+        if not openalex_work_id:
+            return work
+        try:
+            payload = await self._get_json(
+                f"{self.base_url}/works/{openalex_work_id}",
+                params=self._auth_params() or None,
+                usage=usage,
+                endpoint="work",
+                cost_usd=COST_SINGLE,
+                limiters=(self.bucket,),
+                breaker=self.breaker,
+            )
+        except BudgetExhausted:
+            raise
+        except CiteAgentError:
+            return work
+        if not isinstance(payload, Mapping):
+            return work
+        try:
+            expanded = self._normalize_work(payload, author_id=canonical_author)
+        except CiteAgentError:
+            return work
+        if expanded.get("author_position") is None:
+            # Still unknown after the full fetch: flag it so the phase skips
+            # this work rather than guessing a role.
+            expanded["authors_truncated"] = True
+        return expanded
 
     def _normalize_citation(self, raw: Mapping[str, Any], target_id: str) -> dict[str, Any]:
         citing = self._normalize_work(raw)
@@ -552,12 +636,29 @@ class OpenAlexProvider(ProviderBase):
                 if not isinstance(raw, Mapping):
                     continue
                 work = self._normalize_work(raw, author_id=canonical)
+                if (
+                    work.get("authors_truncated") is True
+                    and work.get("author_position") is None
+                ):
+                    work = await self._expand_truncated_work(
+                        raw, work, canonical, usage
+                    )
                 self._put_paper(work)
                 works.append(work)
             meta = payload.get("meta") or {}
             total = _as_int(meta.get("count"))
-            fetched = (page - 1) * per_page + len(works)
-            next_cursor = str(page + 1) if total is not None and fetched < total else None
+            meta_per_page = _as_int(meta.get("per_page"))
+            meta_page = _as_int(meta.get("page"))
+            effective_per_page = meta_per_page if meta_per_page and meta_per_page > 0 else per_page
+            current_page = meta_page if meta_page and meta_page > 0 else page
+            result_count = len(results)
+            if total is not None:
+                fetched = (current_page - 1) * effective_per_page + result_count
+                has_more = result_count > 0 and fetched < total
+            else:
+                # No count: a short (or empty) page means the last page.
+                has_more = result_count > 0 and result_count >= effective_per_page
+            next_cursor = str(current_page + 1) if has_more else None
             return self._response(
                 {
                     "author_id": canonical,

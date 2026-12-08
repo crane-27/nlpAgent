@@ -156,6 +156,17 @@ class EvidenceService:
                 citing_paper = dict(edge_citing)
 
         relations = _relation_values(list(payload.relations))
+        if (
+            Relation.POSITIVE_EVALUATION.value in relations
+            and Relation.LIMITATION.value in relations
+        ):
+            raise InvalidArgument(
+                "positive_evaluation and limitation are contradictory",
+                details={
+                    "reason": "conflicting_relations",
+                    "relations": relations,
+                },
+            )
         if Relation.UNKNOWN.value in relations and len(relations) > 1:
             raise InvalidArgument("unknown must be the only relation")
         if (
