@@ -321,6 +321,38 @@ async def test_openalex_normalizes_work_and_sends_credentials(cache: Cache) -> N
 
 
 @pytest.mark.anyio
+async def test_openalex_list_author_works_keeps_target_author_role(cache: Cache) -> None:
+    work = dict(OPENALEX_WORK)
+    work["authorships"] = [
+        {
+            "author_position": "middle",
+            "is_corresponding": False,
+            "author": {"id": "https://openalex.org/A1", "display_name": "Ashish Vaswani"},
+            "institutions": [],
+        },
+        {
+            "author_position": "last",
+            "is_corresponding": True,
+            "author": {"id": "https://openalex.org/A2", "display_name": "Corresponding Author"},
+            "institutions": [],
+        },
+    ]
+    transport = FakeTransport(
+        lambda url, params, headers: (
+            200,
+            {"meta": {"count": 1}, "results": [work]},
+        )
+    )
+    provider = OpenAlexProvider(FakeRuntime(transport, cache), retry_attempts=1)
+
+    response = await provider.list_author_works("openalex:A1", limit=100)
+
+    paper = response.data["works"][0]
+    assert paper["author_position"] == "middle"
+    assert paper["is_corresponding"] is False
+
+
+@pytest.mark.anyio
 async def test_openalex_author_search_normalizes(cache: Cache) -> None:
     transport = FakeTransport(lambda url, params, headers: (200, OPENALEX_AUTHORS))
     runtime = FakeRuntime(transport, cache)
@@ -331,7 +363,7 @@ async def test_openalex_author_search_normalizes(cache: Cache) -> None:
     assert candidate["author_id"] == "openalex:A1"
     assert candidate["orcid"] == "0000-0002-1825-0097"
     assert candidate["affiliations"] == ["Analytical Engine Lab"]
-    assert candidate["homepage"] == "https://ada.example"
+    assert candidate["homepage"] is None
     assert candidate["works_count"] == 120
     assert candidate["cited_by_count"] == 8000
     assert candidate["h_index"] == 45

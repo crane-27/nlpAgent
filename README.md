@@ -14,7 +14,7 @@
 - **真实端到端已完成一次**：`runs/ses_e2e002`，目标学者使用 ORCID 精确匹配，代表作 F5-TTS（ACL 2025）。
 - 最终状态：`state=completed`、`phase=COMPLETED`、`verify_session` 返回 `ok: true`。
 - 该轮产物：`report.md`（约 19 KB）、`evidence.json`（11 条）、`evidence.csv`、`manifest.json`、完整 `events.jsonl` / `llm_logs` / `tool_logs`。
-- 测试：**180 passed**。
+- 测试：**198 passed**。
 
 ### 最近修复
 
@@ -582,7 +582,7 @@ conda run -n nlp python -m src -- verify --session runs/ses_xxx
 ```bash
 conda run -n nlp python -m compileall -q src test
 conda run -n nlp python -m pytest -q test
-# 180 passed
+# 198 passed
 ```
 
 测试覆盖：

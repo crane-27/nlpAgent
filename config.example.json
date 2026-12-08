@@ -20,7 +20,7 @@
     "call_timeout_s": 120
   },
   "providers": {
-    "s2": {"enabled": true},
+    "s2": {"enabled": false},
     "openalex": {"enabled": true},
     "grobid": {"url": "", "context_extraction": true}
   },

@@ -136,7 +136,7 @@ async def test_finalizing_generates_csv_and_manifest(tmp_path: Path) -> None:
                     "candidates": [{"citing_paper": {"paper_id": "doi:10.1/y"}, "fulltext_checked": True}],
                 }
             ],
-            "coverage": {},
+            "coverage": {"fulltexts_total": 1, "fulltexts_done": 1},
         },
     )
     store.write_document("evidence.json", _evidence(store.session_id))
@@ -159,6 +159,8 @@ async def test_finalizing_generates_csv_and_manifest(tmp_path: Path) -> None:
     assert manifest["coverage"]["evidence_verified"] == 1
     assert manifest["coverage"]["evidence_needs_review"] == 1
     assert manifest["coverage"]["unknown"] == 1
+    assert manifest["coverage"]["fulltexts_total"] == 1
+    assert manifest["coverage"]["fulltexts_done"] == 1
     assert len(manifest["sources"]) == 1
     source = manifest["sources"][0]
     assert source["target_paper_id"] == "doi:10.1/x"
@@ -200,6 +202,7 @@ def test_normalize_candidate_matches_citations_contract() -> None:
     assert candidate["year"] == 2024
     assert candidate["venue"] == "Test Venue"
     assert candidate["is_influential"] is True
+    assert candidate["is_influential_available"] is True
     assert candidate["intents"] == ["methodology"]
     assert candidate["has_abstract"] is True
     assert candidate["contexts_count"] == 2
@@ -413,3 +416,15 @@ async def test_finalizing_rejects_matrix_violation(tmp_path: Path) -> None:
     reasons = {item["reason"] for item in outcome.error.details["issues"]}
     assert "needs_review_forbidden" in reasons
     assert not (store.root / "evidence.csv").exists()
+
+
+def test_normalize_candidate_preserves_unknown_influential() -> None:
+    candidate = _normalize_candidate(
+        {
+            "citing_paper": {"paper_id": "doi:10.1/x", "title": "X"},
+            "is_influential": None,
+        }
+    )
+
+    assert candidate["is_influential"] is None
+    assert candidate["is_influential_available"] is False

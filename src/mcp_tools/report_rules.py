@@ -10,7 +10,12 @@ The rules mirror ``docs/initialPlan.md`` 4.4 / 5.11-5.14 and
 * the evidence status matrix is enforced per subsection role
   (``3.x.2`` substantive-positive, ``3.x.3`` background/limitation,
   ``3.x.4`` unverified, section 4 high-impact, section 5 coverage,
-  section 6 evidence table).
+  section 6 evidence table);
+* contradictory relation sets (``positive_evaluation`` + ``limitation``,
+  ``unknown`` + a concrete relation) are hard errors;
+* a relation that does not fit its subsection role (``3.x.2`` backed only by
+  background relations, ``3.x.3`` backed only by ``positive_evaluation``)
+  only produces a warning, so older reports stay valid.
 
 The module has no I/O and no dependency on the session store so both callers
 can use the exact same predicate.
@@ -33,6 +38,8 @@ VALIDATED_SECTIONS = frozenset({"1", "2", "3", "4", "5", "6"})
 # ``needs_review`` / ``metadata_only`` / ``unknown`` may only appear in
 # 3.x.4, section 5 and section 6.
 UNVERIFIED_ALLOWED = frozenset({"3.4", "5", "6"})
+# Relations that justify a ``3.x.2`` substantive-positive block.
+POSITIVE_RELATIONS = frozenset({"positive_evaluation", "method_use", "extension"})
 
 
 @dataclass(frozen=True)
@@ -342,6 +349,26 @@ def validate_report(
                 "evidence status must be verified or needs_review",
             )
 
+    # Obviously contradictory relation sets are hard errors.  The schema
+    # already forbids ``unknown`` combinations for new records, but the rules
+    # also have to reject older/external ledgers that still carry them.
+    for evidence_id in sorted(records, key=_evidence_key):
+        relations = set(_relations(records[evidence_id]))
+        if {"positive_evaluation", "limitation"} <= relations:
+            add(
+                "conflicting_relations",
+                None,
+                evidence_id,
+                "evidence cannot be both positive_evaluation and limitation",
+            )
+        elif relations - {"unknown"} and "unknown" in relations:
+            add(
+                "conflicting_relations",
+                None,
+                evidence_id,
+                "unknown cannot be combined with concrete relations",
+            )
+
     for ref in all_refs:
         if ref.evidence_id not in records:
             add("unknown_evidence", ref.label, ref.evidence_id)
@@ -403,6 +430,34 @@ def validate_report(
                 label,
                 None,
                 "a substantive-positive subsection cites evidence but has no verified entry",
+            )
+
+    # Relation/section fit is advisory only: a 3.x.2 block should rest on at
+    # least one positive/method/extension relation, and a 3.x.3 block should
+    # not cite nothing but positive_evaluation.  Warnings keep older reports
+    # valid while the prompt-side relation definitions settle.
+    block_relations: dict[tuple[str, str], set[str]] = {}
+    for ref in all_refs:
+        role = _role_of(ref)
+        if role not in {"3.2", "3.3"}:
+            continue
+        record = records.get(ref.evidence_id)
+        if record is None:
+            continue
+        key = (ref.label or role, role)
+        block_relations.setdefault(key, set()).update(_relations(record))
+
+    for (label, role), relations in block_relations.items():
+        if role == "3.2" and not relations & POSITIVE_RELATIONS:
+            warnings.append(
+                f"{label} is a substantive-positive block but its evidence "
+                "lacks positive_evaluation/method_use/extension and looks "
+                "like background/data_reuse only"
+            )
+        elif role == "3.3" and relations and relations <= {"positive_evaluation"}:
+            warnings.append(
+                f"{label} is a background/limitation block but cites only "
+                "positive_evaluation evidence"
             )
 
     # Section 6 may list needs_review rows, but each such row must say 未验证.

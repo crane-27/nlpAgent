@@ -399,15 +399,15 @@ async def test_get_scholar_and_get_paper_return_provider_data() -> None:
 
 
 @pytest.mark.anyio
-async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None:
+async def test_openalex_only_ignores_homepage_and_reranks_by_affiliation() -> None:
     candidates = [
         {
             "author_id": "openalex:A1",
             "name": "Ada Lovelace",
             "aliases": [],
             "orcid": None,
-            "affiliations": ["Analytical Engine Lab"],
-            "homepage": None,
+            "affiliations": ["Other Lab"],
+            "homepage": "https://ada.example",
             "works_count": 100,
             "cited_by_count": 9000,
             "h_index": 40,
@@ -418,8 +418,8 @@ async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None
             "name": "Ada Lovelace",
             "aliases": [],
             "orcid": None,
-            "affiliations": ["Other Lab"],
-            "homepage": "https://ada.example",
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": None,
             "works_count": 10,
             "cited_by_count": 10,
             "h_index": 5,
@@ -436,6 +436,7 @@ async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None
     result = await service.search_scholars(
         SearchScholarsInput(
             name="Ada Lovelace",
+            affiliation="Analytical Engine Lab",
             homepage="https://ada.example",
             limit=10,
         )
@@ -444,7 +445,66 @@ async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None
     ranked = result.data["candidates"]
     assert [item["author_id"] for item in ranked] == ["openalex:A2", "openalex:A1"]
     assert ranked[0]["match"]["confidence"] == "medium"
-    assert ranked[0]["match"]["reasons"] == ["主页一致"]
+    assert ranked[0]["match"]["reasons"] == ["姓名与机构一致"]
+    # payload.homepage matching candidate homepage is not a match signal any more.
+    assert ranked[1]["match"]["confidence"] == "low"
+    assert ranked[1]["match"]["reasons"] == ["仅姓名匹配"]
+
+
+@pytest.mark.anyio
+async def test_shared_homepage_does_not_merge_or_raise_confidence() -> None:
+    candidates = [
+        {
+            "author_id": "s2:ada",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": "https://ada.example",
+            "works_count": 10,
+            "cited_by_count": 100,
+            "h_index": 5,
+            "sources": ["semantic_scholar"],
+        },
+        {
+            "author_id": "s2:grace",
+            "name": "Grace Hopper",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Compiler Lab"],
+            "homepage": "https://ada.example",
+            "works_count": 20,
+            "cited_by_count": 200,
+            "h_index": 7,
+            "sources": ["semantic_scholar"],
+        },
+    ]
+    response = ProviderResponse(
+        data={"candidates": candidates}, provider="semantic_scholar", usage=_usage()
+    )
+    service = ScholarServiceImpl(
+        SimpleNamespace(), FakeProviderBundle(search_authors=response)
+    )
+
+    result = await service.search_scholars(
+        SearchScholarsInput(
+            name="Ada Lovelace",
+            homepage="https://ada.example",
+            limit=10,
+        )
+    )
+
+    merged = result.data["candidates"]
+    # Same homepage is not enough to union two different authors.
+    assert sorted(item["author_id"] for item in merged) == ["s2:ada", "s2:grace"]
+    by_id = {item["author_id"]: item for item in merged}
+    assert by_id["s2:ada"]["match"]["confidence"] == "low"
+    assert by_id["s2:ada"]["match"]["reasons"] == ["仅姓名匹配"]
+    assert by_id["s2:grace"]["match"]["confidence"] == "low"
+    assert by_id["s2:grace"]["match"]["reasons"] == ["来源候选"]
+    assert all("主页一致" not in item["match"]["reasons"] for item in merged)
+    # Homepage is preserved as a display-only field.
+    assert by_id["s2:ada"]["homepage"] == "https://ada.example"
 
 
 @pytest.mark.anyio

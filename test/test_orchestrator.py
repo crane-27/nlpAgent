@@ -7,14 +7,24 @@ from pathlib import Path
 import pytest
 
 from src.config import AppConfig
-from src.core.models import Budget, LifecycleState, Phase, ScholarInput, SessionRequest
-from src.core.orchestrator import Orchestrator
+from src.core.budget import BudgetTracker
+from src.core.models import (
+    Budget,
+    LifecycleState,
+    Phase,
+    ScholarCandidate,
+    ScholarInput,
+    SessionRequest,
+)
+from src.core.orchestrator import Orchestrator, PhaseContext
+from src.core.phases import SelectingWorksPhase
 from src.verify import verify_session
 
 from helpers import (
     FakeLLM,
     FakeMCP,
     build_completion,
+    prepare_session,
     sync_status_from_events,
     tool_call,
 )
@@ -389,3 +399,199 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
 
     sync_status_from_events(store)
     assert verify_session(store.root)["ok"] is True
+
+
+def _selection_context(
+    store,
+    config: AppConfig,
+    mcp: FakeMCP,
+    *,
+    max_works: int = 5,
+    author_id: str = "openalex:A1",
+) -> PhaseContext:
+    request = SessionRequest(
+        scholar=ScholarInput(name="Ada Lovelace"),
+        scope={"max_works": max_works},
+        budget=Budget(max_llm_calls=10, max_tool_calls=10),
+    )
+    return PhaseContext(
+        store=store,
+        request=request,
+        status=store.read_status(),
+        budget=BudgetTracker(Budget(max_llm_calls=10, max_tool_calls=10)),
+        llm=None,  # type: ignore[arg-type]
+        mcp=mcp,
+        config=config,
+        selected_scholar=ScholarCandidate(author_id=author_id, name="Ada Lovelace"),
+        citations=(
+            store.read_document("citations.json")
+            if (store.root / "citations.json").exists()
+            else {}
+        ),
+    )
+
+
+def _selection_work(
+    paper_id: str,
+    citation_count: int,
+    *,
+    position: str | None = None,
+    corresponding: bool | None = None,
+    year: int = 2020,
+) -> dict:
+    work = {
+        "paper_id": paper_id,
+        "title": paper_id,
+        "year": year,
+        "citation_count": citation_count,
+    }
+    if position is not None:
+        work["author_position"] = position
+    if corresponding is not None:
+        work["is_corresponding"] = corresponding
+    return work
+
+
+async def test_selecting_works_filters_author_roles(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_select1", phase=Phase.SELECTING_WORKS)
+    works = [
+        _selection_work("doi:10.1000/first", 10, position="first", corresponding=True),
+        _selection_work("doi:10.1000/middle", 100, position="middle", corresponding=False),
+        _selection_work("doi:10.1000/last", 90, position="last", corresponding=False),
+        _selection_work(
+            "doi:10.1000/corresponding", 200, position="last", corresponding=True
+        ),
+    ]
+    mcp = FakeMCP(
+        {
+            "list_author_works": lambda args: {
+                "ok": True,
+                "data": {"works": works, "next_cursor": None},
+            }
+        }
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    outcome = await SelectingWorksPhase().run(
+        _selection_context(store, config, mcp, max_works=10)
+    )
+
+    assert outcome.next_phase == Phase.COLLECTING_CITATIONS
+    chosen = store.read_document("citations.json")["works"]
+    assert [work["target_paper_id"] for work in chosen] == [
+        "doi:10.1000/middle",
+        "doi:10.1000/last",
+        "doi:10.1000/first",
+    ]
+    first = next(work for work in chosen if work["target_paper_id"].endswith("/first"))
+    assert first["author_position"] == "first"
+    assert first["is_corresponding"] is True
+    last = next(work for work in chosen if work["target_paper_id"].endswith("/last"))
+    assert last["author_position"] == "last"
+    assert last["is_corresponding"] is False
+
+
+async def test_selecting_works_filters_before_max_works_truncation(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_select2", phase=Phase.SELECTING_WORKS)
+    works = [
+        _selection_work("doi:10.1000/middle", 300, position="middle", corresponding=False),
+        _selection_work(
+            "doi:10.1000/corresponding", 250, position="last", corresponding=True
+        ),
+        _selection_work("doi:10.1000/first", 5, position="first", corresponding=False),
+    ]
+    mcp = FakeMCP(
+        {
+            "list_author_works": lambda args: {
+                "ok": True,
+                "data": {"works": works, "next_cursor": None},
+            }
+        }
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    await SelectingWorksPhase().run(_selection_context(store, config, mcp, max_works=2))
+
+    chosen = store.read_document("citations.json")["works"]
+    assert [work["target_paper_id"] for work in chosen] == [
+        "doi:10.1000/middle",
+        "doi:10.1000/first",
+    ]
+
+
+async def test_selecting_works_pages_past_high_cited_middle_authors(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_select3", phase=Phase.SELECTING_WORKS)
+    first_page = [
+        _selection_work(
+            f"doi:10.1000/middle{i}",
+            1000 - i,
+            position="middle",
+            corresponding=False,
+        )
+        for i in range(100)
+    ]
+    second_page = [
+        _selection_work(
+            f"doi:10.1000/first{i}", 2000 - i, position="first", corresponding=False
+        )
+        for i in range(3)
+    ]
+
+    def list_author_works(args):
+        cursor = args.get("cursor")
+        if cursor is None:
+            return {"ok": True, "data": {"works": first_page, "next_cursor": "2"}}
+        assert cursor == "2"
+        return {"ok": True, "data": {"works": second_page, "next_cursor": None}}
+
+    mcp = FakeMCP({"list_author_works": list_author_works})
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    await SelectingWorksPhase().run(_selection_context(store, config, mcp, max_works=5))
+
+    chosen = store.read_document("citations.json")["works"]
+    chosen_ids = [work["target_paper_id"] for work in chosen]
+    assert chosen_ids[:3] == [
+        "doi:10.1000/first0",
+        "doi:10.1000/first1",
+        "doi:10.1000/first2",
+    ]
+    assert chosen_ids[3:] == [
+        "doi:10.1000/middle0",
+        "doi:10.1000/middle1",
+    ]
+    assert [name for name, _args in mcp.calls].count("list_author_works") == 2
+
+
+async def test_selecting_works_without_role_information_keeps_works(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_select4", phase=Phase.SELECTING_WORKS)
+    works = [
+        _selection_work("doi:10.1000/one", 10),
+        _selection_work("doi:10.1000/two", 20),
+    ]
+    mcp = FakeMCP(
+        {
+            "list_author_works": lambda args: {
+                "ok": True,
+                "data": {"works": works, "next_cursor": None},
+            }
+        }
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+
+    outcome = await SelectingWorksPhase().run(_selection_context(store, config, mcp))
+
+    assert outcome.next_phase == Phase.COLLECTING_CITATIONS
+    chosen = store.read_document("citations.json")["works"]
+    assert [work["target_paper_id"] for work in chosen] == [
+        "doi:10.1000/two",
+        "doi:10.1000/one",
+    ]
+    assert chosen[0]["author_position"] is None
+    assert chosen[0]["is_corresponding"] is None

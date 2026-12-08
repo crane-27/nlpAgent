@@ -1,6 +1,6 @@
 # citeAgent Orchestrator 与 LLM 接入说明
 
-> **状态说明（2026-12-05）**：本文档记录 0.2.0 的实现细节；真实端到端运行、最新修复与当前测试数（180 passed）见 `README.md` 和 `docs/handover.md`。
+> **状态说明（2026-12-05）**：本文档记录 0.2.0 的实现细节；真实端到端运行、最新修复与当前测试数（198 passed）见 `README.md` 和 `docs/handover.md`。
 > 版本：0.2.0
 > 日期：2026-12-05
 > 对应代码：`src/`、`test/`、`src/mcp_tools/`
@@ -48,7 +48,7 @@ conda run -n nlp python -m compileall -q src test
 # EXIT=0
 
 conda run -n nlp python -m pytest -q test
-# 180 passed
+# 198 passed
 
 conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 # 1 passed
@@ -155,7 +155,7 @@ test/
     "call_timeout_s": 120
   },
   "providers": {
-    "s2": {"enabled": true},
+    "s2": {"enabled": false},
     "openalex": {"enabled": true},
     "grobid": {"url": "", "context_extraction": true}
   },
@@ -464,8 +464,8 @@ CREATED
   → NEEDS_DISAMBIGUATION（暂停）
   → SELECTING_WORKS
   → COLLECTING_CITATIONS
-  → TRIAGING_CITATIONS
   → ENRICHING_IMPACT
+  → TRIAGING_CITATIONS
   → FETCHING_FULLTEXT
   → RECORDING_EVIDENCE
   → WRITING_REPORT
@@ -482,8 +482,8 @@ CREATED
 | `RESOLVING_SCHOLAR` | LLM + `search_scholars` / `get_scholar`；解析最终 JSON，支持确定性 fallback |
 | `SELECTING_WORKS` | 确定性调用 `list_author_works`，按引用数排序、去重、取 `max_works` |
 | `COLLECTING_CITATIONS` | 逐篇调用 `list_citations`，写 `citations.json`，单篇失败 warning 继续 |
-| `TRIAGING_CITATIONS` | 确定性打分：influential、intents、contexts、abstract/tldr、年份 |
-| `ENRICHING_IMPACT` | 对 `selected` 候选批量调用 `get_authors`，写 `importance`（作者 h-index/总引用/论文数、论文被引/百分位、signals、`is_high_impact_proxy`） |
+| `ENRICHING_IMPACT` | 在 triage 前对 `top_k*3`（至少 `top_k+20`）的候选池批量调用 `get_authors`，写 `importance`（作者 h-index/总引用/论文数、论文被引/百分位、signals、`is_high_impact_proxy`） |
+| `TRIAGING_CITATIONS` | 确定性打分：S2 开启用 `s2_v1`（influential/intents/contexts/摘要/年份），S2 关闭用 `openalex_only_v1`（摘要、论文被引、百分位、年份）；impact 指标只做 tie-break |
 | `FETCHING_FULLTEXT` | 逐篇调用 `get_fulltext`，受 `max_fulltexts` 限制，记录 hash/version/parser |
 | `RECORDING_EVIDENCE` | LLM tool loop，工具已接真实服务：`search_within_paper` / `get_fulltext` / `record_evidence` / `list_evidence` / `get_evidence`；失败可换片段/标记 unknown |
 | `WRITING_REPORT` | LLM tool loop，工具已接真实 Writer：`write_report` / `read_report` / `edit_report`；写入后必须通过章节/矩阵校验 |
@@ -624,7 +624,7 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] OpenAlex：OPENALEX_API_KEY（可选 OPENALEX_MAILTO）
 [ ] S2：S2_API_KEY（未配置时 `s2_enabled=false`、OpenAlex-only、`contexts_available=false`）
 [ ] conda run -n nlp python -m compileall -q src test
-[ ] conda run -n nlp python -m pytest -q test          # 当前 186 passed
+[ ] conda run -n nlp python -m pytest -q test          # 当前 198 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 真实 OpenAlex 冒烟：search_authors / get_author / list_author_works / list_citations
 [ ] 选一个 runs/ses_xxx，运行 python -m src -- verify --session ...

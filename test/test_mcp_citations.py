@@ -351,6 +351,8 @@ async def test_openalex_fallback_marks_contexts_unavailable(cache: Cache) -> Non
     citation = result.data["citations"][0]
     assert citation["source"] == "openalex"
     assert citation["contexts"] == []
+    assert citation["is_influential"] is None
+    assert citation["is_influential_available"] is False
     assert citation["citing_paper"]["abstract_source"] == "openalex"
     assert citation["citing_paper"]["abstract"] == "Citing abstract"
     assert "semantic_scholar" in (result.provider or "")

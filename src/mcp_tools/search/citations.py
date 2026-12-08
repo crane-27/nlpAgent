@@ -41,9 +41,15 @@ def _merge_list(target: list[Any], incoming: Iterable[Any]) -> None:
 def _merge_citation(target: dict[str, Any], other: Mapping[str, Any]) -> None:
     _merge_list(target.setdefault("contexts", []), other.get("contexts") or [])
     _merge_list(target.setdefault("intents", []), other.get("intents") or [])
-    target["is_influential"] = bool(target.get("is_influential")) or bool(
-        other.get("is_influential")
+    influential_values = [
+        value
+        for value in (target.get("is_influential"), other.get("is_influential"))
+        if isinstance(value, bool)
+    ]
+    target["is_influential"] = (
+        True if any(influential_values) else (False if influential_values else None)
     )
+    target["is_influential_available"] = bool(influential_values)
     target["contexts_available"] = bool(target.get("contexts_available")) or bool(
         other.get("contexts_available")
     )
@@ -167,6 +173,12 @@ class CitationServiceImpl:
                 order.append(key)
         deduped = max(0, len(raw) - len(order))
         citations = [unique[key] for key in order]
+        for citation in citations:
+            if not isinstance(citation.get("is_influential"), bool):
+                citation["is_influential"] = None
+            citation["is_influential_available"] = isinstance(
+                citation.get("is_influential"), bool
+            )
 
         if payload.sort != "provider":
             citations.sort(key=lambda item: _sort_key(item, payload.sort, payload.order))

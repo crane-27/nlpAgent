@@ -81,13 +81,6 @@ def _norm_orcid(value: Any) -> str | None:
     return text or None
 
 
-def _norm_url(value: Any) -> str | None:
-    if value in (None, ""):
-        return None
-    text = str(value).strip().lower().rstrip("/")
-    return text or None
-
-
 def _candidate_sources(candidate: Mapping[str, Any]) -> list[str]:
     sources = [str(item) for item in (candidate.get("sources") or []) if item]
     if sources:
@@ -121,12 +114,6 @@ def _compute_match(
             wanted
             and any(wanted in item or item in wanted for item in affiliations)
         )
-    homepage_match = bool(
-        payload.homepage
-        and merged.get("homepage")
-        and _norm_url(payload.homepage) == _norm_url(merged.get("homepage"))
-    )
-
     if orcid_match:
         confidence = "high"
         reasons.append("ORCID 精确匹配")
@@ -134,9 +121,6 @@ def _compute_match(
         if name_match and affiliation_match:
             confidence = "medium"
             reasons.append("姓名与机构一致")
-        elif homepage_match:
-            confidence = "medium"
-            reasons.append("主页一致")
         elif name_match:
             confidence = "low"
             reasons.append("仅姓名匹配")
@@ -195,6 +179,8 @@ def _merge_group(
             ):
                 orcid = str(candidate_orcid)
         if homepage is None and candidate.get("homepage"):
+            # Display-only field: only S2 candidates may carry a homepage and
+            # it never participates in match/merge/confidence.
             homepage = str(candidate.get("homepage"))
         for field in ("works_count", "cited_by_count", "h_index"):
             value = candidate.get(field)
@@ -226,6 +212,11 @@ def _merge_group(
 def merge_scholar_candidates(
     candidates: Iterable[Mapping[str, Any]], payload: SearchScholarsInput
 ) -> list[dict[str, Any]]:
+    """Merge candidates using ORCID and name+affiliation signals only.
+
+    ``homepage`` is a display-only field that only S2 candidates can provide;
+    it never unions groups and never raises ``match.confidence``.
+    """
     items = [dict(item) for item in candidates if isinstance(item, Mapping)]
     if not items:
         return []
@@ -256,9 +247,6 @@ def merge_scholar_candidates(
         orcid = _norm_orcid(candidate.get("orcid"))
         if orcid:
             link(("orcid", orcid), index)
-        homepage = _norm_url(candidate.get("homepage"))
-        if homepage:
-            link(("homepage", homepage), index)
         affiliations = [
             normalize_title(item)
             for item in (candidate.get("affiliations") or [])
@@ -291,25 +279,18 @@ def rerank_candidates_locally(
 ) -> list[dict[str, Any]]:
     """Re-rank OpenAlex-only results using the caller's local signals.
 
-    OpenAlex author search only accepts name/ORCID, so affiliation and
-    homepage matching must happen after the response arrives.  ORCID and
-    homepage remain the strongest signals; affiliation is used to separate
-    same-name authors before citation counts break the tie.
+    OpenAlex author search only accepts name/ORCID and does not expose a
+    homepage field.  ORCID is the strongest signal; affiliation separates
+    same-name authors before citation counts break the tie.  Homepage is
+    intentionally not part of the OpenAlex-only rerank.
     """
 
-    def sort_key(candidate: Mapping[str, Any]) -> tuple[int, int, int, int, int, int, str]:
+    def sort_key(candidate: Mapping[str, Any]) -> tuple[int, int, int, int, int, str]:
         orcid_match = int(
             bool(
                 payload.orcid
                 and candidate.get("orcid")
                 and _norm_orcid(payload.orcid) == _norm_orcid(candidate.get("orcid"))
-            )
-        )
-        homepage_match = int(
-            bool(
-                payload.homepage
-                and candidate.get("homepage")
-                and _norm_url(payload.homepage) == _norm_url(candidate.get("homepage"))
             )
         )
         affiliations = [
@@ -336,7 +317,6 @@ def rerank_candidates_locally(
         )
         return (
             -orcid_match,
-            -homepage_match,
             -affiliation_match,
             -name_match,
             confidence,

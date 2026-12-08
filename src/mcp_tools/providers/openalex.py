@@ -111,7 +111,9 @@ class OpenAlexProvider(ProviderBase):
             "aliases": sorted(set(aliases)),
             "orcid": strip_orcid(raw.get("orcid") or raw_ids.get("orcid")),
             "affiliations": affiliations,
-            "homepage": clean_text(raw.get("homepage_url")),
+            # OpenAlex does not expose an author homepage field; only S2 can
+            # supply this signal.  Keep the key for shape compatibility.
+            "homepage": None,
             "works_count": _as_int(raw.get("works_count")),
             "cited_by_count": _as_int(raw.get("cited_by_count")),
             "h_index": _as_int(summary.get("h_index")),
@@ -168,6 +170,7 @@ class OpenAlexProvider(ProviderBase):
 
         authors: list[dict[str, Any]] = []
         author_position: str | None = None
+        author_corresponding: bool | None = None
         for authorship in raw.get("authorships") or []:
             if not isinstance(authorship, Mapping):
                 continue
@@ -206,6 +209,7 @@ class OpenAlexProvider(ProviderBase):
                 )
             if author_id and aid == author_id:
                 author_position = position
+                author_corresponding = corresponding
         if author_position is None and author_id:
             for authorship in raw.get("authorships") or []:
                 if not isinstance(authorship, Mapping):
@@ -217,6 +221,11 @@ class OpenAlexProvider(ProviderBase):
                     continue
                 if aid == author_id:
                     author_position = clean_text(authorship.get("author_position"))
+                    author_corresponding = (
+                        bool(authorship.get("is_corresponding"))
+                        if "is_corresponding" in authorship
+                        else None
+                    )
                     break
 
         venue = None
@@ -316,6 +325,7 @@ class OpenAlexProvider(ProviderBase):
             abstract_source=abstract_source,
         )
         paper["author_position"] = author_position
+        paper["is_corresponding"] = author_corresponding
         paper["cited_by_percentile_year"] = _percentile_max(
             raw.get("cited_by_percentile_year")
         )

@@ -116,7 +116,7 @@ async def test_impact_phase_records_metrics_signals_and_missing_authors(
 
     outcome = await EnrichingImpactPhase().run(_context(store, config, mcp))
 
-    assert outcome.next_phase == Phase.FETCHING_FULLTEXT
+    assert outcome.next_phase == Phase.TRIAGING_CITATIONS
     candidate = store.read_document("citations.json")["works"][0]["candidates"][0]
     importance = candidate["importance"]
     assert importance["source"] == "openalex"
@@ -180,7 +180,7 @@ async def test_impact_phase_survives_get_authors_failure(tmp_path: Path) -> None
 
     outcome = await EnrichingImpactPhase().run(_context(store, config, mcp))
 
-    assert outcome.next_phase == Phase.FETCHING_FULLTEXT
+    assert outcome.next_phase == Phase.TRIAGING_CITATIONS
     importance = store.read_document("citations.json")["works"][0]["candidates"][0][
         "importance"
     ]
@@ -190,3 +190,560 @@ async def test_impact_phase_survives_get_authors_failure(tmp_path: Path) -> None
     assert any(
         event.get("code") == "IMPACT_ENRICH_FAILED" for event in store.read_events()
     )
+
+
+def _triage_candidate(paper_id: str, *, importance: dict | None = None) -> dict:
+    candidate = {
+        "paper_id": paper_id,
+        "title": paper_id,
+        "citing_paper": {
+            "paper_id": paper_id,
+            "title": paper_id,
+            "year": 2020,
+            "source": "openalex",
+            "citation_count": 0,
+            "abstract": "",
+        },
+    }
+    if importance is not None:
+        candidate["importance"] = importance
+    return candidate
+
+
+async def test_openalex_triage_uses_openalex_profile_and_impact_tiebreak(
+    tmp_path: Path,
+) -> None:
+    from src.core.phases import TRIAGE_PROFILE_OPENALEX, TriagingCitationsPhase
+
+    store = prepare_session(tmp_path, "ses_triage1", phase=Phase.TRIAGING_CITATIONS)
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [
+                        _triage_candidate("doi:10.1000/plain"),
+                        _triage_candidate(
+                            "doi:10.1000/high",
+                            importance={
+                                "authors": [{"h_index": 50}],
+                                "paper": {"cited_by_count": 120},
+                                "signals": ["author_h_index>=30"],
+                                "is_high_impact_proxy": True,
+                            },
+                        ),
+                    ],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    request = SessionRequest(
+        scholar={"name": "Ada Lovelace"},
+        scope={"triage_top_k": 1},
+    )
+    mcp = FakeMCP({})
+    context = _context(store, config, mcp)
+    context.request = request
+
+    outcome = await TriagingCitationsPhase().run(context)
+
+    assert outcome.next_phase == Phase.FETCHING_FULLTEXT
+    citations = store.read_document("citations.json")
+    assert citations["triage_profile"] == TRIAGE_PROFILE_OPENALEX
+    candidates = citations["works"][0]["candidates"]
+    assert candidates[0]["paper_id"] == "doi:10.1000/high"
+    assert candidates[0]["selected"] is True
+    assert candidates[1]["selected"] is False
+    assert candidates[0]["triage_score"] == candidates[1]["triage_score"]
+
+
+def test_openalex_triage_score_ignores_s2_only_signals() -> None:
+    from src.core.phases import _triage_score
+
+    candidate = {
+        "is_influential": True,
+        "intents": ["methodology"],
+        "contexts": ["we adopt the method"],
+        "citing_paper": {
+            "year": 2024,
+            "abstract": "we adopt the method",
+            "citation_count": 0,
+        },
+    }
+    assert _triage_score(candidate, s2_enabled=True) > _triage_score(
+        candidate, s2_enabled=False
+    )
+    assert _triage_score(candidate, s2_enabled=False) <= 1.5
+
+
+def test_actual_s2_contexts_available_uses_collected_works() -> None:
+    from types import SimpleNamespace
+
+    from src.core.phases import _actual_s2_contexts_available
+
+    context = SimpleNamespace(
+        config=SimpleNamespace(s2_enabled=True),
+        citations={
+            "works": [
+                {"collected": True, "contexts_available": False},
+                {"collected": True, "contexts_available": True},
+            ]
+        },
+    )
+    assert _actual_s2_contexts_available(context) is False
+
+    context.citations["works"][0]["contexts_available"] = True
+    assert _actual_s2_contexts_available(context) is True
+
+    context.config.s2_enabled = False
+    assert _actual_s2_contexts_available(context) is False
+
+
+async def test_impact_phase_enriches_pretriage_pool_before_selection(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_impact4", phase=Phase.ENRICHING_IMPACT)
+    first = _triage_candidate("doi:10.1000/one")
+    first["citing_paper"]["authors"] = [
+        {"name": "One", "author_id": "openalex:A1"}
+    ]
+    second = _triage_candidate("doi:10.1000/two")
+    second["citing_paper"]["authors"] = [
+        {"name": "Two", "author_id": "openalex:A2"}
+    ]
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [first, second],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    mcp = FakeMCP(
+        {
+            "get_authors": lambda args: {
+                "ok": True,
+                "data": {
+                    "authors": [
+                        {
+                            "author_id": author_id,
+                            "name": author_id,
+                            "h_index": 40,
+                            "cited_by_count": 5000,
+                            "works_count": 100,
+                            "sources": ["openalex"],
+                        }
+                        for author_id in args["author_ids"]
+                    ],
+                    "missing": [],
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
+            }
+        }
+    )
+
+    context = _context(store, config, mcp)
+    context.request = SessionRequest(
+        scholar={"name": "Ada Lovelace"},
+        scope={"triage_top_k": 1},
+    )
+    outcome = await EnrichingImpactPhase().run(context)
+
+    assert outcome.next_phase == Phase.TRIAGING_CITATIONS
+    citations = store.read_document("citations.json")
+    candidates = citations["works"][0]["candidates"]
+    assert all(candidate.get("impact_pool") is True for candidate in candidates)
+    assert all(candidate.get("importance") for candidate in candidates)
+    assert citations["coverage"]["impact_enriched"] == 2
+
+
+def test_impact_signals_ignore_pure_corresponding_author() -> None:
+    from types import SimpleNamespace
+
+    from src.core.phases import _impact_signals
+
+    authors = [
+        {
+            "name": "First Author",
+            "author_position": "first",
+            "is_corresponding": False,
+            "h_index": 5,
+            "cited_by_count": 100,
+        },
+        {
+            "name": "Corresponding Author",
+            "author_position": "last",
+            "is_corresponding": True,
+            "h_index": 80,
+            "cited_by_count": 9000,
+        },
+    ]
+    impact = SimpleNamespace(
+        author_h_index=30,
+        author_cited_by_count=5000,
+        paper_cited_by_count=100,
+    )
+
+    signals, high_impact = _impact_signals(authors, 10, impact)
+
+    assert signals == []
+    assert high_impact is False
+
+
+def test_missing_roles_fall_back_to_non_corresponding_authors() -> None:
+    from types import SimpleNamespace
+
+    from src.core.phases import (
+        _impact_signals,
+        _important_authors,
+        _primary_author,
+    )
+
+    authors = [
+        {
+            "name": "Corresponding",
+            "is_corresponding": True,
+            "h_index": 80,
+            "cited_by_count": 9000,
+        },
+        {
+            "name": "Coauthor",
+            "is_corresponding": None,
+            "h_index": 5,
+            "cited_by_count": 100,
+        },
+    ]
+    impact = SimpleNamespace(
+        author_h_index=30,
+        author_cited_by_count=5000,
+        paper_cited_by_count=100,
+    )
+
+    important = _important_authors(authors)
+    assert [author["name"] for author in important] == ["Coauthor"]
+    assert _primary_author(important)["name"] == "Coauthor"
+    signals, high_impact = _impact_signals(authors, 0, impact)
+    assert signals == []
+    assert high_impact is False
+
+    all_corresponding = [
+        {"name": "Only", "author_position": "last", "is_corresponding": True}
+    ]
+    assert _important_authors(all_corresponding) == []
+    assert _primary_author([]) == {}
+
+
+def test_impact_tiebreak_and_sort_key_ignore_corresponding_h_index() -> None:
+    from src.core.phases import _candidate_sort_key, _impact_tiebreak
+
+    candidate = {
+        "citing_paper": {"paper_id": "doi:10.1000/a", "year": 2020},
+        "importance": {
+            "authors": [
+                {
+                    "name": "First Author",
+                    "author_position": "first",
+                    "is_corresponding": False,
+                    "h_index": 5,
+                },
+                {
+                    "name": "Corresponding Author",
+                    "author_position": "last",
+                    "is_corresponding": True,
+                    "h_index": 80,
+                },
+            ],
+            "paper": {"cited_by_count": 10},
+            "signals": [],
+        },
+    }
+    better_first = {
+        "citing_paper": {"paper_id": "doi:10.1000/b", "year": 2020},
+        "importance": {
+            "authors": [
+                {
+                    "name": "Another First",
+                    "author_position": "first",
+                    "is_corresponding": False,
+                    "h_index": 10,
+                }
+            ],
+            "paper": {"cited_by_count": 10},
+            "signals": [],
+        },
+    }
+
+    assert _impact_tiebreak(candidate) == (0, 0, 5, 10)
+    assert _candidate_sort_key(better_first, s2_enabled=False) < _candidate_sort_key(
+        candidate, s2_enabled=False
+    )
+
+
+def test_evidence_row_primary_author_is_first_not_corresponding() -> None:
+    from src.core.phases import EVIDENCE_CSV_COLUMNS, _evidence_row
+
+    evidence = {
+        "evidence_id": "E0001",
+        "author_assessment": {
+            "authors": [
+                {
+                    "name": "First Author",
+                    "author_position": "first",
+                    "is_corresponding": False,
+                    "h_index": 5,
+                    "cited_by_count": 100,
+                },
+                {
+                    "name": "Corresponding Author",
+                    "author_position": "last",
+                    "is_corresponding": True,
+                    "h_index": 80,
+                    "cited_by_count": 9000,
+                },
+            ]
+        },
+    }
+
+    row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(evidence)))
+
+    assert row["author_name"] == "First Author"
+    assert row["author_h_index"] == 5
+    assert row["author_cited_by_count"] == 100
+
+
+def test_evidence_row_does_not_fall_back_when_assessment_has_no_important_author() -> None:
+    from src.core.phases import EVIDENCE_CSV_COLUMNS, _evidence_row
+
+    evidence = {
+        "evidence_id": "E0001",
+        "author_name": "Legacy Name",
+        "author_h_index": 80,
+        "author_assessment": {
+            "authors": [
+                {
+                    "name": "Corresponding Author",
+                    "author_position": "last",
+                    "is_corresponding": True,
+                    "h_index": 80,
+                }
+            ]
+        },
+    }
+
+    row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(evidence)))
+
+    assert row["author_name"] == ""
+    assert row["author_h_index"] == ""
+
+
+def test_backfill_author_assessment_overrides_wrong_structure(tmp_path: Path) -> None:
+    from src.core.phases import RecordingEvidencePhase
+
+    store = prepare_session(
+        tmp_path, "ses_backfill1", phase=Phase.RECORDING_EVIDENCE
+    )
+    importance = {
+        "authors": [
+            {
+                "name": "First Author",
+                "author_id": "openalex:A1",
+                "author_position": "first",
+                "is_corresponding": False,
+                "h_index": 5,
+            }
+        ],
+        "paper": {"cited_by_count": 10},
+        "signals": [],
+        "source": "openalex",
+    }
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [
+                        {
+                            "paper_id": "doi:10.1000/citing",
+                            "importance": importance,
+                        }
+                    ],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    store.write_document(
+        "evidence.json",
+        {
+            "session_id": store.session_id,
+            "evidence": [
+                {
+                    "evidence_id": "E0001",
+                    "status": "verified",
+                    "target_paper_id": "doi:10.1000/target",
+                    "citing_paper_id": "doi:10.1000/citing",
+                    "author_assessment": {"authors": [{"name": "Wrong", "h_index": 80}]},
+                },
+                {
+                    "evidence_id": "E0002",
+                    "status": "verified",
+                    "target_paper_id": "doi:10.1000/target",
+                    "citing_paper_id": "doi:10.1000/other",
+                    "author_assessment": {"authors": [{"name": "Keep"}]},
+                },
+                {
+                    "evidence_id": "E0003",
+                    "status": "verified",
+                    "target_paper_id": "doi:10.1000/target",
+                    "citing_paper_id": "doi:10.1000/citing",
+                },
+            ],
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    context = _context(store, config, FakeMCP({}))
+
+    RecordingEvidencePhase()._backfill_author_assessment(context)
+
+    evidence = store.read_document("evidence.json")["evidence"]
+    assert evidence[0]["author_assessment"] == importance
+    assert evidence[1]["author_assessment"] == {"authors": [{"name": "Keep"}]}
+    assert evidence[2]["author_assessment"] == importance
+
+
+def test_importance_source_uses_only_current_candidate_important_authors() -> None:
+    from types import SimpleNamespace
+
+    from src.core.phases import _build_importance
+
+    context = SimpleNamespace(config=SimpleNamespace(impact=None))
+    candidate = {
+        "paper_id": "doi:10.1000/citing",
+        "citing_paper": {
+            "paper_id": "doi:10.1000/citing",
+            "citation_count": 10,
+            "source": "openalex",
+            "authors": [
+                {
+                    "name": "First Author",
+                    "author_id": "openalex:A1",
+                    "author_position": "first",
+                    "is_corresponding": False,
+                },
+                {
+                    "name": "Corresponding Author",
+                    "author_id": "openalex:A2",
+                    "author_position": "last",
+                    "is_corresponding": True,
+                },
+            ],
+        },
+    }
+    metrics_by_id = {
+        # Another candidate's metrics must not leak into this candidate.
+        "openalex:A9": {"sources": ["openalex"], "h_index": 80},
+        # The pure corresponding author's source must not be used either.
+        "openalex:A2": {"sources": ["openalex"], "h_index": 80},
+    }
+
+    importance = _build_importance(context, candidate, metrics_by_id)
+
+    assert importance["source"] == "unknown"
+    assert "is_high_impact_proxy" not in importance
+    assert importance["signals"] == []
+
+
+async def test_impact_coverage_counts_only_successful_enrichment(
+    tmp_path: Path,
+) -> None:
+    store = prepare_session(tmp_path, "ses_impact5", phase=Phase.ENRICHING_IMPACT)
+    first = _triage_candidate("doi:10.1000/one")
+    first["selected"] = True
+    first["citing_paper"]["authors"] = [
+        {"name": "One", "author_id": "openalex:A1", "author_position": "first"}
+    ]
+    second = _triage_candidate("doi:10.1000/two")
+    second["selected"] = True
+    second["citing_paper"]["authors"] = [
+        {"name": "Two", "author_id": "openalex:A404", "author_position": "first"}
+    ]
+    store.write_document(
+        "citations.json",
+        {
+            "schema_version": "1.0",
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "candidates": [first, second],
+                }
+            ],
+            "coverage": {},
+        },
+    )
+    config = AppConfig(runs_dir=str(tmp_path / "runs"))
+    mcp = FakeMCP(
+        {
+            "get_authors": lambda args: {
+                "ok": True,
+                "data": {
+                    "authors": [
+                        {
+                            "author_id": "openalex:A1",
+                            "name": "One",
+                            "h_index": 42,
+                            "cited_by_count": 9000,
+                            "works_count": 100,
+                            "sources": ["openalex"],
+                        }
+                    ],
+                    "missing": ["openalex:A404"],
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
+            }
+        }
+    )
+
+    await EnrichingImpactPhase().run(_context(store, config, mcp))
+
+    coverage = store.read_document("citations.json")["coverage"]
+    assert coverage["impact_pool"] == 2
+    assert coverage["impact_enriched"] == 1
+
+
+def test_finalizing_coverage_does_not_inflate_impact_enriched() -> None:
+    from src.core.phases import FinalizingPhase
+
+    citations = {
+        "coverage": {"impact_pool": 2, "impact_enriched": 2},
+        "works": [
+            {
+                "candidates": [
+                    {
+                        "impact_pool": True,
+                        "importance": {"authors": [{"h_index": 5}]},
+                    },
+                    {
+                        "impact_pool": True,
+                        "importance": {"authors": [{"h_index": None}]},
+                    },
+                ]
+            }
+        ],
+    }
+
+    coverage = FinalizingPhase()._coverage(None, citations, [])
+
+    assert coverage["impact_pool"] == 2
+    assert coverage["impact_enriched"] == 1

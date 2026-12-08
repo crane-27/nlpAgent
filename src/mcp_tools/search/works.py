@@ -76,6 +76,11 @@ def _merge_versions(target: dict[str, Any], other: Mapping[str, Any]) -> None:
             target[field] = right
     if not target.get("author_position") and other.get("author_position"):
         target["author_position"] = other.get("author_position")
+    if (
+        target.get("is_corresponding") is None
+        and other.get("is_corresponding") is not None
+    ):
+        target["is_corresponding"] = other.get("is_corresponding")
 
 
 def merge_works(works: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:

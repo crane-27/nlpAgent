@@ -47,6 +47,7 @@ registry.py（工具名/参数校验）
 `get_author` 返回 `Scholar`。
 `get_authors` 返回 `{"authors": [Scholar, ...], "missing": ["openalex:A404"], "requested": [...]}`；最多 50 个 ID，缺失 ID 不阻塞其余作者。
 `confidence` 只能是 `high/medium/low`；只有 ORCID 精确匹配为 `high`。
+OpenAlex 不提供作者主页字段，`homepage` 恒为 `null`；homepage 只可能是 S2 候选的展示字段，不参与消歧、合并和 confidence。
 
 ### 2.2 Paper
 
@@ -117,6 +118,7 @@ registry.py（工具名/参数校验）
   "contexts_available": true,
   "intents": ["methodology"],
   "is_influential": true,
+  "is_influential_available": true,
   "source": "semantic_scholar"
 }
 ```
@@ -178,8 +180,9 @@ ToolResult(
 ### 3.1 `search_scholars`
 
 - S2 开启时同时查 OpenAlex / S2；S2 关闭（无 key 或显式关闭）时只查 OpenAlex，不构造 S2 请求。
-- 合并只用 ORCID、姓名+机构、主页、别名；`match.reasons` 不写未使用信号。
-- OpenAlex-only 时在本地按 ORCID / 主页 / 机构 / 姓名重排；OpenAlex 的 author search 只按姓名/ORCID，机构过滤不在上游做。
+- 合并只用 ORCID、姓名+机构、别名；`match.reasons` 不写未使用信号。homepage 不参与合并。
+- OpenAlex-only 时在本地按 ORCID / 机构 / 姓名重排；OpenAlex 不提供作者主页字段，homepage 不参与 OpenAlex 消歧、合并和 confidence。
+- `homepage` 只作为 S2 候选的展示字段原样透传（OpenAlex 恒为 `null`）；相同 homepage 既不触发 union 合并，也不提升 `match.confidence`。
 - 不自动选第一条；候选为空返回 `NOT_FOUND`。
 
 ### 3.2 `get_authors`
@@ -202,6 +205,7 @@ ToolResult(
 ### 3.5 `list_citations`
 
 - S2 开启时 S2 首选，OpenAlex `cites:` 兜底；S2 关闭时直接走 OpenAlex `cites:`，`contexts_available=false`。
+- OpenAlex 不提供 `isInfluential`：保持 `is_influential=null`，并写 `is_influential_available=false`；不得把未知写成 `false`。
 - 编排层在 S2 关闭时使用 `sort=citation_count`；`is_influential` 只在 S2 开启时可用。
 - `scan_limit` 默认 `min(4*limit, 200)`，最大 200。
 - 先去重（按 citing paper_id），再排序，再截断到 `limit`。

@@ -77,6 +77,26 @@ def _citation_sort(ctx: PhaseContext) -> str:
     return "is_influential" if _s2_enabled(ctx) else "citation_count"
 
 
+def _actual_s2_contexts_available(ctx: PhaseContext) -> bool:
+    """Whether S2 contexts were actually present for every collected work.
+
+    S2 being enabled is not enough: ``list_citations`` may have fallen back to
+    OpenAlex, and a work may have failed collection entirely.
+    """
+
+    if not _s2_enabled(ctx):
+        return False
+    works = ctx.citations.get("works")
+    if not isinstance(works, list):
+        return False
+    collected = [
+        work for work in works if isinstance(work, dict) and work.get("collected")
+    ]
+    return bool(collected) and all(
+        bool(work.get("contexts_available")) for work in collected
+    )
+
+
 def _openalex_enabled(ctx: PhaseContext) -> bool:
     providers = getattr(ctx.config, "providers", None)
     openalex = getattr(providers, "openalex", None)
@@ -295,6 +315,73 @@ def _work_paper_id(work: dict[str, Any]) -> str:
     return ""
 
 
+def _author_is_important(author_position: Any, is_corresponding: Any) -> bool:
+    """Author importance by role (``plan C``).
+
+    - ``first`` authors are important even when they are also corresponding;
+    - a non-first author with ``is_corresponding=true`` is a *pure*
+      corresponding author and is not important;
+    - every other author (middle/last/unknown position) counts as a
+      co-author and is important.
+
+    Missing-role fallback: when no author has first/middle/last information
+    the rule above degrades to "all authors whose corresponding flag is not
+    true", never to corresponding authors.  An empty list therefore yields no
+    important authors.
+    """
+
+    position = str(author_position or "").strip().lower()
+    if position == "first":
+        return True
+    if is_corresponding is True:
+        return False
+    return True
+
+
+def _important_authors(authors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return role-filtered authors preserving the original list order.
+
+    When at least one author has a usable position, unknown-position authors
+    are not guessed into the important pool.  Only when the whole list lacks
+    position information do we degrade to "all non-corresponding authors",
+    which keeps legacy cached records usable without ever preferring a
+    corresponding author.
+    """
+
+    items = [author for author in authors if isinstance(author, dict)]
+    known = [
+        author
+        for author in items
+        if str(author.get("author_position") or "").strip().lower()
+        in {"first", "middle", "last"}
+    ]
+    if known:
+        return [
+            author
+            for author in known
+            if _author_is_important(
+                author.get("author_position"), author.get("is_corresponding")
+            )
+        ]
+    return [
+        author for author in items if author.get("is_corresponding") is not True
+    ]
+
+
+def _primary_author(important: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pick a first author, then a middle author, else the first important one.
+
+    Never selects by h-index and never falls back to a corresponding-only
+    author.
+    """
+
+    for position in ("first", "middle"):
+        for author in important:
+            if str(author.get("author_position") or "").strip().lower() == position:
+                return author
+    return important[0] if important else {}
+
+
 def _work_year(work: dict[str, Any]) -> int | None:
     year = work.get("year")
     if isinstance(year, int):
@@ -334,7 +421,14 @@ def _normalize_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
         candidate["year"] = citing.get("year")
     if candidate.get("venue") in (None, ""):
         candidate["venue"] = citing.get("venue")
-    candidate["is_influential"] = bool(candidate.get("is_influential"))
+    candidate["is_influential"] = (
+        candidate.get("is_influential")
+        if isinstance(candidate.get("is_influential"), bool)
+        else None
+    )
+    candidate["is_influential_available"] = isinstance(
+        candidate.get("is_influential"), bool
+    )
     intents = candidate.get("intents")
     candidate["intents"] = list(intents) if isinstance(intents, list) else []
     if not isinstance(candidate.get("has_abstract"), bool):
@@ -425,25 +519,47 @@ class SelectingWorksPhase:
         if selected is None:
             return PhaseOutcome.fail(NotFound("no scholar has been selected"))
         scope = ctx.request.scope
-        args = {
-            "author_id": selected.author_id,
-            "year_from": scope.year_from,
-            "year_to": scope.year_to,
-            "sort": "cited_by_count",
-            "order": "desc",
-            "limit": 100,
-        }
-        try:
-            payload = await _call_tool(ctx, "list_author_works", args)
-        except CiteAgentError as exc:
-            return PhaseOutcome.fail(exc)
-        error = _payload_error(payload)
-        if error:
-            return PhaseOutcome.fail(UpstreamError(error, details={"tool": "list_author_works"}))
-        data = _data(payload)
-        raw_works = data.get("works")
-        if not isinstance(raw_works, list):
-            raw_works = []
+        # Page through author works so role filtering happens before the
+        # max_works truncation.  The scan is bounded: at most 5 pages / 500
+        # works, stopping when OpenAlex stops advancing the cursor.
+        raw_works: list[dict[str, Any]] = []
+        cursor: str | None = None
+        seen_cursors: set[str] = set()
+        max_pages = 5
+        max_scanned = 500
+        for _ in range(max_pages):
+            args = {
+                "author_id": selected.author_id,
+                "year_from": scope.year_from,
+                "year_to": scope.year_to,
+                "sort": "cited_by_count",
+                "order": "desc",
+                "limit": 100,
+                "cursor": cursor,
+            }
+            try:
+                payload = await _call_tool(ctx, "list_author_works", args)
+            except CiteAgentError as exc:
+                return PhaseOutcome.fail(exc)
+            error = _payload_error(payload)
+            if error:
+                return PhaseOutcome.fail(
+                    UpstreamError(error, details={"tool": "list_author_works"})
+                )
+            data = _data(payload)
+            page = data.get("works")
+            if isinstance(page, list):
+                raw_works.extend(item for item in page if isinstance(item, dict))
+            if len(raw_works) >= max_scanned:
+                break
+            next_cursor = data.get("next_cursor")
+            if not next_cursor:
+                break
+            next_key = str(next_cursor)
+            if next_key == str(cursor) or next_key in seen_cursors:
+                break
+            seen_cursors.add(next_key)
+            cursor = next_key
 
         filtered: list[tuple[int, int | None, str, dict[str, Any]]] = []
         for work in raw_works:
@@ -451,6 +567,14 @@ class SelectingWorksPhase:
                 continue
             year = _work_year(work)
             if year is not None and not (scope.year_from <= year <= scope.year_to):
+                continue
+            # Keep only works where the target author is first or a
+            # non-corresponding co-author.  Filtering happens here, before
+            # max_works truncation, so a high-cited middle-author page cannot
+            # push first-author works out.
+            if not _author_is_important(
+                work.get("author_position"), work.get("is_corresponding")
+            ):
                 continue
             paper_id = _work_paper_id(work)
             if not paper_id:
@@ -480,6 +604,8 @@ class SelectingWorksPhase:
                     "year": year,
                     "venue": work.get("venue"),
                     "citation_count": citation_count,
+                    "author_position": work.get("author_position"),
+                    "is_corresponding": work.get("is_corresponding"),
                     "total": 0,
                     "scanned": 0,
                     "returned": 0,
@@ -531,7 +657,7 @@ class CollectingCitationsPhase:
             works = []
             ctx.citations["works"] = works
         if not works:
-            return PhaseOutcome.advance(Phase.TRIAGING_CITATIONS, "no works to collect")
+            return PhaseOutcome.advance(Phase.ENRICHING_IMPACT, "no works to collect")
 
         limit = ctx.request.scope.max_citations_per_work
         scan_limit = min(4 * limit, 200)
@@ -620,7 +746,7 @@ class CollectingCitationsPhase:
                 return PhaseOutcome.fail(last_error)
             return PhaseOutcome.fail(UpstreamError("all list_citations calls failed"))
         ctx.save_status()
-        return PhaseOutcome.advance(Phase.TRIAGING_CITATIONS, "citations collected")
+        return PhaseOutcome.advance(Phase.ENRICHING_IMPACT, "citations collected")
 
     def _warn(self, ctx: PhaseContext, tool: str, paper_id: Any, message: str) -> None:
         ctx.store.append_event(
@@ -678,9 +804,13 @@ POSITIVE_TEXT_WORDS = (
 )
 
 
-def _triage_score(candidate: dict[str, Any]) -> float:
+TRIAGE_PROFILE_S2 = "s2_v1"
+TRIAGE_PROFILE_OPENALEX = "openalex_only_v1"
+
+
+def _triage_score_s2(candidate: dict[str, Any]) -> float:
     score = 0.0
-    if candidate.get("is_influential"):
+    if candidate.get("is_influential") is True:
         score += 5.0
     intents = [str(item).lower() for item in candidate.get("intents") or []]
     if any(item in {"methodology", "result"} for item in intents):
@@ -702,8 +832,72 @@ def _triage_score(candidate: dict[str, Any]) -> float:
     return round(score, 4)
 
 
-def _candidate_sort_key(candidate: dict[str, Any]) -> tuple[float, int, str]:
-    score = _triage_score(candidate)
+def _triage_score_openalex(candidate: dict[str, Any]) -> float:
+    """Score without S2-only fields.
+
+    OpenAlex citations have no contexts/intents/isInfluential.  Use the
+    signals OpenAlex actually provides: abstract wording, the citing paper's
+    citation count/percentile and recency.  Author metrics are added later and
+    only used as a tie-break, not as a second primary score.
+    """
+
+    citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
+    score = 0.0
+    abstract_text = f"{citing.get('abstract') or ''} {citing.get('tldr') or ''}".lower()
+    if any(word in abstract_text for word in POSITIVE_TEXT_WORDS):
+        score += 1.0
+    cited_by_count = _metric_value(citing, "citation_count") or 0
+    if cited_by_count >= 100:
+        score += 3.0
+    elif cited_by_count >= 20:
+        score += 2.0
+    elif cited_by_count >= 5:
+        score += 1.0
+    percentile = _percentile_value(citing.get("cited_by_percentile_year"))
+    if percentile is not None:
+        if percentile >= 90:
+            score += 1.0
+        elif percentile >= 75:
+            score += 0.5
+    year = citing.get("year")
+    if not isinstance(year, int):
+        try:
+            year = int(year)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            year = None
+    score += 0.5 * _recency_score(year)
+    return round(score, 4)
+
+
+def _triage_score(candidate: dict[str, Any], *, s2_enabled: bool) -> float:
+    if s2_enabled:
+        return _triage_score_s2(candidate)
+    return _triage_score_openalex(candidate)
+
+
+def _impact_tiebreak(candidate: dict[str, Any]) -> tuple[int, int, int, int]:
+    importance = candidate.get("importance")
+    if not isinstance(importance, dict):
+        return (0, 0, 0, 0)
+    authors = [item for item in importance.get("authors") or [] if isinstance(item, dict)]
+    # Only first authors / co-authors participate; pure corresponding authors
+    # must not pollute the tie-break.  Missing important authors fall back to 0.
+    important = _important_authors(authors)
+    max_h_index = max(
+        (_metric_value(author, "h_index") or 0 for author in important),
+        default=0,
+    )
+    paper = importance.get("paper") if isinstance(importance.get("paper"), dict) else {}
+    paper_cited = _metric_value(paper, "cited_by_count") or 0
+    signals = len(importance.get("signals") or [])
+    proxy = 1 if importance.get("is_high_impact_proxy") is True else 0
+    return (proxy, signals, max_h_index, paper_cited)
+
+
+def _candidate_sort_key(
+    candidate: dict[str, Any], *, s2_enabled: bool
+) -> tuple[float, int, int, int, int, int, str]:
+    score = _triage_score(candidate, s2_enabled=s2_enabled)
     citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
     year = citing.get("year")
     try:
@@ -711,7 +905,140 @@ def _candidate_sort_key(candidate: dict[str, Any]) -> tuple[float, int, str]:
     except (TypeError, ValueError):
         year_int = 0
     paper_id = str(citing.get("paper_id") or "")
-    return (-score, -year_int, paper_id)
+    proxy, signals, max_h_index, paper_cited = _impact_tiebreak(candidate)
+    return (
+        -score,
+        -proxy,
+        -signals,
+        -max_h_index,
+        -paper_cited,
+        -year_int,
+        paper_id,
+    )
+
+
+def _importance_has_author_metric(importance: Any) -> bool:
+    """True when enrichment returned at least one author-level metric.
+
+    Paper citations are copied from the citing record without an API call, so
+    they do not count as a successful *enrichment* here.
+    """
+
+    if not isinstance(importance, dict):
+        return False
+    for author in importance.get("authors") or []:
+        if not isinstance(author, dict):
+            continue
+        if any(
+            _metric_value(author, key) is not None
+            for key in ("h_index", "cited_by_count", "works_count")
+        ):
+            return True
+    return False
+
+
+def _impact_pool(
+    ctx: PhaseContext, candidates: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Enrich a bounded pool larger than triage_top_k.
+
+    Author metrics are needed before the final selection so they can act as a
+    tie-break, but enriching every citation can be expensive.  The pool is
+    three times top_k (at least top_k + 20) and never exceeds the candidates
+    collected for the work.
+    """
+
+    top_k = ctx.request.scope.triage_top_k
+    pool_size = min(len(candidates), max(top_k * 3, top_k + 20))
+    ordered = sorted(
+        candidates,
+        key=lambda candidate: _candidate_sort_key(
+            candidate, s2_enabled=_s2_enabled(ctx)
+        ),
+    )
+    return ordered[:pool_size]
+
+
+class EnrichingImpactPhase:
+    phase = Phase.ENRICHING_IMPACT
+    allowed_tools: set[str] = set()
+
+    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        works = ctx.citations.get("works")
+        if not isinstance(works, list):
+            works = []
+        pool: list[dict[str, Any]] = []
+        author_ids: list[str] = []
+        for work in works:
+            if not isinstance(work, dict):
+                continue
+            candidates = [c for c in work.get("candidates") or [] if isinstance(c, dict)]
+            selected = [candidate for candidate in candidates if candidate.get("selected")]
+            # Backward compatibility for sessions triaged before the phase
+            # order changed; new sessions use the larger pre-triage pool.
+            chosen = selected or _impact_pool(ctx, candidates)
+            for candidate in chosen:
+                candidate["impact_pool"] = True
+                pool.append(candidate)
+            for candidate in chosen:
+                citing = _candidate_citing(candidate)
+                raw_authors = citing.get("authors")
+                if not isinstance(raw_authors, list):
+                    continue
+                for author in raw_authors:
+                    if not isinstance(author, dict):
+                        continue
+                    author_id = author.get("author_id")
+                    if isinstance(author_id, str) and author_id and author_id not in author_ids:
+                        author_ids.append(author_id)
+
+        metrics_by_id: dict[str, dict[str, Any]] = {}
+        for start in range(0, len(author_ids), 50):
+            chunk = author_ids[start : start + 50]
+            try:
+                payload = await _call_tool(
+                    ctx, "get_authors", {"author_ids": chunk}
+                )
+            except BudgetExhausted:
+                raise
+            except CiteAgentError as exc:
+                self._warn(ctx, exc.message)
+                continue
+            except Exception as exc:  # noqa: BLE001 - impact is best-effort
+                self._warn(ctx, str(exc))
+                continue
+            error = _payload_error(payload)
+            if error:
+                self._warn(ctx, error)
+                continue
+            data = _data(payload)
+            for author in data.get("authors") or []:
+                if isinstance(author, dict) and author.get("author_id"):
+                    metrics_by_id[str(author["author_id"])] = dict(author)
+
+        for candidate in pool:
+            candidate["importance"] = _build_importance(ctx, candidate, metrics_by_id)
+
+        coverage = ctx.citations.setdefault("coverage", {})
+        coverage["impact_enriched"] = sum(
+            1
+            for candidate in pool
+            if _importance_has_author_metric(candidate.get("importance"))
+        )
+        coverage["impact_pool"] = len(pool)
+        ctx.citations["updated_at"] = utc_now()
+        ctx.write_citations()
+        ctx.save_status()
+        return PhaseOutcome.advance(Phase.TRIAGING_CITATIONS, "impact enriched")
+
+    def _warn(self, ctx: PhaseContext, message: str) -> None:
+        ctx.store.append_event(
+            {
+                "type": "warning",
+                "code": "IMPACT_ENRICH_FAILED",
+                "message": message,
+            }
+        )
 
 
 class TriagingCitationsPhase:
@@ -723,19 +1050,29 @@ class TriagingCitationsPhase:
         if not isinstance(works, list):
             works = []
         top_k = ctx.request.scope.triage_top_k
+        s2_enabled = _s2_enabled(ctx)
+        profile = TRIAGE_PROFILE_S2 if s2_enabled else TRIAGE_PROFILE_OPENALEX
         for work in works:
             if not isinstance(work, dict):
                 continue
             candidates = [c for c in work.get("candidates") or [] if isinstance(c, dict)]
-            candidates.sort(key=_candidate_sort_key)
+            candidates.sort(
+                key=lambda candidate: _candidate_sort_key(
+                    candidate, s2_enabled=s2_enabled
+                )
+            )
             for index, candidate in enumerate(candidates):
-                candidate["triage_score"] = _triage_score(candidate)
+                candidate["triage_score"] = _triage_score(
+                    candidate, s2_enabled=s2_enabled
+                )
+                candidate["triage_profile"] = profile
                 candidate["selected"] = index < top_k
             work["candidates"] = candidates
+        ctx.citations["triage_profile"] = profile
         ctx.citations["updated_at"] = utc_now()
         ctx.write_citations()
         ctx.save_status()
-        return PhaseOutcome.advance(Phase.ENRICHING_IMPACT, "citations triaged")
+        return PhaseOutcome.advance(Phase.FETCHING_FULLTEXT, "citations triaged")
 
 
 IMPACT_RULES_VERSION = "impact-v1"
@@ -782,18 +1119,21 @@ def _impact_signals(
     paper_threshold = getattr(impact, "paper_cited_by_count", None)
     if all(value is None for value in (h_threshold, cited_threshold, paper_threshold)):
         return [], None
+    # Role-aware: only first authors / non-corresponding co-authors can trigger
+    # author-level signals.  A pure corresponding author's h-index is ignored.
+    important = _important_authors(authors)
     signals: list[str] = []
     if h_threshold is not None:
         if any(
             value is not None and value >= int(h_threshold)
-            for value in (_metric_value(author, "h_index") for author in authors)
+            for value in (_metric_value(author, "h_index") for author in important)
         ):
             signals.append(f"author_h_index>={int(h_threshold)}")
     if cited_threshold is not None:
         if any(
             value is not None and value >= int(cited_threshold)
             for value in (
-                _metric_value(author, "cited_by_count") for author in authors
+                _metric_value(author, "cited_by_count") for author in important
             )
         ):
             signals.append(f"author_cited_by_count>={int(cited_threshold)}")
@@ -843,18 +1183,25 @@ def _build_importance(
     paper_cited = _metric_value(citing, "citation_count")
     paper_percentile = _percentile_value(citing.get("cited_by_percentile_year"))
     signals, high_impact = _impact_signals(authors, paper_cited, _impact_config(ctx))
-    metric_sources = {
-        source
-        for metrics in metrics_by_id.values()
-        for source in (metrics.get("sources") or [])
-        if source
-    }
-    if "openalex" in metric_sources or str(citing.get("source") or "") == "openalex":
-        source = "openalex"
-    elif metric_sources:
-        source = "+".join(sorted(metric_sources))
-    else:
+    # Per-candidate source: only the metrics of this candidate's important
+    # authors count.  Other candidates' sources and the citing paper's own
+    # provider must not leak in; no source means "unknown".
+    important = _important_authors(authors)
+    metric_sources: set[str] = set()
+    for author in important:
+        author_id = author.get("author_id")
+        metrics = metrics_by_id.get(str(author_id)) if author_id else None
+        if not isinstance(metrics, dict):
+            continue
+        for source in metrics.get("sources") or []:
+            if source:
+                metric_sources.add(str(source))
+    if not metric_sources:
         source = "unknown"
+    elif "openalex" in metric_sources:
+        source = "openalex"
+    else:
+        source = "+".join(sorted(metric_sources))
     importance = {
         "authors": authors,
         "paper": {
@@ -870,79 +1217,47 @@ def _build_importance(
     return importance
 
 
-class EnrichingImpactPhase:
-    phase = Phase.ENRICHING_IMPACT
-    allowed_tools: set[str] = set()
-
-    async def run(self, ctx: PhaseContext) -> PhaseOutcome:
-        works = ctx.citations.get("works")
-        if not isinstance(works, list):
-            works = []
-        selected: list[dict[str, Any]] = []
-        author_ids: list[str] = []
-        for work in works:
-            if not isinstance(work, dict):
-                continue
-            for candidate in work.get("candidates") or []:
-                if not isinstance(candidate, dict) or not candidate.get("selected"):
-                    continue
-                selected.append(candidate)
-                citing = _candidate_citing(candidate)
-                raw_authors = citing.get("authors")
-                if not isinstance(raw_authors, list):
-                    continue
-                for author in raw_authors:
-                    if not isinstance(author, dict):
-                        continue
-                    author_id = author.get("author_id")
-                    if isinstance(author_id, str) and author_id and author_id not in author_ids:
-                        author_ids.append(author_id)
-
-        metrics_by_id: dict[str, dict[str, Any]] = {}
-        for start in range(0, len(author_ids), 50):
-            chunk = author_ids[start : start + 50]
-            try:
-                payload = await _call_tool(
-                    ctx, "get_authors", {"author_ids": chunk}
-                )
-            except BudgetExhausted:
-                raise
-            except CiteAgentError as exc:
-                self._warn(ctx, exc.message)
-                continue
-            except Exception as exc:  # noqa: BLE001 - impact is best-effort
-                self._warn(ctx, str(exc))
-                continue
-            error = _payload_error(payload)
-            if error:
-                self._warn(ctx, error)
-                continue
-            data = _data(payload)
-            for author in data.get("authors") or []:
-                if isinstance(author, dict) and author.get("author_id"):
-                    metrics_by_id[str(author["author_id"])] = dict(author)
-
-        for candidate in selected:
-            candidate["importance"] = _build_importance(ctx, candidate, metrics_by_id)
-
-        coverage = ctx.citations.setdefault("coverage", {})
-        coverage["impact_enriched"] = len(selected)
-        ctx.citations["updated_at"] = utc_now()
-        ctx.write_citations()
-        ctx.save_status()
-        return PhaseOutcome.advance(Phase.FETCHING_FULLTEXT, "impact enriched")
-
-    def _warn(self, ctx: PhaseContext, message: str) -> None:
-        ctx.store.append_event(
-            {
-                "type": "warning",
-                "code": "IMPACT_ENRICH_FAILED",
-                "message": message,
-            }
-        )
-
-
 class FetchingFulltextPhase:
+    """Fetch full text for the globally best selected citing papers.
+
+    C1/C2 - flatten, then rank globally:
+        Every ``selected`` candidate across all works is flattened into one
+        list and ordered with ``_candidate_sort_key`` - the same key used by
+        triage, including the impact tie-break.  Work order no longer decides
+        which citations consume the fulltext quota: an earlier work with many
+        low-scoring selections cannot starve a later work's high-scoring one.
+        The sort is stable and ends with the citing ``paper_id`` as a
+        deterministic tie-break.
+
+    C3 - dedupe by citing paper:
+        After sorting, candidates are grouped by their canonical citing paper
+        id (``_candidate_paper_id``).  A citing paper selected under several
+        target works is fetched exactly once, and the success/failure fields
+        are applied to every candidate instance of that paper.  Candidates
+        without a ``paper_id`` cannot be deduped, so each is an independent
+        item and consumes its own slot.
+
+    C4 - attempt budget, no retry, no backfill:
+        ``max_fulltexts`` counts unique papers and is an *attempt* budget.  A
+        failure or a missing ``paper_id`` still consumes one slot and records
+        ``fulltext_error``; the next candidate does not backfill the slot, and
+        the same paper is never retried.  ``fulltext_checked`` therefore
+        remains a success flag only.
+
+    C5 - coverage/status:
+        ``fulltexts_total`` is ``min(unique papers, max_fulltexts)`` and is
+        kept identical in ``ctx.status.progress`` and ``citations.coverage``;
+        ``fulltexts_done`` counts unique attempts.  Per-work
+        ``fulltext_checked`` is recomputed from its candidates with
+        ``_refresh_work_fulltext``.
+
+    C6 - parser:
+        This phase keeps the default ``get_fulltext`` auto parser
+        (PyMuPDF -> pdftotext -> GROBID).  GROBID TEI citation contexts belong
+        to a later stage; PyMuPDF/pdftotext text must not be treated as TEI
+        context.
+    """
+
     phase = Phase.FETCHING_FULLTEXT
     allowed_tools: set[str] = set()
 
@@ -951,34 +1266,62 @@ class FetchingFulltextPhase:
         if not isinstance(works, list):
             works = []
         max_fulltexts = ctx.request.scope.max_fulltexts
-        selected: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        s2_enabled = _s2_enabled(ctx)
+
+        # C1: flatten all selected candidates, ignoring work order.
+        flattened: list[tuple[dict[str, Any], dict[str, Any]]] = []
         for work in works:
             if not isinstance(work, dict):
                 continue
             for candidate in work.get("candidates") or []:
                 if isinstance(candidate, dict) and candidate.get("selected"):
-                    selected.append((work, candidate))
+                    flattened.append((work, candidate))
 
-        ctx.status.progress.fulltexts_total = min(len(selected), max_fulltexts)
+        # C2: single global ranking.  The key already carries the impact
+        # tie-break and the citing paper_id, so equal scores stay stable.
+        flattened.sort(
+            key=lambda pair: _candidate_sort_key(pair[1], s2_enabled=s2_enabled)
+        )
+
+        # C3: dedupe by canonical citing paper id while preserving global
+        # order.  Each group holds every candidate instance of one paper so a
+        # single fetch can update all works that selected it.  Items without a
+        # paper_id remain separate one-instance groups.
+        groups: list[dict[str, Any]] = []
+        group_index: dict[str, int] = {}
+        for work, candidate in flattened:
+            paper_id = _candidate_paper_id(candidate)
+            if paper_id and paper_id in group_index:
+                groups[group_index[paper_id]]["instances"].append((work, candidate))
+                continue
+            if paper_id:
+                group_index[paper_id] = len(groups)
+            groups.append({"paper_id": paper_id, "instances": [(work, candidate)]})
+
+        # C4/C5: max_fulltexts is an attempt budget over unique papers, and
+        # the reported total is min(unique papers, max_fulltexts).
+        attempts = groups[:max_fulltexts]
+        total = len(attempts)
+        ctx.status.progress.fulltexts_total = total
         ctx.status.progress.fulltexts_done = 0
         coverage = ctx.citations.setdefault("coverage", {})
-        coverage["fulltexts_total"] = min(len(selected), max_fulltexts)
+        coverage["fulltexts_total"] = total
         coverage["fulltexts_done"] = 0
+
         done = 0
-        for work, candidate in selected:
-            if done >= max_fulltexts:
-                break
-            citing = _candidate_citing(candidate)
-            paper_id = _candidate_paper_id(candidate) or citing.get("paper_id")
+        for group in attempts:
+            paper_id = group["paper_id"]
+            instances = group["instances"]
             if not paper_id:
-                candidate["fulltext_checked"] = False
-                candidate["fulltext_error"] = "citing paper has no paper_id"
-                _refresh_work_fulltext(work)
+                # No id means no dedupe and no fetch; the slot is still spent.
+                self._apply_failure(instances, "citing paper has no paper_id")
+                self._refresh_instances(instances)
                 done += 1
-                ctx.status.progress.fulltexts_done = done
-                coverage["fulltexts_done"] = done
+                self._record_progress(ctx, coverage, done)
                 continue
-            contexts = candidate.get("contexts")
+
+            first_candidate = instances[0][1]
+            contexts = first_candidate.get("contexts")
             if not isinstance(contexts, list):
                 contexts = []
             query = str(contexts[0])[:200] if contexts else ""
@@ -988,49 +1331,29 @@ class FetchingFulltextPhase:
             except BudgetExhausted:
                 raise
             except CiteAgentError as exc:
-                candidate["fulltext_checked"] = False
-                candidate["fulltext_error"] = exc.message
+                self._apply_failure(instances, exc.message)
                 self._warn(ctx, paper_id, exc.message)
-                _refresh_work_fulltext(work)
+                self._refresh_instances(instances)
                 done += 1
-                ctx.status.progress.fulltexts_done = done
-                coverage["fulltexts_done"] = done
-                ctx.write_citations()
-                ctx.save_status()
+                self._record_progress(ctx, coverage, done)
                 continue
             except Exception as exc:  # noqa: BLE001 - keep going on a single paper
-                candidate["fulltext_checked"] = False
-                candidate["fulltext_error"] = str(exc)
+                self._apply_failure(instances, str(exc))
                 self._warn(ctx, paper_id, str(exc))
-                _refresh_work_fulltext(work)
+                self._refresh_instances(instances)
                 done += 1
-                ctx.status.progress.fulltexts_done = done
-                coverage["fulltexts_done"] = done
-                ctx.write_citations()
-                ctx.save_status()
+                self._record_progress(ctx, coverage, done)
                 continue
 
             error = _payload_error(payload)
             if error:
-                candidate["fulltext_checked"] = False
-                candidate["fulltext_error"] = error
+                self._apply_failure(instances, error)
                 self._warn(ctx, paper_id, error)
             else:
-                data = _data(payload)
-                candidate["fulltext_checked"] = True
-                candidate["fulltext_version"] = data.get("version") or data.get("selected_version")
-                candidate["text_sha256"] = data.get("text_sha256")
-                candidate["pdf_sha256"] = data.get("pdf_sha256")
-                candidate["parser"] = data.get("parser")
-                candidate["parser_version"] = data.get("parser_version")
-                candidate["source"] = data.get("source")
-                candidate.pop("fulltext_error", None)
-            _refresh_work_fulltext(work)
+                self._apply_success(instances, _data(payload))
+            self._refresh_instances(instances)
             done += 1
-            ctx.status.progress.fulltexts_done = done
-            coverage["fulltexts_done"] = done
-            ctx.write_citations()
-            ctx.save_status()
+            self._record_progress(ctx, coverage, done)
 
         for work in works:
             if isinstance(work, dict):
@@ -1038,6 +1361,47 @@ class FetchingFulltextPhase:
         ctx.write_citations()
         ctx.save_status()
         return PhaseOutcome.advance(Phase.RECORDING_EVIDENCE, "fulltexts fetched")
+
+    @staticmethod
+    def _apply_success(
+        instances: list[tuple[dict[str, Any], dict[str, Any]]], data: dict[str, Any]
+    ) -> None:
+        for _, candidate in instances:
+            candidate["fulltext_checked"] = True
+            candidate["fulltext_version"] = data.get("version") or data.get(
+                "selected_version"
+            )
+            candidate["text_sha256"] = data.get("text_sha256")
+            candidate["pdf_sha256"] = data.get("pdf_sha256")
+            candidate["parser"] = data.get("parser")
+            candidate["parser_version"] = data.get("parser_version")
+            candidate["source"] = data.get("source")
+            candidate.pop("fulltext_error", None)
+
+    @staticmethod
+    def _apply_failure(
+        instances: list[tuple[dict[str, Any], dict[str, Any]]], message: str
+    ) -> None:
+        for _, candidate in instances:
+            candidate["fulltext_checked"] = False
+            candidate["fulltext_error"] = message
+
+    @staticmethod
+    def _refresh_instances(
+        instances: list[tuple[dict[str, Any], dict[str, Any]]]
+    ) -> None:
+        for work, _ in instances:
+            if isinstance(work, dict):
+                _refresh_work_fulltext(work)
+
+    @staticmethod
+    def _record_progress(
+        ctx: PhaseContext, coverage: dict[str, Any], done: int
+    ) -> None:
+        ctx.status.progress.fulltexts_done = done
+        coverage["fulltexts_done"] = done
+        ctx.write_citations()
+        ctx.save_status()
 
     def _warn(self, ctx: PhaseContext, paper_id: Any, message: str) -> None:
         ctx.store.append_event(
@@ -1070,7 +1434,10 @@ def _selected_candidate_summary(ctx: PhaseContext) -> list[dict[str, Any]]:
                     "venue": citing.get("venue"),
                     "contexts": candidate.get("contexts") or [],
                     "intents": candidate.get("intents") or [],
-                    "is_influential": bool(candidate.get("is_influential")),
+                    "is_influential": candidate.get("is_influential"),
+                    "is_influential_available": bool(
+                        candidate.get("is_influential_available")
+                    ),
                     "citing_authors": citing.get("authors") or [],
                     "importance": candidate.get("importance"),
                     "triage_score": candidate.get("triage_score"),
@@ -1113,7 +1480,29 @@ class RecordingEvidencePhase:
             "8. 不要编造 paper_id、hash 或引文；\n"
             "9. 候选带有 importance 时，author_assessment 必须原样传入该对象；"
             "不得声称诺贝尔奖、图灵奖、院士或 Fellow，只能使用 OpenAlex 指标代理；\n"
-            "10. 完成必要证据后停止调用工具并输出简短总结。"
+            "10. 完成必要证据后停止调用工具并输出简短总结。\n"
+            "relation 语义定义（relation 名保留英文原样）：\n"
+            "- method_use：采用目标论文的方法/模型/流程/算法；\n"
+            "- extension：在目标工作基础上扩展、改进、后续工作；\n"
+            "- positive_evaluation：明确正面评价、报告收益、验证有效；\n"
+            "- data_reuse：复用目标论文的数据集/实验设置/评测集；\n"
+            "- background：背景列举、相关工作、泛泛提及；\n"
+            "- limitation：指出局限、负面对比、失败复现、不足；\n"
+            "- unknown：无法从可获得文本判断。\n"
+            "relation 选择约束：\n"
+            "11. 一条证据只选一个主 relation；只有确实同时成立才可多选；"
+            "禁止 positive_evaluation + limitation；unknown 只能单独使用且只能配 "
+            "metadata_only；\n"
+            "12. method_use 不等于正面评价；background 不能写成正面；"
+            "is_influential=true 不是“正向”证据；\n"
+            "13. OpenAlex-only 且没有 contexts 时，只能基于摘要/全文判断，"
+            "不能凭标题猜测；\n"
+            "14. 摘要证据（abstract）不能标 positive_evaluation / method_use / "
+            "extension / limitation；这些关系必须有 fulltext quote；\n"
+            "15. positive_evaluation 必须有 fulltext quote；\n"
+            "16. quote 必须直接支持 claim_zh 和所选 relation；"
+            "不能从全文随便截一句无关的话；"
+            "优先选择包含引用陈述、评价、方法使用、局限说明的句子。"
         )
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
@@ -1145,7 +1534,7 @@ class RecordingEvidencePhase:
         return PhaseOutcome.advance(Phase.WRITING_REPORT, "evidence recorded")
 
     def _backfill_author_assessment(self, ctx: PhaseContext) -> None:
-        """Attach the deterministic impact structure when the model omitted it."""
+        """Overwrite each evidence item with the current candidate importance."""
 
         lookup: dict[tuple[str, str], dict[str, Any]] = {}
         for work in ctx.citations.get("works") or []:
@@ -1175,7 +1564,7 @@ class RecordingEvidencePhase:
             return
         changed = False
         for item in evidence:
-            if not isinstance(item, dict) or item.get("author_assessment"):
+            if not isinstance(item, dict):
                 continue
             target = _canonical_paper_id(
                 _first(
@@ -1190,7 +1579,13 @@ class RecordingEvidencePhase:
                 )
             )
             importance = lookup.get((target, citing))
-            if importance is not None:
+            if importance is None:
+                continue
+            # Deterministic override: the current candidate's role-filtered
+            # importance always wins, including a malformed structure the LLM
+            # may have written.  Evidence without a matching candidate is left
+            # untouched, and old sessions with an empty assessment are filled.
+            if item.get("author_assessment") != importance:
                 item["author_assessment"] = importance
                 changed = True
         if changed:
@@ -1262,7 +1657,7 @@ class WritingReportPhase:
                     "provider_mode": _provider_mode(ctx),
                     "s2_enabled": _s2_enabled(ctx),
                     "citation_sort": _citation_sort(ctx),
-                    "s2_contexts_available": _s2_enabled(ctx),
+                    "s2_contexts_available": _actual_s2_contexts_available(ctx),
                     "openalex_only": not _s2_enabled(ctx),
                 },
                 pretty=True,
@@ -1329,17 +1724,26 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     if isinstance(author_signals, list):
         author_signals = ";".join(str(item) for item in author_signals)
     author_items = author.get("authors")
+    has_author_list = isinstance(author_items, list)
     primary_author: dict[str, Any] = {}
-    if isinstance(author_items, list):
+    if has_author_list:
         candidates = [item for item in author_items if isinstance(item, dict)]
-        if candidates:
-            primary_author = max(
-                candidates,
-                key=lambda item: (
-                    _metric_value(item, "h_index") or -1,
-                    _metric_value(item, "cited_by_count") or -1,
-                ),
-            )
+        # Role-based primary author: first author, else the first important
+        # co-author in list order.  Never chosen by h-index.
+        primary_author = _primary_author(_important_authors(candidates))
+    if has_author_list:
+        # The assessment owns the author columns; do not fall back to the old
+        # top-level evidence fields even when no important author exists.
+        author_name = primary_author.get("name")
+        author_h_index = primary_author.get("h_index")
+        author_cited_by_count = primary_author.get("cited_by_count")
+    else:
+        # Legacy evidence without an author list keeps the old fallback.
+        author_name = _first(evidence.get("author_name"), author.get("name"))
+        author_h_index = _first(evidence.get("author_h_index"), author.get("h_index"))
+        author_cited_by_count = _first(
+            evidence.get("author_cited_by_count"), author.get("cited_by_count")
+        )
     paper = author.get("paper") if isinstance(author.get("paper"), dict) else {}
     verification = str(evidence.get("verification") or "").lower()
     source_sha256 = _first(
@@ -1376,27 +1780,15 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         "parser": _first(evidence.get("parser"), source.get("parser")),
         "parser_version": _first(evidence.get("parser_version"), source.get("parser_version")),
         "retrieved_at": _first(evidence.get("retrieved_at"), source.get("retrieved_at")),
-        "author_name": _first(
-            evidence.get("author_name"),
-            author.get("name"),
-            primary_author.get("name"),
-        ),
+        "author_name": author_name,
         "author_is_high_impact": _first(
             evidence.get("author_is_high_impact"),
             author.get("is_high_impact"),
             author.get("is_high_impact_proxy"),
         ),
         "author_signals": _first(evidence.get("author_signals"), author_signals),
-        "author_h_index": _first(
-            evidence.get("author_h_index"),
-            author.get("h_index"),
-            primary_author.get("h_index"),
-        ),
-        "author_cited_by_count": _first(
-            evidence.get("author_cited_by_count"),
-            author.get("cited_by_count"),
-            primary_author.get("cited_by_count"),
-        ),
+        "author_h_index": author_h_index,
+        "author_cited_by_count": author_cited_by_count,
         "paper_cited_by_count": _first(
             evidence.get("paper_cited_by_count"),
             author.get("paper_cited_by_count"),
@@ -1474,17 +1866,6 @@ class FinalizingPhase:
 
         coverage = self._coverage(ctx, citations, evidence)
         sources = self._sources(evidence)
-        works = citations.get("works") if isinstance(citations.get("works"), list) else []
-        collected = [
-            work
-            for work in works
-            if isinstance(work, dict) and work.get("collected")
-        ]
-        s2_contexts_available = bool(
-            _s2_enabled(ctx)
-            and collected
-            and all(bool(work.get("contexts_available")) for work in collected)
-        )
         manifest = {
             "schema_version": "1.0",
             "session_id": ctx.store.session_id,
@@ -1492,7 +1873,7 @@ class FinalizingPhase:
             "report_sha256": sha256_text(report),
             "provider_mode": _provider_mode(ctx),
             "s2_enabled": _s2_enabled(ctx),
-            "s2_contexts_available": s2_contexts_available,
+            "s2_contexts_available": _actual_s2_contexts_available(ctx),
             "providers": {
                 "s2": {"enabled": _s2_enabled(ctx)},
                 "openalex": {"enabled": _openalex_enabled(ctx)},
@@ -1524,12 +1905,25 @@ class FinalizingPhase:
         previous = citations.get("coverage") if isinstance(citations.get("coverage"), dict) else {}
         fulltext_checked = 0
         unknown = 0
+        impact_pool = 0
+        impact_enriched = 0
         for work in works:
             if not isinstance(work, dict):
                 continue
             for candidate in work.get("candidates") or []:
-                if isinstance(candidate, dict) and candidate.get("fulltext_checked"):
+                if not isinstance(candidate, dict):
+                    continue
+                if candidate.get("fulltext_checked"):
                     fulltext_checked += 1
+                if candidate.get("impact_pool"):
+                    impact_pool += 1
+                    if _importance_has_author_metric(candidate.get("importance")):
+                        impact_enriched += 1
+        if impact_pool == 0:
+            # Older sessions may predate the impact_pool marker; keep the
+            # recorded values rather than reporting zero.
+            impact_pool = _as_int(previous.get("impact_pool"))
+            impact_enriched = _as_int(previous.get("impact_enriched"))
         for item in evidence:
             relations = item.get("relations")
             if isinstance(relations, list) and any(str(rel) == "unknown" for rel in relations):
@@ -1548,7 +1942,10 @@ class FinalizingPhase:
             "citations_returned": _as_int(previous.get("citations_returned"))
             or sum(_as_int(work.get("returned")) for work in works if isinstance(work, dict)),
             "fulltext_checked": fulltext_checked,
-            "impact_enriched": _as_int(previous.get("impact_enriched")),
+            "fulltexts_total": _as_int(previous.get("fulltexts_total")),
+            "fulltexts_done": _as_int(previous.get("fulltexts_done")),
+            "impact_enriched": impact_enriched,
+            "impact_pool": impact_pool,
             "evidence_verified": sum(
                 1 for item in evidence if item.get("status") == EvidenceStatus.VERIFIED.value
             ),
