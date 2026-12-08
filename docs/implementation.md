@@ -193,8 +193,10 @@ CITEAGENT_CACHE_DIR       # Orchestrator 注入 MCP 子进程
 CITEAGENT_LOCAL_PDF_DIR
 CITEAGENT_SESSION_ID      # Evidence 工具解析当前 session
 S2_API_KEY
+CITEAGENT_S2_ENABLED     # 显式开关；无 S2_API_KEY 时强制 false
 OPENALEX_API_KEY
 OPENALEX_MAILTO
+CITEAGENT_GROBID_URL     # Orchestrator 注入；也可用 GROBID_URL
 CITEAGENT_S2_BASE_URL     # 测试/代理可覆盖，默认官方 Graph API
 CITEAGENT_OPENALEX_BASE_URL
 CITEAGENT_ARXIV_API_URL
@@ -333,6 +335,7 @@ src/mcp_server.py
 ### 7.3 Provider 与限流
 
 - S2：`/author/search`、`/author/{id}`、`/author/{id}/papers`、`/paper/{id}`、`/paper/search`、`/paper/{id}/citations`；全文来源使用 `paper.openAccessPdf`，未调用 `/paper/search/match` 或 `/paper/{id}/full-document`；默认 1 RPS 串行，`x-api-key`。
+- **S2 默认关闭**：无 `S2_API_KEY` 时 `providers.s2.enabled` 强制为 `false`，bundle 不会向 S2 发出任何探测请求；有 key 时仍可用 `providers.s2.enabled=false` / `CITEAGENT_S2_ENABLED=0` 显式关闭。关闭时 `search_authors` / `search_papers` / `get_paper` / `list_citations` / `fulltext_sources` 全部走 OpenAlex/arXiv，`list_citations` 的默认排序改为 `citation_count`。
 - OpenAlex：`/authors`、`/authors/{id}`、`/works`（`authorships.author.id`、`cites:`、`search`）、单条 `/works/{id}`；匿名 10 RPS / 有 key 30 RPS，按端点估算成本并写 `api_usage`。
 - arXiv：`export.arxiv.org/api/query`，1 请求 / 3 秒；只提供元数据/PDF，无引文网络。
 - 429/5xx/超时指数退避 + jitter；S2 失败回退 OpenAlex；缓存命中不产生 usage。
@@ -431,10 +434,13 @@ runs/<session_id>/
   "author_id": "...",
   "name": "...",
   "...": "..."
-}
+},
+"provider_mode": "openalex_only"
 ```
 
-用途：`NEEDS_DISAMBIGUATION` 暂停后恢复时保存已选学者。其他字段保持计划约定；`status.seq` 始终等于最后一条事件 seq。
+用途：`NEEDS_DISAMBIGUATION` 暂停后恢复时保存已选学者；`provider_mode` 取 `openalex_only` / `s2_enabled`，由 `AppConfig.s2_enabled` 推导。其他字段保持计划约定；`status.seq` 始终等于最后一条事件 seq。
+
+`citations.json` 同样记录 `provider_mode` 与 `s2_enabled`；`manifest.json` 额外记录 `providers`、`s2_enabled`、`s2_contexts_available`，其中 `s2_contexts_available=false` 表示没有 S2 citation contexts，不代表没有引用关系。
 
 ---
 
@@ -601,9 +607,9 @@ conda run -n nlp python -m src.verify --session runs/ses_xxx
 [ ] git status 确认改动范围
 [ ] config.local.json 已填 LLM base_url/model；API key 只通过环境变量提供
 [ ] OpenAlex：OPENALEX_API_KEY（可选 OPENALEX_MAILTO）
-[ ] S2：S2_API_KEY（未配置时接受 OpenAlex 兜底、contexts_available=false）
+[ ] S2：S2_API_KEY（未配置时 `s2_enabled=false`、OpenAlex-only、`contexts_available=false`）
 [ ] conda run -n nlp python -m compileall -q src test
-[ ] conda run -n nlp python -m pytest -q test          # 当前 180 passed
+[ ] conda run -n nlp python -m pytest -q test          # 当前 186 passed
 [ ] conda run -n nlp python -m pytest -q test/test_mcp_full_flow.py
 [ ] 真实 OpenAlex 冒烟：search_authors / get_author / list_author_works / list_citations
 [ ] 选一个 runs/ses_xxx，运行 python -m src -- verify --session ...

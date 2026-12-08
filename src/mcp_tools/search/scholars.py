@@ -285,6 +285,67 @@ def merge_scholar_candidates(
     return merged
 
 
+def rerank_candidates_locally(
+    candidates: list[dict[str, Any]], payload: SearchScholarsInput
+) -> list[dict[str, Any]]:
+    """Re-rank OpenAlex-only results using the caller's local signals.
+
+    OpenAlex author search only accepts name/ORCID, so affiliation and
+    homepage matching must happen after the response arrives.  ORCID and
+    homepage remain the strongest signals; affiliation is used to separate
+    same-name authors before citation counts break the tie.
+    """
+
+    def sort_key(candidate: Mapping[str, Any]) -> tuple[int, int, int, int, int, int, str]:
+        orcid_match = int(
+            bool(
+                payload.orcid
+                and candidate.get("orcid")
+                and _norm_orcid(payload.orcid) == _norm_orcid(candidate.get("orcid"))
+            )
+        )
+        homepage_match = int(
+            bool(
+                payload.homepage
+                and candidate.get("homepage")
+                and _norm_url(payload.homepage) == _norm_url(candidate.get("homepage"))
+            )
+        )
+        affiliations = [
+            normalize_title(item)
+            for item in (candidate.get("affiliations") or [])
+            if normalize_title(item)
+        ]
+        wanted_affiliation = normalize_title(payload.affiliation)
+        affiliation_match = int(
+            bool(
+                wanted_affiliation
+                and any(
+                    wanted_affiliation in item or item in wanted_affiliation
+                    for item in affiliations
+                )
+            )
+        )
+        names = {normalize_title(candidate.get("name"))}
+        names.update(normalize_title(alias) for alias in (candidate.get("aliases") or []))
+        names.discard("")
+        name_match = int(bool(payload.name and normalize_title(payload.name) in names))
+        confidence = _CONFIDENCE_RANK.get(
+            str((candidate.get("match") or {}).get("confidence")), 3
+        )
+        return (
+            -orcid_match,
+            -homepage_match,
+            -affiliation_match,
+            -name_match,
+            confidence,
+            -int(candidate.get("cited_by_count") or 0),
+            normalize_title(candidate.get("name")),
+        )
+
+    return sorted(candidates, key=sort_key)
+
+
 class ScholarServiceImpl:
     def __init__(self, runtime: Any, providers: Any) -> None:
         self.runtime = runtime
@@ -305,6 +366,8 @@ class ScholarServiceImpl:
                 "no scholar candidates found",
                 details={"name": payload.name, "orcid": payload.orcid},
             )
+        if not bool(getattr(self.providers, "s2_enabled", True)):
+            merged = rerank_candidates_locally(merged, payload)
         return provider_tool_result(response, {"candidates": merged[: payload.limit]})
 
     async def get_scholar(self, payload: GetScholarInput):

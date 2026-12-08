@@ -14,6 +14,7 @@ from src.mcp_tools.providers.bundle import DefaultProviderBundle
 from src.mcp_tools.providers.openalex import OpenAlexProvider
 from src.mcp_tools.providers.semantic_scholar import SemanticScholarProvider
 from src.mcp_tools.ratelimit import CircuitBreaker
+from src.mcp_tools.runtime import RuntimeConfig
 
 S2_PAPER = {
     "paperId": "204e3073870fae3b05c8e86dc647c4fce74eb7e6",
@@ -194,12 +195,14 @@ class FakeRuntime:
         cache: Cache,
         *,
         s2_key: str | None = "test-key",
+        s2_enabled: bool | None = None,
         openalex_key: str | None = None,
         mailto: str | None = None,
     ) -> None:
         self.cache = cache
         self.http = HttpClient(transport)
         self.config = SimpleNamespace(
+            s2_enabled=s2_enabled,
             s2_api_key=s2_key,
             openalex_api_key=openalex_key,
             openalex_mailto=mailto,
@@ -414,3 +417,136 @@ async def test_bundle_search_authors_falls_back_and_reports_failed_usage(
     assert usage["openalex"]["count"] == 1
     assert usage["semantic_scholar"]["count"] == 1
     assert response.cached is False
+
+
+def _openalex_citing_work() -> dict[str, Any]:
+    return {
+        "id": "https://openalex.org/W2",
+        "doi": "https://doi.org/10.1000/citing",
+        "title": "A Citing Paper",
+        "display_name": "A Citing Paper",
+        "publication_year": 2024,
+        "publication_date": "2024-01-01",
+        "cited_by_count": 5,
+        "referenced_works_count": 2,
+        "ids": {
+            "openalex": "https://openalex.org/W2",
+            "doi": "https://doi.org/10.1000/citing",
+        },
+        "authorships": [],
+        "abstract_inverted_index": {"Citing": [0], "abstract": [1]},
+        "locations": [
+            {
+                "landing_page_url": "https://example.org/citing",
+                "pdf_url": "https://example.org/citing.pdf",
+                "version": "publishedVersion",
+            }
+        ],
+        "primary_location": None,
+        "best_oa_location": None,
+    }
+
+
+@pytest.mark.anyio
+async def test_bundle_s2_disabled_never_calls_semantic_scholar(cache: Cache) -> None:
+    def handler(url: str, params: Mapping[str, Any], headers: Mapping[str, str]):
+        if url == "https://api.openalex.org/authors":
+            return 200, OPENALEX_AUTHORS
+        if url == "https://api.openalex.org/works":
+            if str(params.get("filter") or "").startswith("cites:"):
+                return 200, {"meta": {"count": 1}, "results": [_openalex_citing_work()]}
+            return 200, {"meta": {"count": 1}, "results": [OPENALEX_WORK]}
+        if url.startswith("https://api.openalex.org/works/"):
+            return 200, OPENALEX_WORK
+        raise AssertionError(f"unexpected url: {url}")
+
+    transport = FakeTransport(handler)
+    bundle = DefaultProviderBundle(
+        FakeRuntime(transport, cache, s2_key=None), retry_attempts=1
+    )
+    assert bundle.s2_enabled is False
+
+    authors = await bundle.search_authors(name="Ada Lovelace", limit=5)
+    assert authors.provider == "openalex"
+    assert authors.data["candidates"][0]["author_id"] == "openalex:A1"
+
+    papers = await bundle.search_papers(title="Attention Is All You Need")
+    assert papers.provider == "openalex"
+    assert papers.data["candidates"][0]["paper_id"] == "doi:10.48550/arxiv.1706.03762"
+
+    target = "doi:10.48550/arxiv.1706.03762"
+    paper = await bundle.get_paper(target)
+    assert paper.provider == "openalex"
+
+    citations = await bundle.list_citations(target, limit=5)
+    assert citations.provider == "openalex"
+    assert citations.data["contexts_available"] is False
+    assert citations.data["citations"][0]["source"] == "openalex"
+
+    sources = await bundle.fulltext_sources(target)
+    assert sources.provider == "openalex"
+
+    assert transport.calls
+    assert all("semanticscholar.org" not in call["url"] for call in transport.calls)
+    for response in (authors, papers, paper, citations, sources):
+        assert all(
+            item.provider != "semantic_scholar" for item in response.usage
+        )
+
+
+@pytest.mark.anyio
+async def test_bundle_explicit_s2_disable_wins_over_key(cache: Cache) -> None:
+    transport = FakeTransport(lambda url, params, headers: (200, OPENALEX_AUTHORS))
+    bundle = DefaultProviderBundle(
+        FakeRuntime(transport, cache, s2_key="test-key", s2_enabled=False),
+        retry_attempts=1,
+    )
+    assert bundle.s2_enabled is False
+    with pytest.raises(NotFound):
+        await bundle.get_author("s2:123")
+    assert transport.calls == []
+
+    authors = await bundle.search_authors(name="Ada Lovelace", limit=5)
+    assert authors.provider == "openalex"
+    assert all("semanticscholar.org" not in call["url"] for call in transport.calls)
+
+
+def test_runtime_config_requires_key_before_enabling_s2(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("S2_API_KEY", raising=False)
+    monkeypatch.delenv("CITEAGENT_S2_ENABLED", raising=False)
+    assert RuntimeConfig.from_env().s2_enabled is False
+    assert RuntimeConfig.from_env().provider_mode == "openalex_only"
+
+    monkeypatch.setenv("CITEAGENT_S2_ENABLED", "1")
+    assert RuntimeConfig.from_env().s2_enabled is False
+
+    monkeypatch.setenv("S2_API_KEY", "test-key")
+    assert RuntimeConfig.from_env().s2_enabled is True
+    assert RuntimeConfig.from_env().provider_mode == "s2_enabled"
+
+    monkeypatch.setenv("CITEAGENT_S2_ENABLED", "0")
+    assert RuntimeConfig.from_env().s2_enabled is False
+
+
+def test_app_config_requires_key_and_allows_explicit_s2_disable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.config import AppConfig
+
+    monkeypatch.delenv("S2_API_KEY", raising=False)
+    assert AppConfig().s2_enabled is False
+    assert AppConfig().provider_mode == "openalex_only"
+
+    monkeypatch.setenv("S2_API_KEY", "test-key")
+    assert AppConfig().s2_enabled is True
+    assert AppConfig().provider_mode == "s2_enabled"
+    assert AppConfig().grobid_url == ""
+
+    explicit = AppConfig(providers={"s2": {"enabled": False}})
+    assert explicit.s2_enabled is False
+    assert explicit.provider_mode == "openalex_only"
+
+    with_grobid = AppConfig(
+        providers={"grobid": {"url": "http://127.0.0.1:8070"}}
+    )
+    assert with_grobid.grobid_url == "http://127.0.0.1:8070"

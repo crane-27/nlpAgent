@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -116,3 +117,224 @@ async def test_pause_and_disambiguate(tmp_path: Path) -> None:
     sync_status_from_events(store)
     report = verify_session(store.root)
     assert report["ok"] is True, report
+
+
+PHASE1_REPORT = """# 目标学者引用影响力调研
+
+## 1. 调研范围与方法
+
+本次调研为 OpenAlex-only，s2_enabled=false [E0001]。
+
+## 2. 学者消歧与代表作
+
+目标学者代表作一篇。
+
+## 3. 逐篇代表作的被引分析
+
+### 3.1 A Study of Test Methods
+
+#### 3.1.1 检索与覆盖
+
+scanned=1 returned=1
+
+#### 3.1.2 实质性正向
+
+该后续工作采用了目标方法 [E0001]。
+
+#### 3.1.3 背景/局限/仅数据复用
+
+无。
+
+#### 3.1.4 未能核查
+
+无。
+
+## 4. 高影响力引用者观察
+
+未核查。
+
+## 5. 覆盖统计与限制
+
+OpenAlex-only，s2_enabled=false；覆盖 1 条被引记录 [E0001]。
+
+## 6. 证据表
+
+| evidence | status |
+| --- | --- |
+| [E0001] | verified |
+"""
+
+
+async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
+    tmp_path: Path,
+) -> None:
+    session_id = "ses_openalex1"
+    session_dir = tmp_path / "runs" / session_id
+    text_sha = "sha256:" + "a" * 64
+    config = AppConfig(
+        runs_dir=str(tmp_path / "runs"),
+        providers={"s2": {"enabled": False}},
+    )
+    llm = FakeLLM(
+        [
+            build_completion(
+                tool_calls=[tool_call("call_1", "search_scholars", {"name": "Ada Lovelace"})]
+            ),
+            build_completion(content='{"action":"select","author_id":"openalex:A1"}'),
+            build_completion(tool_calls=[tool_call("call_2", "record_evidence", {})]),
+            build_completion(content="evidence recorded"),
+            build_completion(
+                tool_calls=[
+                    tool_call(
+                        "call_3",
+                        "write_report",
+                        {"session_id": session_id, "markdown": PHASE1_REPORT},
+                    )
+                ]
+            ),
+            build_completion(content="report written"),
+        ]
+    )
+
+    def record_evidence(_args):
+        evidence = {
+            "session_id": session_id,
+            "evidence": [
+                {
+                    "evidence_id": "E0001",
+                    "status": "verified",
+                    "target_paper_id": "doi:10.1000/target",
+                    "target_title": "A Study of Test Methods",
+                    "citing_paper_id": "doi:10.1000/citing",
+                    "citing_title": "A Citing Paper",
+                    "year": 2024,
+                    "claim_zh": "该后续工作采用了目标方法。",
+                    "relations": ["method_use"],
+                    "quote": "We adopt the proposed method",
+                    "verification": "fulltext",
+                    "locator": {"page": 1, "section": "Introduction"},
+                    "source": {
+                        "provider": "openalex_pdf",
+                        "text_sha256": text_sha,
+                        "parser": "pymupdf",
+                        "parser_version": "test",
+                    },
+                }
+            ],
+        }
+        session_dir.mkdir(parents=True, exist_ok=True)
+        (session_dir / "evidence.json").write_text(
+            json.dumps(evidence, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return {"ok": True, "data": {"evidence_id": "E0001", "status": "verified"}}
+
+    def write_report(args):
+        (session_dir / "report.md").write_text(args["markdown"], encoding="utf-8")
+        return {"ok": True, "data": {"cited_evidence_ids": ["E0001"]}}
+
+    mcp = FakeMCP(
+        {
+            "search_scholars": lambda args: {
+                "ok": True,
+                "data": {
+                    "candidates": [
+                        {
+                            "author_id": "openalex:A1",
+                            "name": "Ada Lovelace",
+                            "sources": ["openalex"],
+                            "match": {"confidence": "high", "reasons": ["ORCID"]},
+                        }
+                    ]
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
+            },
+            "list_author_works": lambda args: {
+                "ok": True,
+                "data": {
+                    "works": [
+                        {
+                            "paper_id": "doi:10.1000/target",
+                            "title": "A Study of Test Methods",
+                            "year": 2020,
+                            "citation_count": 1,
+                        }
+                    ]
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
+            },
+            "list_citations": lambda args: {
+                "ok": True,
+                "data": {
+                    "citations": [
+                        {
+                            "target_paper_id": "doi:10.1000/target",
+                            "citing_paper": {
+                                "paper_id": "doi:10.1000/citing",
+                                "title": "A Citing Paper",
+                                "year": 2024,
+                                "venue": "TestConf",
+                                "authors": [{"name": "Citing Author"}],
+                            },
+                            "contexts": [],
+                            "contexts_available": False,
+                            "intents": [],
+                            "is_influential": None,
+                            "source": "openalex",
+                        }
+                    ],
+                    "total": 1,
+                    "scanned": 1,
+                    "returned": 1,
+                    "contexts_available": False,
+                },
+                "meta": {"provider": "openalex", "api_usage": [{"provider": "openalex", "count": 1, "cost_usd": 0.0001}]},
+            },
+            "get_fulltext": lambda args: {
+                "ok": True,
+                "data": {
+                    "paper_id": "doi:10.1000/citing",
+                    "version": "published",
+                    "source": "openalex_pdf",
+                    "text_sha256": text_sha,
+                    "pdf_sha256": "sha256:" + "b" * 64,
+                    "parser": "pymupdf",
+                    "parser_version": "test",
+                },
+                "meta": {"provider": "openalex", "api_usage": []},
+            },
+            "record_evidence": record_evidence,
+            "write_report": write_report,
+        }
+    )
+
+    orchestrator = Orchestrator(config, llm=llm, mcp=mcp)
+    store = await orchestrator.create(
+        _request(), session_id=session_id
+    )
+    llm.session_id = store.session_id
+    mcp.session_id = store.session_id
+
+    status = await orchestrator.run(store.session_id)
+
+    assert status.state == LifecycleState.COMPLETED, status.last_error
+    assert status.phase == Phase.COMPLETED
+    assert status.provider_mode == "openalex_only"
+    stored_status = store.read_status()
+    assert stored_status.provider_mode == "openalex_only"
+
+    citation_args = [args for name, args in mcp.calls if name == "list_citations"]
+    assert citation_args and citation_args[0]["sort"] == "citation_count"
+    citations = store.read_document("citations.json")
+    assert citations["provider_mode"] == "openalex_only"
+    assert citations["s2_enabled"] is False
+    assert citations["works"][0]["contexts_available"] is False
+
+    manifest = store.read_document("manifest.json")
+    assert manifest["provider_mode"] == "openalex_only"
+    assert manifest["s2_enabled"] is False
+    assert manifest["s2_contexts_available"] is False
+    assert manifest["providers"]["s2"]["enabled"] is False
+
+    sync_status_from_events(store)
+    assert verify_session(store.root)["ok"] is True

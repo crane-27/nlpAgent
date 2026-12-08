@@ -42,12 +42,23 @@ def _combine_usage(responses: Iterable[ProviderResponse]) -> list[ProviderUsage]
     return merge_usage(items)
 
 
+def _s2_enabled(runtime: Any) -> bool:
+    config = getattr(runtime, "config", None)
+    explicit = getattr(config, "s2_enabled", None)
+    if explicit is not None:
+        return bool(explicit)
+    # Test doubles and older runtimes may only expose the key.
+    return bool(getattr(config, "s2_api_key", None))
+
+
 class DefaultProviderBundle:
-    """Facade over the three upstream academic APIs.
+    """Facade over the academic APIs.
 
     Provider methods only handle HTTP, normalization, cache reads/writes and
     usage accounting.  Source selection/fallback that belongs to the facade
     (S2 citations -> OpenAlex) is handled here so services stay source-agnostic.
+    When S2 is disabled the facade never constructs an S2 request, not even as
+    a probe before falling back to OpenAlex.
     """
 
     def __init__(
@@ -60,6 +71,7 @@ class DefaultProviderBundle:
     ) -> None:
         self.runtime = runtime
         self.cache = runtime.cache
+        self.s2_enabled = _s2_enabled(runtime)
         provider_kwargs = {
             "retry_attempts": retry_attempts,
             "retry_base_delay_s": retry_base_delay_s,
@@ -84,7 +96,10 @@ class DefaultProviderBundle:
         usage: list[ProviderUsage] = []
         responses: list[ProviderResponse] = []
         errors: list[CiteAgentError] = []
-        for provider in (self.openalex, self.semantic_scholar):
+        providers = [self.openalex]
+        if self.s2_enabled:
+            providers.append(self.semantic_scholar)
+        for provider in providers:
             try:
                 response = await provider.search_authors(
                     name=name,
@@ -105,7 +120,7 @@ class DefaultProviderBundle:
                 raise errors[-1]
             return ProviderResponse(
                 data={"candidates": [], "total": 0},
-                provider="openalex+semantic_scholar",
+                provider="openalex+semantic_scholar" if self.s2_enabled else "openalex",
             )
         candidates: list[dict[str, Any]] = []
         for response in responses:
@@ -124,6 +139,11 @@ class DefaultProviderBundle:
         if canonical.startswith("openalex:"):
             provider = self.openalex
         elif canonical.startswith("s2:"):
+            if not self.s2_enabled:
+                raise NotFound(
+                    "Semantic Scholar is disabled",
+                    details={"author_id": canonical, "s2_enabled": False},
+                )
             provider = self.semantic_scholar
         else:  # pragma: no cover - canonical_author_id only emits these
             raise NotFound("unsupported author id", details={"author_id": canonical})
@@ -144,6 +164,11 @@ class DefaultProviderBundle:
         if canonical.startswith("openalex:"):
             provider = self.openalex
         elif canonical.startswith("s2:"):
+            if not self.s2_enabled:
+                raise NotFound(
+                    "Semantic Scholar is disabled",
+                    details={"author_id": canonical, "s2_enabled": False},
+                )
             provider = self.semantic_scholar
         else:  # pragma: no cover
             raise NotFound("unsupported author id", details={"author_id": canonical})
@@ -171,7 +196,9 @@ class DefaultProviderBundle:
         usage: list[ProviderUsage] = []
         responses: list[ProviderResponse] = []
         errors: list[CiteAgentError] = []
-        for provider in (self.semantic_scholar, self.openalex):
+        providers = [self.semantic_scholar] if self.s2_enabled else []
+        providers.append(self.openalex)
+        for provider in providers:
             try:
                 response = await provider.search_papers(
                     title=title, year=year, authors=authors, limit=limit
@@ -188,7 +215,7 @@ class DefaultProviderBundle:
                 raise errors[-1]
             return ProviderResponse(
                 data={"candidates": [], "total": 0},
-                provider="semantic_scholar+openalex",
+                provider="semantic_scholar+openalex" if self.s2_enabled else "openalex",
             )
         candidates: list[dict[str, Any]] = []
         for response in responses:
@@ -216,13 +243,30 @@ class DefaultProviderBundle:
         if prefix == "openalex":
             providers = (self.openalex,)
         elif prefix == "s2":
+            if not self.s2_enabled:
+                raise NotFound(
+                    "Semantic Scholar is disabled",
+                    details={"paper_id": canonical, "s2_enabled": False},
+                )
             providers = (self.semantic_scholar,)
         elif prefix == "arxiv":
-            providers = (self.semantic_scholar, self.arxiv)
+            providers = (
+                (self.semantic_scholar, self.arxiv)
+                if self.s2_enabled
+                else (self.arxiv,)
+            )
         elif prefix == "doi":
-            providers = (self.openalex, self.semantic_scholar)
+            providers = (
+                (self.openalex, self.semantic_scholar)
+                if self.s2_enabled
+                else (self.openalex,)
+            )
         elif prefix == "pmid":
-            providers = (self.openalex, self.semantic_scholar)
+            providers = (
+                (self.openalex, self.semantic_scholar)
+                if self.s2_enabled
+                else (self.openalex,)
+            )
         else:  # pragma: no cover
             raise NotFound("unsupported paper id", details={"paper_id": canonical})
 
@@ -265,6 +309,24 @@ class DefaultProviderBundle:
         include_tldr: bool = True,
     ) -> ProviderResponse:
         usage: list[ProviderUsage] = []
+        if not self.s2_enabled:
+            response = await self.openalex.list_citations(
+                paper_id,
+                year_from=year_from,
+                year_to=year_to,
+                limit=limit,
+                cursor=cursor,
+                include_contexts=False,
+                include_intents=False,
+                include_abstract=include_abstract,
+                include_tldr=False,
+            )
+            return ProviderResponse(
+                data=response.data,
+                provider="openalex",
+                usage=response.usage,
+                cached=response.cached,
+            )
         try:
             response = await self.semantic_scholar.list_citations(
                 paper_id,
@@ -313,11 +375,24 @@ class DefaultProviderBundle:
         if prefix == "openalex":
             providers = (self.openalex,)
         elif prefix == "s2":
+            if not self.s2_enabled:
+                raise NotFound(
+                    "Semantic Scholar is disabled",
+                    details={"paper_id": canonical, "s2_enabled": False},
+                )
             providers = (self.semantic_scholar,)
         elif prefix == "arxiv":
-            providers = (self.arxiv, self.semantic_scholar)
+            providers = (
+                (self.arxiv, self.semantic_scholar)
+                if self.s2_enabled
+                else (self.arxiv,)
+            )
         else:
-            providers = (self.openalex, self.arxiv, self.semantic_scholar)
+            providers = (
+                (self.openalex, self.arxiv, self.semantic_scholar)
+                if self.s2_enabled
+                else (self.openalex, self.arxiv)
+            )
         usage: list[ProviderUsage] = []
         responses: list[ProviderResponse] = []
         for provider in providers:
@@ -351,7 +426,13 @@ class DefaultProviderBundle:
                 "sources": sources,
                 "available_versions": versions,
             },
-            provider=_combine_provider_names(responses) if responses else "openalex+arxiv+semantic_scholar",
+            provider=_combine_provider_names(responses)
+            if responses
+            else (
+                "openalex+arxiv+semantic_scholar"
+                if self.s2_enabled
+                else "openalex+arxiv"
+            ),
             usage=merge_usage(usage),
             cached=bool(responses) and all(item.cached for item in responses) and not usage,
         )

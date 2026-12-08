@@ -132,6 +132,56 @@ def _s2_citing(port: int) -> dict[str, Any]:
     }
 
 
+def _openalex_citing(port: int) -> dict[str, Any]:
+    return {
+        "id": "https://openalex.org/W2",
+        "doi": "https://doi.org/" + CITING_DOI,
+        "title": "A Citing Paper",
+        "display_name": "A Citing Paper",
+        "publication_year": 2024,
+        "publication_date": "2024-01-01",
+        "cited_by_count": 3,
+        "referenced_works_count": 20,
+        "ids": {
+            "openalex": "https://openalex.org/W2",
+            "doi": "https://doi.org/" + CITING_DOI,
+        },
+        "authorships": [
+            {
+                "author_position": "first",
+                "author": {
+                    "id": "https://openalex.org/A2",
+                    "display_name": "Citing Author",
+                },
+                "institutions": [],
+            }
+        ],
+        "abstract_inverted_index": {
+            "We": [0],
+            "adopt": [1],
+            "the": [2],
+            "proposed": [3],
+            "method": [4],
+            "in": [5],
+            "our": [6],
+            "pipeline": [7],
+        },
+        "primary_location": {
+            "landing_page_url": "https://example.test/citing",
+            "pdf_url": f"http://127.0.0.1:{port}/pdf/citing.pdf",
+            "version": "publishedVersion",
+            "source": {"display_name": "TestConf"},
+        },
+        "locations": [
+            {
+                "landing_page_url": "https://example.test/citing",
+                "pdf_url": f"http://127.0.0.1:{port}/pdf/citing.pdf",
+                "version": "publishedVersion",
+            }
+        ],
+    }
+
+
 def _citations(port: int) -> dict[str, Any]:
     return {
         "data": [
@@ -172,6 +222,7 @@ class _Handler(BaseHTTPRequestHandler):
         query = parse_qs(parsed.query)
         payloads = self.server.payloads  # type: ignore[attr-defined]
         port = self.server.mock_port  # type: ignore[attr-defined]
+        self.server.requests.append(path)  # type: ignore[attr-defined]
 
         if path.startswith("/pdf/"):
             self._pdf()
@@ -205,11 +256,20 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(_author(port))
             return
         if path == "/openalex/works":
-            self._json({"results": [_work(port)], "meta": {"count": 1}})
+            filter_value = (query.get("filter") or [""])[0]
+            if "cites:" in filter_value:
+                self._json(
+                    {
+                        "results": [_openalex_citing(port)],
+                        "meta": {"count": 1, "next_cursor": None},
+                    }
+                )
+            else:
+                self._json({"results": [_work(port)], "meta": {"count": 1}})
             return
         if path.startswith("/openalex/works/"):
-            if "citing" in path.lower():
-                self._json({"error": "not found"}, status=404)
+            if CITING_DOI in path or "10.1000%2Fciting" in path:
+                self._json(_openalex_citing(port))
             else:
                 self._json(_work(port))
             return
@@ -242,6 +302,7 @@ class MockAcademicServer:
         self.port = int(self.httpd.server_address[1])
         self.httpd.mock_port = self.port
         self.httpd.payloads = {}
+        self.httpd.requests: list[str] = []
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
@@ -256,6 +317,10 @@ class MockAcademicServer:
     @property
     def arxiv_api_url(self) -> str:
         return f"http://127.0.0.1:{self.port}/arxiv"
+
+    @property
+    def requests(self) -> list[str]:
+        return self.httpd.requests  # type: ignore[attr-defined]
 
     def close(self) -> None:
         self.httpd.shutdown()

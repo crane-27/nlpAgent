@@ -61,9 +61,29 @@ class MCPConfig(ConfigModel):
     call_timeout_s: float = Field(default=120.0, gt=0)
 
 
+class S2ProviderConfig(ConfigModel):
+    enabled: bool = True
+
+
+class OpenAlexProviderConfig(ConfigModel):
+    enabled: bool = True
+
+
+class GrobidProviderConfig(ConfigModel):
+    url: str = ""
+    context_extraction: bool = True
+
+
+class ProvidersConfig(ConfigModel):
+    s2: S2ProviderConfig = Field(default_factory=S2ProviderConfig)
+    openalex: OpenAlexProviderConfig = Field(default_factory=OpenAlexProviderConfig)
+    grobid: GrobidProviderConfig = Field(default_factory=GrobidProviderConfig)
+
+
 class AppConfig(ConfigModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     mcp: MCPConfig | None = None
+    providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
     runs_dir: str = "runs"
     cache_dir: str = "cache"
     local_pdf_dir: str = ""
@@ -89,6 +109,32 @@ class AppConfig(ConfigModel):
         path = Path(self.cache_dir)
         return path if path.is_absolute() else self._base_dir / path
 
+    @property
+    def s2_enabled(self) -> bool:
+        """Whether Semantic Scholar may be called at all.
+
+        An API key is mandatory: without it the provider is forced off even if
+        the config file asks for it.  With a key, ``providers.s2.enabled`` can
+        still explicitly disable S2.
+        """
+
+        return bool(self.providers.s2.enabled and os.environ.get("S2_API_KEY"))
+
+    @property
+    def provider_mode(self) -> str:
+        return "s2_enabled" if self.s2_enabled else "openalex_only"
+
+    @property
+    def grobid_url(self) -> str:
+        configured = self.providers.grobid.url.strip()
+        if configured:
+            return configured
+        return (
+            os.environ.get("CITEAGENT_GROBID_URL")
+            or os.environ.get("GROBID_URL")
+            or ""
+        )
+
 
 def _read_json(path: Path) -> dict[str, Any]:
     try:
@@ -108,6 +154,21 @@ def _json_env(name: str) -> dict[str, Any] | None:
     if not isinstance(parsed, dict):
         raise ValueError(f"{name} must be a JSON object")
     return parsed
+
+
+def _env_bool(name: str) -> bool | None:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return None
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _apply_provider_env(config: AppConfig) -> None:
+    explicit = _env_bool("CITEAGENT_S2_ENABLED")
+    if explicit is not None:
+        config.providers.s2.enabled = explicit
+    if not os.environ.get("S2_API_KEY"):
+        config.providers.s2.enabled = False
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:
@@ -139,6 +200,7 @@ def load_config(path: str | Path | None = None) -> AppConfig:
     data = _read_json(config_path) if config_path else {}
     config = AppConfig.model_validate(data)
     config.set_base_dir(config_path.parent if config_path else Path.cwd())
+    _apply_provider_env(config)
 
     llm_updates: dict[str, Any] = {}
     for env_name, field_name in (

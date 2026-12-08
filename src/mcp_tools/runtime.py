@@ -52,6 +52,7 @@ class RuntimeConfig:
     local_pdf_dir: Path | None = None
     session_id: str | None = None
     offline: bool = False
+    s2_enabled: bool = False
     s2_api_key: str | None = None
     openalex_api_key: str | None = None
     openalex_mailto: str | None = None
@@ -72,20 +73,33 @@ class RuntimeConfig:
         runs_dir = Path(_env("CITEAGENT_RUNS_DIR", _env("RUNS_DIR", "runs"))).expanduser()
         cache_dir = Path(_env("CITEAGENT_CACHE_DIR", _env("CACHE_DIR", "cache"))).expanduser()
         local_pdf = _env("CITEAGENT_LOCAL_PDF_DIR", _env("LOCAL_PDF_DIR", ""))
+        s2_api_key = os.environ.get("S2_API_KEY") or None
+        # No key means S2 is hard-disabled regardless of the env flag; with a
+        # key, CITEAGENT_S2_ENABLED=false can still opt out.
+        if os.environ.get("CITEAGENT_S2_ENABLED") is not None:
+            s2_enabled = _env_bool("CITEAGENT_S2_ENABLED")
+        else:
+            s2_enabled = bool(s2_api_key)
+        s2_enabled = bool(s2_enabled and s2_api_key)
         return cls(
             runs_dir=runs_dir,
             cache_dir=cache_dir,
             local_pdf_dir=Path(local_pdf).expanduser() if local_pdf else None,
             session_id=os.environ.get("CITEAGENT_SESSION_ID") or None,
             offline=_env_bool("CITEAGENT_OFFLINE"),
-            s2_api_key=os.environ.get("S2_API_KEY") or None,
+            s2_enabled=s2_enabled,
+            s2_api_key=s2_api_key,
             openalex_api_key=os.environ.get("OPENALEX_API_KEY") or None,
             openalex_mailto=(
                 os.environ.get("OPENALEX_MAILTO")
                 or os.environ.get("CITEAGENT_OPENALEX_MAILTO")
                 or None
             ),
-            grobid_url=os.environ.get("GROBID_URL") or None,
+            grobid_url=(
+                os.environ.get("CITEAGENT_GROBID_URL")
+                or os.environ.get("GROBID_URL")
+                or None
+            ),
             s2_base_url=_env(
                 "CITEAGENT_S2_BASE_URL", "https://api.semanticscholar.org/graph/v1"
             ).rstrip("/"),
@@ -103,6 +117,10 @@ class RuntimeConfig:
             citations_ttl_days=max(0, _env_int("CITEAGENT_CITATIONS_TTL_DAYS", 7)),
             negative_ttl_minutes=max(0, _env_int("CITEAGENT_NEGATIVE_TTL_MINUTES", 10)),
         )
+
+    @property
+    def provider_mode(self) -> str:
+        return "s2_enabled" if self.s2_enabled else "openalex_only"
 
 
 class Runtime:

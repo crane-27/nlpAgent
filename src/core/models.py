@@ -171,6 +171,7 @@ class SessionStatus(StrictModel):
     session_id: str
     state: LifecycleState = LifecycleState.CREATED
     phase: Phase = Phase.CREATED
+    provider_mode: str = "unknown"
     progress: Progress = Field(default_factory=Progress)
     budget: BudgetStatus = Field(default_factory=BudgetStatus)
     last_error: LastError | None = None

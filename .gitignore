@@ -6,3 +6,4 @@ runs
 *pytest*
 
 config.local.json
+*.pdf

@@ -392,3 +392,52 @@ async def test_get_scholar_and_get_paper_return_provider_data() -> None:
 
     paper_result = await service.get_paper(GetPaperInput(paper_id="doi:10.1/a"))
     assert paper_result.data["paper_id"] == "doi:10.1/a"
+
+
+@pytest.mark.anyio
+async def test_openalex_only_reranks_by_homepage_before_citation_count() -> None:
+    candidates = [
+        {
+            "author_id": "openalex:A1",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Analytical Engine Lab"],
+            "homepage": None,
+            "works_count": 100,
+            "cited_by_count": 9000,
+            "h_index": 40,
+            "sources": ["openalex"],
+        },
+        {
+            "author_id": "openalex:A2",
+            "name": "Ada Lovelace",
+            "aliases": [],
+            "orcid": None,
+            "affiliations": ["Other Lab"],
+            "homepage": "https://ada.example",
+            "works_count": 10,
+            "cited_by_count": 10,
+            "h_index": 5,
+            "sources": ["openalex"],
+        },
+    ]
+    response = ProviderResponse(
+        data={"candidates": candidates}, provider="openalex", usage=_usage()
+    )
+    bundle = FakeProviderBundle(search_authors=response)
+    bundle.s2_enabled = False  # type: ignore[attr-defined]
+    service = ScholarServiceImpl(SimpleNamespace(), bundle)
+
+    result = await service.search_scholars(
+        SearchScholarsInput(
+            name="Ada Lovelace",
+            homepage="https://ada.example",
+            limit=10,
+        )
+    )
+
+    ranked = result.data["candidates"]
+    assert [item["author_id"] for item in ranked] == ["openalex:A2", "openalex:A1"]
+    assert ranked[0]["match"]["confidence"] == "medium"
+    assert ranked[0]["match"]["reasons"] == ["主页一致"]

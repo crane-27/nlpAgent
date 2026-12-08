@@ -56,6 +56,30 @@ EVIDENCE_CSV_COLUMNS = [
 ]
 
 
+def _s2_enabled(ctx: PhaseContext) -> bool:
+    value = getattr(ctx.config, "s2_enabled", None)
+    return bool(value)
+
+
+def _provider_mode(ctx: PhaseContext) -> str:
+    value = getattr(ctx.config, "provider_mode", None)
+    if value:
+        return str(value)
+    return "s2_enabled" if _s2_enabled(ctx) else "openalex_only"
+
+
+def _citation_sort(ctx: PhaseContext) -> str:
+    """S2-only sorts are invalid when the provider is off."""
+
+    return "is_influential" if _s2_enabled(ctx) else "citation_count"
+
+
+def _openalex_enabled(ctx: PhaseContext) -> bool:
+    providers = getattr(ctx.config, "providers", None)
+    openalex = getattr(providers, "openalex", None)
+    return bool(getattr(openalex, "enabled", True))
+
+
 def _data(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         return {}
@@ -457,7 +481,7 @@ class SelectingWorksPhase:
                     "scanned": 0,
                     "returned": 0,
                     "deduped": 0,
-                    "contexts_available": True,
+                    "contexts_available": _s2_enabled(ctx),
                     "fulltext_checked": 0,
                     "unknown": 0,
                     "candidates": [],
@@ -469,6 +493,8 @@ class SelectingWorksPhase:
             "session_id": ctx.store.session_id,
             "updated_at": utc_now(),
             "author_id": selected.author_id,
+            "provider_mode": _provider_mode(ctx),
+            "s2_enabled": _s2_enabled(ctx),
             "works": works,
             "coverage": {
                 "works_total": len(works),
@@ -524,7 +550,7 @@ class CollectingCitationsPhase:
                 "include_intents": True,
                 "include_abstract": True,
                 "include_tldr": True,
-                "sort": "is_influential",
+                "sort": _citation_sort(ctx),
             }
             try:
                 payload = await _call_tool(ctx, "list_citations", args)
@@ -964,6 +990,19 @@ class WritingReportPhase:
         ]
         user_prompt = (
             f"session_id: {ctx.store.session_id}\n"
+            "数据源模式：\n"
+            + json_dumps(
+                {
+                    "provider_mode": _provider_mode(ctx),
+                    "s2_enabled": _s2_enabled(ctx),
+                    "citation_sort": _citation_sort(ctx),
+                    "s2_contexts_available": _s2_enabled(ctx),
+                    "openalex_only": not _s2_enabled(ctx),
+                },
+                pretty=True,
+            )
+            + "\n第 1 节和第 5 节必须明确写出 provider_mode 与 s2_enabled；"
+            "当 s2_enabled=false 时写明“OpenAlex-only”，不得声称拥有 S2 contexts 或 intents。\n"
             "代表作与覆盖统计：\n"
             + json_dumps(work_summary, pretty=True)
             + "\n\n可用证据：\n"
@@ -1133,11 +1172,34 @@ class FinalizingPhase:
 
         coverage = self._coverage(ctx, citations, evidence)
         sources = self._sources(evidence)
+        works = citations.get("works") if isinstance(citations.get("works"), list) else []
+        collected = [
+            work
+            for work in works
+            if isinstance(work, dict) and work.get("collected")
+        ]
+        s2_contexts_available = bool(
+            _s2_enabled(ctx)
+            and collected
+            and all(bool(work.get("contexts_available")) for work in collected)
+        )
         manifest = {
             "schema_version": "1.0",
             "session_id": ctx.store.session_id,
             "generated_at": utc_now(),
             "report_sha256": sha256_text(report),
+            "provider_mode": _provider_mode(ctx),
+            "s2_enabled": _s2_enabled(ctx),
+            "s2_contexts_available": s2_contexts_available,
+            "providers": {
+                "s2": {"enabled": _s2_enabled(ctx)},
+                "openalex": {"enabled": _openalex_enabled(ctx)},
+                "arxiv": {"enabled": True},
+                "grobid": {
+                    "enabled": bool(getattr(ctx.config, "grobid_url", "")),
+                    "configured": bool(getattr(ctx.config, "grobid_url", "")),
+                },
+            },
             "coverage": coverage,
             "sources": sources,
         }

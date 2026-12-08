@@ -19,6 +19,11 @@
     "startup_timeout_s": 30,
     "call_timeout_s": 120
   },
+  "providers": {
+    "s2": {"enabled": true},
+    "openalex": {"enabled": true},
+    "grobid": {"url": "", "context_extraction": true}
+  },
   "runs_dir": "runs",
   "cache_dir": "cache",
   "local_pdf_dir": "",

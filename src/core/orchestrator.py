@@ -220,6 +220,7 @@ class Orchestrator:
             session_id=store.session_id,
             state=LifecycleState.CREATED,
             phase=Phase.CREATED,
+            provider_mode=self.config.provider_mode,
             seq=0,
         )
         store.append_event(
@@ -248,6 +249,7 @@ class Orchestrator:
             {key: value for key, value in raw_request.items() if key in SessionRequest.model_fields}
         )
         status = store.read_status()
+        status.provider_mode = self.config.provider_mode
 
         if status.phase in (Phase.COMPLETED, Phase.CANCELLED, Phase.FAILED, Phase.BUDGET_EXHAUSTED):
             return status
@@ -290,6 +292,8 @@ class Orchestrator:
                             "CITEAGENT_CACHE_DIR": str(self.config.cache_path),
                             "CITEAGENT_LOCAL_PDF_DIR": self.config.local_pdf_dir,
                             "CITEAGENT_SESSION_ID": sid,
+                            "CITEAGENT_S2_ENABLED": "1" if self.config.s2_enabled else "0",
+                            "CITEAGENT_GROBID_URL": self.config.grobid_url,
                         },
                         cwd=str(self.config.base_dir),
                     )

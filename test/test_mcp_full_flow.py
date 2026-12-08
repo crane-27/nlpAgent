@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -83,6 +84,7 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
                 "CITEAGENT_CACHE_DIR": str(tmp_path / "cache"),
                 "CITEAGENT_LOCAL_PDF_DIR": "",
                 "CITEAGENT_SESSION_ID": SESSION_ID,
+                "CITEAGENT_S2_ENABLED": "0",
                 "CITEAGENT_S2_BASE_URL": mock.s2_base_url,
                 "CITEAGENT_OPENALEX_BASE_URL": mock.openalex_base_url,
                 "CITEAGENT_ARXIV_API_URL": mock.arxiv_api_url,
@@ -100,7 +102,12 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
             assert len(candidates) == 1
             assert candidates[0]["author_id"] == "openalex:A1"
             assert candidates[0]["match"]["confidence"] == "high"
-            assert scholars.payload["meta"]["provider"] == "openalex+semantic_scholar"
+            assert scholars.payload["meta"]["provider"] == "openalex"
+            assert all(
+                item["provider"] != "semantic_scholar"
+                for item in scholars.payload["meta"].get("api_usage") or []
+            )
+            assert not any(path.startswith("/s2/") for path in mock.requests)
 
             scholar = await client.call_tool("get_scholar", {"author_id": "openalex:A1"})
             assert scholar.payload["ok"] is True
@@ -142,7 +149,7 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
             data = citations.payload["data"]
             assert data["scanned"] == 1
             assert data["returned"] == 1
-            assert data["contexts_available"] is True
+            assert data["contexts_available"] is False
             citing = data["citations"][0]["citing_paper"]
             assert citing["paper_id"] == CITING
 
@@ -219,7 +226,7 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
             budget=BudgetTracker(Budget()),
             llm=None,  # type: ignore[arg-type]
             mcp=None,  # type: ignore[arg-type]
-            config=AppConfig(),
+            config=AppConfig(providers={"s2": {"enabled": False}}),
             citations={},
         )
         outcome = await FinalizingPhase().run(ctx)
@@ -232,5 +239,11 @@ async def test_full_flow_through_real_mcp_server_and_mock_http(tmp_path: Path) -
         manifest = (session_dir / "manifest.json").read_text(encoding="utf-8")
         assert "E0001" not in manifest
         assert '"evidence_verified": 1' in manifest
+        manifest_data = json.loads(manifest)
+        assert manifest_data["provider_mode"] == "openalex_only"
+        assert manifest_data["s2_enabled"] is False
+        assert manifest_data["s2_contexts_available"] is False
+        assert manifest_data["providers"]["s2"]["enabled"] is False
+        assert not any(path.startswith("/s2/") for path in mock.requests)
     finally:
         mock.close()

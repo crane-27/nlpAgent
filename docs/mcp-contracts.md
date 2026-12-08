@@ -158,8 +158,9 @@ ToolResult(
 
 ### 3.1 `search_scholars`
 
-- 同时查 OpenAlex / S2；任一失败可用另一来源。
+- S2 开启时同时查 OpenAlex / S2；S2 关闭（无 key 或显式关闭）时只查 OpenAlex，不构造 S2 请求。
 - 合并只用 ORCID、姓名+机构、主页、别名；`match.reasons` 不写未使用信号。
+- OpenAlex-only 时在本地按 ORCID / 主页 / 机构 / 姓名重排；OpenAlex 的 author search 只按姓名/ORCID，机构过滤不在上游做。
 - 不自动选第一条；候选为空返回 `NOT_FOUND`。
 
 ### 3.2 `list_author_works`
@@ -175,7 +176,8 @@ ToolResult(
 
 ### 3.4 `list_citations`
 
-- S2 首选，OpenAlex `cites:` 兜底。
+- S2 开启时 S2 首选，OpenAlex `cites:` 兜底；S2 关闭时直接走 OpenAlex `cites:`，`contexts_available=false`。
+- 编排层在 S2 关闭时使用 `sort=citation_count`；`is_influential` 只在 S2 开启时可用。
 - `scan_limit` 默认 `min(4*limit, 200)`，最大 200。
 - 先去重（按 citing paper_id），再排序，再截断到 `limit`。
 - 排序 tie-breaker：`year desc`、`paper_id asc`；`sort=provider` 保留上游顺序。
