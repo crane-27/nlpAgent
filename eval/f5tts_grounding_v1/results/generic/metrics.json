@@ -1,0 +1,17 @@
+{
+    "fulltext":  {
+                     "claims":  24,
+                     "pairs":  12,
+                     "statuses":  {
+                                      "correct":  24
+                                  },
+                     "both_correct":  12,
+                     "quotes_submitted":  24,
+                     "quotes_locatable":  21,
+                     "correct_with_locatable_quote":  21,
+                     "llm_calls":  55,
+                     "llm_tokens":  305953,
+                     "tool_calls":  69,
+                     "duration_s":  329.9
+                 }
+}

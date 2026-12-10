@@ -1,0 +1,25 @@
+claim_id,support_rating,declared_source_matches,review_note
+F01-A,full,true,段落明确 Fast F5-TTS 为不需额外训练的推理加速方案。
+F01-B,full,true,段落同时交代免训练和 EPSS。
+F02-A,full,true,实验设置同时列出骨干和基线两个角色。
+F02-B,full,true,原文确认 F5-TTS 是实验骨干，反驳只作外部对照。
+F03-A,full,true,所选段落明确预训练 F5-TTS 合成同说话人的提示语音，与真实语音组成训练样本。
+F03-B,full,true,所选段落明确合成提示和真实目标的分工，反驳提示完全来自真实录音。
+F04-A,full,true,设置说明同时比较有日语 G2P 和无日语 G2P 两种变体。
+F04-B,full,true,同一设置说明明确支持主张。
+F05-A,full,true,附录 D 明确在 LibriQuote 的表达性 Qf 子集上微调 F5-TTS。
+F05-B,full,true,正文报告 Qf 上微调 F5-TTS 的结果，反驳全文未微调。
+F06-A,full,true,说话人相似度比较明确说三者差距很小。
+F06-B,full,true,所报 SS 指标下三者差距很小，结论在该指标范围内成立。
+F07-A,partial,true,摘录确认英语测试上表现相当，但所选一句没有明确时长控制条件。需同页图 4 图注和上一句。
+F07-B,partial,true,摘录写英语测试表现相当，但没有交代 WER 和受控时长。需补同页图 4 图注和相邻段落。
+F08-A,full,false,摘录同时列出 F5-TTS 与 SparkTTS，但内容在 PDF 第 10 页，模型写第 9 页。
+F08-B,full,false,摘录列出 F5-TTS，足以反驳排除该基线的主张，实际在 PDF 第 10 页。
+F09-A,full,true,原文明确将 F5-TTS 和 CosyVoice2 都用于骨干评测。
+F09-B,full,true,实验设置明确支持两个代表性骨干的主张。
+F10-A,full,true,局限段明确只使用 F5-TTS 一个骨干。
+F10-B,full,true,局限段说明 CosyVoice2 留待未来，反驳已完成该骨干实验。
+F11-A,full,true,表注区分横杠缺失和用开源检查点补算的星号指标。
+F11-B,full,true,表注明确说明用开源检查点补算原始论文未报告的指标。
+F12-A,full,true,摘录保留完整列头和 F5-TTS 数值行，支持困难中文 CER 为 8.67%。
+F12-B,partial,false,只摘录数值行且缺少列头。实际位于 PDF 第 13 页，模型写第 12 页。
