@@ -165,7 +165,15 @@ class SessionStore:
     def write_document(self, name: str, payload: Any) -> Path:
         """Write a whitelisted session document atomically."""
 
-        allowed = {"citations.json", "evidence.json", "manifest.json", "report.md", "evidence.csv"}
+        allowed = {
+            "citations.json",
+            "ecosystem.json",
+            "evidence.json",
+            "manifest.json",
+            "report.md",
+            "report.html",
+            "evidence.csv",
+        }
         if name not in allowed:
             raise InvalidArgument(f"document is not writable through SessionStore: {name}")
         path = self.root / name

@@ -40,6 +40,22 @@ class GetAuthorsInput(StrictModel):
     author_ids: list[str] = Field(min_length=1, max_length=50)
 
 
+class VerifyScholarPrestigeInput(StrictModel):
+    name: str = Field(min_length=1, max_length=300)
+    author_id: str | None = Field(default=None, max_length=200)
+    orcid: str | None = Field(default=None, max_length=64)
+    affiliation: str | None = Field(default=None, max_length=500)
+
+
+class AnalyzeOpenSourceImpactInput(StrictModel):
+    paper_title: str = Field(min_length=1, max_length=500)
+    paper_id: str | None = Field(default=None, max_length=500)
+    keywords: list[str] = Field(default_factory=list, max_length=10)
+    scholar_name: str | None = Field(default=None, max_length=300)
+    repo_url: str | None = Field(default=None, max_length=1000)
+    max_results: int = Field(default=5, ge=1, le=20)
+
+
 class ListAuthorWorksInput(StrictModel):
     author_id: str = Field(min_length=1, max_length=200)
     year_from: int | None = Field(default=None, ge=1000, le=3000)

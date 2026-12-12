@@ -63,10 +63,13 @@ class MCPConfig(ConfigModel):
 
 class S2ProviderConfig(ConfigModel):
     enabled: bool = True
+    api_key_env: str = "S2_API_KEY"
 
 
 class OpenAlexProviderConfig(ConfigModel):
     enabled: bool = True
+    api_key_env: str = "OPENALEX_API_KEY"
+    mailto: str = ""
 
 
 class GrobidProviderConfig(ConfigModel):
@@ -74,10 +77,34 @@ class GrobidProviderConfig(ConfigModel):
     context_extraction: bool = True
 
 
+class UnpaywallProviderConfig(ConfigModel):
+    enabled: bool = True
+    email: str = ""
+
+
+class PrestigeProviderConfig(ConfigModel):
+    enabled: bool = True
+
+
+class CoreProviderConfig(ConfigModel):
+    enabled: bool = False
+    api_key_env: str = "CORE_API_KEY"
+
+
+class EcosystemProviderConfig(ConfigModel):
+    enabled: bool = True
+    github_token_env: str = "GITHUB_TOKEN"
+    hf_token_env: str = "HF_TOKEN"
+
+
 class ProvidersConfig(ConfigModel):
     s2: S2ProviderConfig = Field(default_factory=S2ProviderConfig)
     openalex: OpenAlexProviderConfig = Field(default_factory=OpenAlexProviderConfig)
     grobid: GrobidProviderConfig = Field(default_factory=GrobidProviderConfig)
+    unpaywall: UnpaywallProviderConfig = Field(default_factory=UnpaywallProviderConfig)
+    prestige: PrestigeProviderConfig = Field(default_factory=PrestigeProviderConfig)
+    core: CoreProviderConfig = Field(default_factory=CoreProviderConfig)
+    ecosystem: EcosystemProviderConfig = Field(default_factory=EcosystemProviderConfig)
 
 
 class ImpactConfig(ConfigModel):
@@ -142,7 +169,58 @@ class AppConfig(ConfigModel):
         still explicitly disable S2.
         """
 
-        return bool(self.providers.s2.enabled and os.environ.get("S2_API_KEY"))
+        key_env = self.providers.s2.api_key_env or "S2_API_KEY"
+        return bool(self.providers.s2.enabled and os.environ.get(key_env))
+
+    @property
+    def openalex_api_key(self) -> str:
+        key_env = self.providers.openalex.api_key_env or "OPENALEX_API_KEY"
+        return os.environ.get(key_env) or ""
+
+    @property
+    def openalex_mailto(self) -> str:
+        configured = self.providers.openalex.mailto.strip()
+        if configured:
+            return configured
+        return (
+            os.environ.get("OPENALEX_MAILTO")
+            or os.environ.get("CITEAGENT_OPENALEX_MAILTO")
+            or ""
+        )
+
+    @property
+    def unpaywall_email(self) -> str:
+        configured = self.providers.unpaywall.email.strip()
+        if configured:
+            return configured
+        return (
+            os.environ.get("UNPAYWALL_EMAIL")
+            or os.environ.get("CITEAGENT_UNPAYWALL_EMAIL")
+            or self.openalex_mailto
+        )
+
+    @property
+    def core_api_key(self) -> str:
+        key_env = self.providers.core.api_key_env or "CORE_API_KEY"
+        return os.environ.get(key_env) or ""
+
+    @property
+    def core_enabled(self) -> bool:
+        return bool(self.providers.core.enabled and self.core_api_key)
+
+    @property
+    def github_token(self) -> str:
+        key_env = self.providers.ecosystem.github_token_env or "GITHUB_TOKEN"
+        return os.environ.get(key_env) or ""
+
+    @property
+    def hf_token(self) -> str:
+        key_env = self.providers.ecosystem.hf_token_env or "HF_TOKEN"
+        return os.environ.get(key_env) or ""
+
+    @property
+    def ecosystem_enabled(self) -> bool:
+        return bool(self.providers.ecosystem.enabled)
 
     @property
     def provider_mode(self) -> str:
@@ -191,8 +269,21 @@ def _apply_provider_env(config: AppConfig) -> None:
     explicit = _env_bool("CITEAGENT_S2_ENABLED")
     if explicit is not None:
         config.providers.s2.enabled = explicit
-    if not os.environ.get("S2_API_KEY"):
+    key_env = config.providers.s2.api_key_env or "S2_API_KEY"
+    if not os.environ.get(key_env):
         config.providers.s2.enabled = False
+    unpaywall_flag = _env_bool("CITEAGENT_UNPAYWALL_ENABLED")
+    if unpaywall_flag is not None:
+        config.providers.unpaywall.enabled = unpaywall_flag
+    prestige_flag = _env_bool("CITEAGENT_PRESTIGE_ENABLED")
+    if prestige_flag is not None:
+        config.providers.prestige.enabled = prestige_flag
+    core_flag = _env_bool("CITEAGENT_CORE_ENABLED")
+    if core_flag is not None:
+        config.providers.core.enabled = core_flag
+    eco_flag = _env_bool("CITEAGENT_ECOSYSTEM_ENABLED")
+    if eco_flag is not None:
+        config.providers.ecosystem.enabled = eco_flag
 
 
 def load_config(path: str | Path | None = None) -> AppConfig:

@@ -135,6 +135,7 @@ async def test_impact_phase_records_metrics_signals_and_missing_authors(
         "affiliations": ["Analytical Engine Lab"],
         "author_position": "first",
         "is_corresponding": True,
+        "role": "first_and_corresponding",
     }
     assert second["author_id"] == "openalex:A404"
     assert second["h_index"] is None
@@ -367,7 +368,7 @@ async def test_impact_phase_enriches_pretriage_pool_before_selection(
     assert citations["coverage"]["impact_enriched"] == 2
 
 
-def test_impact_signals_ignore_pure_corresponding_author() -> None:
+def test_impact_signals_include_corresponding_author_with_role_signal() -> None:
     from types import SimpleNamespace
 
     from src.core.phases import _impact_signals
@@ -396,11 +397,13 @@ def test_impact_signals_ignore_pure_corresponding_author() -> None:
 
     signals, high_impact = _impact_signals(authors, 10, impact)
 
-    assert signals == []
-    assert high_impact is False
+    assert "author_h_index>=30" in signals
+    assert "author_cited_by_count>=5000" in signals
+    assert "corresponding_author_high_impact" in signals
+    assert high_impact is True
 
 
-def test_missing_roles_fall_back_to_non_corresponding_authors() -> None:
+def test_missing_roles_preserve_plan_c_for_works_and_include_corresponding_for_citing() -> None:
     from types import SimpleNamespace
 
     from src.core.phases import (
@@ -433,8 +436,9 @@ def test_missing_roles_fall_back_to_non_corresponding_authors() -> None:
     assert [author["name"] for author in important] == ["Coauthor"]
     assert _primary_author(important)["name"] == "Coauthor"
     signals, high_impact = _impact_signals(authors, 0, impact)
-    assert signals == []
-    assert high_impact is False
+    assert "author_h_index>=30" in signals
+    assert "corresponding_author_high_impact" in signals
+    assert high_impact is True
 
     all_corresponding = [
         {"name": "Only", "author_position": "last", "is_corresponding": True}
@@ -443,7 +447,7 @@ def test_missing_roles_fall_back_to_non_corresponding_authors() -> None:
     assert _primary_author([]) == {}
 
 
-def test_impact_tiebreak_and_sort_key_ignore_corresponding_h_index() -> None:
+def test_impact_tiebreak_and_sort_key_include_corresponding_h_index() -> None:
     from src.core.phases import _candidate_sort_key, _impact_tiebreak
 
     candidate = {
@@ -467,7 +471,7 @@ def test_impact_tiebreak_and_sort_key_ignore_corresponding_h_index() -> None:
             "signals": [],
         },
     }
-    better_first = {
+    lower_first = {
         "citing_paper": {"paper_id": "doi:10.1000/b", "year": 2020},
         "importance": {
             "authors": [
@@ -483,13 +487,13 @@ def test_impact_tiebreak_and_sort_key_ignore_corresponding_h_index() -> None:
         },
     }
 
-    assert _impact_tiebreak(candidate) == (0, 0, 5, 10)
-    assert _candidate_sort_key(better_first, s2_enabled=False) < _candidate_sort_key(
-        candidate, s2_enabled=False
+    assert _impact_tiebreak(candidate) == (0, 0, 80, 10)
+    assert _candidate_sort_key(candidate, s2_enabled=False) < _candidate_sort_key(
+        lower_first, s2_enabled=False
     )
 
 
-def test_evidence_row_primary_author_is_first_not_corresponding() -> None:
+def test_evidence_row_primary_author_is_first_and_notable_captures_corresponding() -> None:
     from src.core.phases import EVIDENCE_CSV_COLUMNS, _evidence_row
 
     evidence = {
@@ -517,11 +521,14 @@ def test_evidence_row_primary_author_is_first_not_corresponding() -> None:
     row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(evidence)))
 
     assert row["author_name"] == "First Author"
+    assert row["author_role"] == "first"
     assert row["author_h_index"] == 5
     assert row["author_cited_by_count"] == 100
+    assert row["notable_author"] == "Corresponding Author"
+    assert row["notable_author_role"] == "corresponding"
 
 
-def test_evidence_row_does_not_fall_back_when_assessment_has_no_important_author() -> None:
+def test_evidence_row_selects_corresponding_when_no_first_author_exists() -> None:
     from src.core.phases import EVIDENCE_CSV_COLUMNS, _evidence_row
 
     evidence = {
@@ -542,8 +549,9 @@ def test_evidence_row_does_not_fall_back_when_assessment_has_no_important_author
 
     row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(evidence)))
 
-    assert row["author_name"] == ""
-    assert row["author_h_index"] == ""
+    assert row["author_name"] == "Corresponding Author"
+    assert row["author_role"] == "corresponding"
+    assert row["author_h_index"] == 80
 
 
 def test_backfill_author_assessment_overrides_wrong_structure(tmp_path: Path) -> None:
@@ -623,7 +631,7 @@ def test_backfill_author_assessment_overrides_wrong_structure(tmp_path: Path) ->
     assert evidence[2]["author_assessment"] == importance
 
 
-def test_importance_source_uses_only_current_candidate_important_authors() -> None:
+def test_importance_source_uses_only_current_candidate_citing_authors() -> None:
     from types import SimpleNamespace
 
     from src.core.phases import _build_importance
@@ -654,8 +662,6 @@ def test_importance_source_uses_only_current_candidate_important_authors() -> No
     metrics_by_id = {
         # Another candidate's metrics must not leak into this candidate.
         "openalex:A9": {"sources": ["openalex"], "h_index": 80},
-        # The pure corresponding author's source must not be used either.
-        "openalex:A2": {"sources": ["openalex"], "h_index": 80},
     }
 
     importance = _build_importance(context, candidate, metrics_by_id)
@@ -663,6 +669,11 @@ def test_importance_source_uses_only_current_candidate_important_authors() -> No
     assert importance["source"] == "unknown"
     assert "is_high_impact_proxy" not in importance
     assert importance["signals"] == []
+
+    # Corresponding author metrics ARE counted for citing-paper impact.
+    metrics_by_id["openalex:A2"] = {"sources": ["openalex"], "h_index": 80}
+    enriched = _build_importance(context, candidate, metrics_by_id)
+    assert enriched["source"] == "openalex"
 
 
 async def test_impact_coverage_counts_only_successful_enrichment(
@@ -843,32 +854,25 @@ def test_evidence_row_does_not_use_top_level_fields_with_assessment() -> None:
     assert row["author_signals"] == "author_h_index>=30"
     assert row["paper_cited_by_count"] == 7
 
-    no_important = {
+    empty_authors = {
         "evidence_id": "E0002",
         "author_is_high_impact": True,
         "author_signals": "legacy-signal",
         "paper_cited_by_count": 999,
         "author_assessment": {
-            "authors": [
-                {
-                    "name": "Corresponding",
-                    "author_position": "last",
-                    "is_corresponding": True,
-                    "h_index": 80,
-                }
-            ]
+            "authors": []
         },
     }
-    no_important_row = dict(
-        zip(EVIDENCE_CSV_COLUMNS, _evidence_row(no_important))
+    empty_row = dict(
+        zip(EVIDENCE_CSV_COLUMNS, _evidence_row(empty_authors))
     )
-    assert no_important_row["author_name"] == ""
-    assert no_important_row["author_is_high_impact"] == ""
-    assert no_important_row["author_signals"] == ""
-    assert no_important_row["paper_cited_by_count"] == ""
+    assert empty_row["author_name"] == ""
+    assert empty_row["author_is_high_impact"] == ""
+    assert empty_row["author_signals"] == ""
+    assert empty_row["paper_cited_by_count"] == ""
 
 
-def test_importance_author_metric_ignores_pure_corresponding() -> None:
+def test_importance_author_metric_includes_corresponding_for_citing_impact() -> None:
     from src.core.phases import _importance_has_author_metric
 
     pure_corresponding = {
@@ -893,12 +897,22 @@ def test_importance_author_metric_ignores_pure_corresponding() -> None:
             }
         ]
     }
+    no_metrics = {
+        "authors": [
+            {
+                "name": "Unknown",
+                "author_position": "first",
+                "h_index": None,
+            }
+        ]
+    }
 
-    assert _importance_has_author_metric(pure_corresponding) is False
+    assert _importance_has_author_metric(pure_corresponding) is True
     assert _importance_has_author_metric(coauthor) is True
+    assert _importance_has_author_metric(no_metrics) is False
 
 
-async def test_impact_coverage_ignores_pure_corresponding_metrics(
+async def test_impact_coverage_counts_corresponding_author_metrics(
     tmp_path: Path,
 ) -> None:
     store = prepare_session(
@@ -952,7 +966,7 @@ async def test_impact_coverage_ignores_pure_corresponding_metrics(
 
     coverage = store.read_document("citations.json")["coverage"]
     assert coverage["impact_pool"] == 1
-    assert coverage["impact_enriched"] == 0
+    assert coverage["impact_enriched"] == 1
 
 
 async def test_impact_phase_canonicalizes_author_ids_for_metrics(

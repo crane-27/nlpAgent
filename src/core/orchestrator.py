@@ -287,16 +287,39 @@ class Orchestrator:
                 if mcp is None:
                     if self.config.mcp is None:
                         raise InternalError("no MCP configuration available")
+                    env_overrides = {
+                        "CITEAGENT_RUNS_DIR": str(self.config.runs_path),
+                        "CITEAGENT_CACHE_DIR": str(self.config.cache_path),
+                        "CITEAGENT_LOCAL_PDF_DIR": self.config.local_pdf_dir,
+                        "CITEAGENT_SESSION_ID": sid,
+                        "CITEAGENT_S2_ENABLED": "1" if self.config.s2_enabled else "0",
+                        "CITEAGENT_GROBID_URL": self.config.grobid_url,
+                        "CITEAGENT_UNPAYWALL_ENABLED": (
+                            "1" if self.config.providers.unpaywall.enabled else "0"
+                        ),
+                        "CITEAGENT_PRESTIGE_ENABLED": (
+                            "1" if self.config.providers.prestige.enabled else "0"
+                        ),
+                        "CITEAGENT_CORE_ENABLED": "1" if self.config.core_enabled else "0",
+                        "CITEAGENT_ECOSYSTEM_ENABLED": (
+                            "1" if self.config.ecosystem_enabled else "0"
+                        ),
+                    }
+                    if self.config.openalex_api_key:
+                        env_overrides["OPENALEX_API_KEY"] = self.config.openalex_api_key
+                    if self.config.openalex_mailto:
+                        env_overrides["OPENALEX_MAILTO"] = self.config.openalex_mailto
+                    if self.config.unpaywall_email:
+                        env_overrides["UNPAYWALL_EMAIL"] = self.config.unpaywall_email
+                    if self.config.core_api_key:
+                        env_overrides["CORE_API_KEY"] = self.config.core_api_key
+                    if self.config.github_token:
+                        env_overrides["GITHUB_TOKEN"] = self.config.github_token
+                    if self.config.hf_token:
+                        env_overrides["HF_TOKEN"] = self.config.hf_token
                     mcp = MCPClient(
                         self.config.mcp,
-                        env_overrides={
-                            "CITEAGENT_RUNS_DIR": str(self.config.runs_path),
-                            "CITEAGENT_CACHE_DIR": str(self.config.cache_path),
-                            "CITEAGENT_LOCAL_PDF_DIR": self.config.local_pdf_dir,
-                            "CITEAGENT_SESSION_ID": sid,
-                            "CITEAGENT_S2_ENABLED": "1" if self.config.s2_enabled else "0",
-                            "CITEAGENT_GROBID_URL": self.config.grobid_url,
-                        },
+                        env_overrides=env_overrides,
                         cwd=str(self.config.base_dir),
                     )
                     owns_mcp = True

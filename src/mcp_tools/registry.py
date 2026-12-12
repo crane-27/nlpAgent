@@ -18,6 +18,7 @@ from .envelope import ToolResult, execute_tool, new_request_id, validate_input
 from .services import build_services
 from .runtime import Runtime
 from .schemas import (
+    AnalyzeOpenSourceImpactInput,
     EditReportInput,
     GetAuthorsInput,
     GetEvidenceInput,
@@ -32,6 +33,7 @@ from .schemas import (
     ResolvePaperInput,
     SearchScholarsInput,
     SearchWithinPaperInput,
+    VerifyScholarPrestigeInput,
     WriteReportInput,
 )
 
@@ -157,6 +159,66 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
             GetAuthorsInput,
             {"author_ids": author_ids},
             services.scholar.get_authors,
+        )
+
+    @server.tool(
+        description=(
+            "核验引用作者的学术身份、头衔与荣誉（通过 OpenAlex / ORCID / Wikidata / Wikipedia "
+            "公开接口核查诺奖、图灵奖、国内外院士、IEEE/ACM/ACL Fellow 等头衔与个人主页），"
+            "并返回可回查的来源链接与身份匹配置信度。"
+        )
+    )
+    async def verify_scholar_prestige(
+        ctx: Context,
+        name: str,
+        author_id: str | None = None,
+        orcid: str | None = None,
+        affiliation: str | None = None,
+    ) -> dict[str, Any]:
+        values = {
+            "name": name,
+            "author_id": author_id,
+            "orcid": orcid,
+            "affiliation": affiliation,
+        }
+        return await _dispatch(
+            "verify_scholar_prestige",
+            ctx,
+            VerifyScholarPrestigeInput,
+            values,
+            services.scholar.verify_scholar_prestige,
+        )
+
+    @server.tool(
+        description=(
+            "调研代表作在论文引用之外的开源生态、模型/数据集衍生生态与技术社区影响力："
+            "通过 GitHub REST API、HuggingFace Hub API（Models/Datasets/Spaces）与 "
+            "Hacker News 检索开源仓库、Star/Fork、代码复用、模型下载量、在线演示与工程落地信号。"
+        )
+    )
+    async def analyze_open_source_impact(
+        ctx: Context,
+        paper_title: str,
+        paper_id: str | None = None,
+        keywords: list[str] | None = None,
+        scholar_name: str | None = None,
+        repo_url: str | None = None,
+        max_results: int = 5,
+    ) -> dict[str, Any]:
+        values = {
+            "paper_title": paper_title,
+            "paper_id": paper_id,
+            "keywords": list(keywords or []),
+            "scholar_name": scholar_name,
+            "repo_url": repo_url,
+            "max_results": max_results,
+        }
+        return await _dispatch(
+            "analyze_open_source_impact",
+            ctx,
+            AnalyzeOpenSourceImpactInput,
+            values,
+            services.scholar.analyze_open_source_impact,
         )
 
     @server.tool(
@@ -465,6 +527,8 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
         "search_scholars": SearchScholarsInput,
         "get_scholar": GetScholarInput,
         "get_authors": GetAuthorsInput,
+        "verify_scholar_prestige": VerifyScholarPrestigeInput,
+        "analyze_open_source_impact": AnalyzeOpenSourceImpactInput,
         "list_author_works": ListAuthorWorksInput,
         "resolve_paper": ResolvePaperInput,
         "get_paper": GetPaperInput,

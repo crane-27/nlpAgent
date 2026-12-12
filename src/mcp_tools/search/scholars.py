@@ -9,12 +9,14 @@ from ..contracts import ProviderUsage
 from ..ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..providers.base import extract_usage, merge_usage, usage_to_dicts
 from ..schemas import (
+    AnalyzeOpenSourceImpactInput,
     GetAuthorsInput,
     GetPaperInput,
     GetScholarInput,
     ListAuthorWorksInput,
     ResolvePaperInput,
     SearchScholarsInput,
+    VerifyScholarPrestigeInput,
 )
 from .papers import (
     RESOLVE_TITLE_THRESHOLD,
@@ -22,6 +24,8 @@ from .papers import (
     resolved_payload,
     score_title_candidates,
 )
+from .ecosystem import EcosystemImpactAnalyzer
+from .prestige import ScholarPrestigeVerifier
 from .works import filter_and_sort_works, provider_tool_result
 
 _CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
@@ -492,3 +496,11 @@ class ScholarServiceImpl:
         canonical = canonical_paper_id(payload.paper_id)
         response = await self.providers.get_paper(canonical)
         return provider_tool_result(response, response.data)
+
+    async def verify_scholar_prestige(self, payload: VerifyScholarPrestigeInput):
+        verifier = ScholarPrestigeVerifier(self.runtime, self.providers)
+        return await verifier.verify(payload)
+
+    async def analyze_open_source_impact(self, payload: AnalyzeOpenSourceImpactInput):
+        analyzer = EcosystemImpactAnalyzer(self.runtime)
+        return await analyzer.analyze(payload)

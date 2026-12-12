@@ -1,6 +1,6 @@
 # MCP P1–P5 实现契约
 
-> 状态：实现契约，P1–P5 并行开发依据。  
+> 状态：实现契约（v0.4.0 已扩展至 17 个 MCP 工具，详见 `docs/phase-a-and-bonus-upgrades.md`）。  
 > 代码接口以 `src/mcp_tools/contracts.py` 为准；本文件补充数据形状、语义和文件归属。  
 > 不在本阶段修改 `docs/history_docs/initialPlan.md` 的冻结契约；如有冲突，以 `initialPlan.md` 为准并先报告。
 
@@ -47,7 +47,60 @@ registry.py（工具名/参数校验）
 `get_author` 返回 `Scholar`。
 `get_authors` 返回 `{"authors": [Scholar, ...], "missing": ["openalex:A404"], "requested": [...]}`；最多 50 个 ID，缺失 ID 不阻塞其余作者。
 `confidence` 只能是 `high/medium/low`；只有 ORCID 精确匹配为 `high`。
-OpenAlex 不提供作者主页字段，`homepage` 恒为 `null`；homepage 只可能是 S2 候选的展示字段，不参与消歧、合并和 confidence。
+OpenAlex 不提供作者主页字段，`homepage` 恒为 `null`；homepage 只可能是 S2 候选的展示字段，不参与消歧、合并和 confidence（如需补全个人主页与头衔，请调用 `verify_scholar_prestige`）。
+
+### 2.1.1 Scholar Prestige Verification (`verify_scholar_prestige`, v0.4.0)
+
+输入：`name`（必填）、`author_id` / `orcid` / `affiliation`（可选）。返回：
+
+```json
+{
+  "name": "Grace Hopper",
+  "author_id": "openalex:A100",
+  "orcid": "0000-0001-2345-6789",
+  "homepage": "https://...",
+  "affiliations": ["Stanford University"],
+  "openalex_metrics": {"h_index": 82, "cited_by_count": 45000, "works_count": 180},
+  "identity_match_confidence": "high",
+  "needs_disambiguation": false,
+  "prestige_tier": "landmark_award",
+  "verified_honors": [{"label": "Turing Award", "category": "landmark_award", "source": "wikidata", "evidence_url": "https://..."}],
+  "verified_memberships": [{"label": "National Academy of Engineering", "category": "academy_fellow", "source": "wikidata", "evidence_url": "https://..."}],
+  "wikidata_qid": "Q42",
+  "wikidata_url": "https://www.wikidata.org/wiki/Q42",
+  "wikipedia_url": "https://en.wikipedia.org/wiki/Grace_Hopper",
+  "wikipedia_summary": "...",
+  "evidence_urls": ["https://..."],
+  "verification_sources": ["openalex", "orcid", "wikidata", "wikipedia"],
+  "coauthor_caveat": "注意：某位知名学者出现在后续论文的共同作者或通讯作者名单中……",
+  "warnings": []
+}
+```
+
+- 仅 `identity_match_confidence` 为 `high`（ORCID 匹配）或 `medium`（姓名+机构一致）时，`verified_honors` / `verified_memberships` 才包含已核实头衔；`low` 置信度必须设 `needs_disambiguation=true` 且不得写入已核实头衔。
+
+### 2.1.2 Open-Source & Community Ecosystem (`analyze_open_source_impact`, v0.4.0)
+
+输入：`paper_title`（必填）、`paper_id` / `keywords` / `scholar_name` / `repo_url` / `max_results`（可选）。返回：
+
+```json
+{
+  "paper_id": "arxiv:2410.06885",
+  "paper_title": "F5-TTS: ...",
+  "method_name": "F5-TTS",
+  "query": "F5-TTS",
+  "github": {"primary_repo": {}, "downstream_repos": [], "matched_repo_count": 0, "downstream_repo_count": 0, "total_stars": 0, "total_forks": 0},
+  "huggingface": {"models": [], "datasets": [], "spaces": [], "models_count": 0, "datasets_count": 0, "spaces_count": 0, "total_model_downloads": 0, "total_dataset_downloads": 0, "total_space_likes": 0},
+  "community_discussions": [],
+  "industrial_adoption_signals": [{"category": "workflow_plugin", "count": 2, "evidence_urls": []}],
+  "summary_zh": "...",
+  "evidence_urls": [],
+  "verification_sources": ["github", "huggingface", "hackernews"],
+  "retrieved_at": "2026-12-12T00:00:00Z",
+  "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口……",
+  "warnings": []
+}
+```
 
 ### 2.2 Paper
 
@@ -155,7 +208,7 @@ OpenAlex 不提供作者主页字段，`homepage` 恒为 `null`；homepage 只�
 }
 ```
 
-`source` 只能是 `openalex_pdf` / `arxiv_pdf` / `s2_full_document`；本地 PDF 由 FulltextService 自己加，不出现在 provider 返回中。
+`source` 允许为 `acl_anthology_pdf` / `openreview_pdf` / `openalex_pdf` / `unpaywall_pdf` / `arxiv_pdf` / `core_pdf` / `s2_full_document`；本地 PDF（`local_pdf`）由 `FulltextService` 自己加，不出现在 provider 返回中。未指定 `version` 时，`FulltextService` 按版本优先级跨版本自动降级，主来源全部失败时触发 `fallback_fulltext_sources`（arXiv 标题反查 + Unpaywall + 可选 CORE）。
 
 ### 2.5 ToolResult
 

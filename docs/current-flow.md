@@ -1,10 +1,14 @@
 # citeAgent 当前完整流程（实现快照）
 
-> 快照日期：2026-12-08  
-> 代码基线：`HEAD d72d3ca` + 当前工作区 P0/P1 复审修复的未提交修改
-> 测试结果：`conda run -n nlp python -m pytest test -q` → **282 passed**
-> 说明：本文只描述当前代码的实际行为。`docs/history_docs/openalex-grobid-plan.md` 是历史目标方案，部分内容尚未实现或已与代码不一致，不能直接当作当前流程文档。
-> 行号基于当前工作区；后续改动后行号会漂移，优先按函数名和文件定位。
+> 快照日期：2026-12-12（v0.4.0 增量同步；完整 0.4.0 升级清单见 `docs/phase-a-and-bonus-upgrades.md`）  
+> 测试结果：`conda run -n nlp python -m pytest test eval/f5tts_grounding_v1/test_evidence_ids.py -q` → **303 passed**（2 项旧 Windows 非管理员 `os.symlink` 用例除外）  
+> **v0.4.0 关键增量摘要**（详见 `docs/phase-a-and-bonus-upgrades.md`）：
+> 1. **MCP 工具数 15 → 17**：新增 `verify_scholar_prestige`（OpenAlex/ORCID/Wikidata/Wikipedia 免费头衔核验）与 `analyze_open_source_impact`（GitHub/HuggingFace/Hacker News 开源生态分析）；
+> 2. **作者角色双轨制**：代表作保留方案 C 默认且支持 `scope.work_author_role_policy` 可配；引用论文高影响力核验**纳入通讯作者**，标注 `role` 与 `coauthor_caveat`，`evidence.csv` 扩至 34 列；
+> 3. **全文与召回增强**：OpenAlex `list_citations` 启用服务端排序；`get_fulltext` 支持跨版本自动降级 + ACL Anthology/OpenReview 直链推导 + arXiv 标题反查 + Unpaywall/CORE 兜底；
+> 4. **输入、去重、产物与评测**：新增可选 `focus`/`watchlist` 与 `scope.include_ecosystem`；新增唯一引用论文去重计数；`FINALIZING` 自动导出离线交互 `report.html`（支持打印 PDF）；CLI 新增 `disambiguate --resume`、`ecosystem` 与 `evaluate`。
+>
+> 说明：`docs/history_docs/openalex-grobid-plan.md` 是历史目标方案，部分内容已与代码不一致，不能直接当作当前流程文档。行号基于历史快照，请优先按函数名和文件定位。
 
 ---
 

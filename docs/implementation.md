@@ -1,7 +1,7 @@
 # citeAgent Orchestrator 与 LLM 接入说明
 
-> **状态说明（2026-12-08）**：本文档记录 0.3.0 的实现细节；真实端到端运行、最新修复与当前测试数（282 passed）见 `README.md` 和 `docs/history_docs/handover.md`。
-> 版本：0.3.0
+> **状态说明（2026-12-12）**：本文档记录核心架构与 0.3.0 基线实现；**v0.4.0 的全部新增能力（17 个 MCP 工具、头衔核验、开源生态分析、HTML/PDF 导出、7 类意图评测与 303 passed 测试）** 请查阅 `docs/phase-a-and-bonus-upgrades.md` 与 `README.md`。
+> 基线版本：0.3.0（当前代码已演进至 0.4.0）
 > 日期：2026-12-08
 > 对应代码：`src/`、`test/`、`src/mcp_tools/`
 > 配套契约：`docs/mcp-contracts.md`、`docs/history_docs/initialPlan.md`

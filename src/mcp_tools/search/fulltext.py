@@ -43,9 +43,13 @@ from ..schemas import GetFulltextInput, SearchWithinPaperInput
 
 _SOURCE_ORDER = {
     "local_pdf": 0,
-    "openalex_pdf": 1,
-    "arxiv_pdf": 2,
-    "s2_full_document": 3,
+    "acl_anthology_pdf": 1,
+    "openreview_pdf": 2,
+    "openalex_pdf": 3,
+    "unpaywall_pdf": 4,
+    "arxiv_pdf": 5,
+    "core_pdf": 6,
+    "s2_full_document": 7,
 }
 _HTTP_SCHEMES = {"http", "https"}
 _RETRYABLE_CODES = {
@@ -457,23 +461,40 @@ class FulltextService:
                     target = candidate_version
                     break
 
-        # A cache row may satisfy the target version when the parser matches.
-        row = cached_rows.get(target)
-        if row is not None and self._parser_ok(row, payload.parser):
-            return self._cached_result(
-                row,
-                versions,
-                payload,
-                provider="cache",
-                api_usage=api_usage,
-                cached=not bool(api_usage),
-            )
+        if payload.version:
+            target_versions = [target]
+        else:
+            # Try versions in priority order (published -> accepted -> submitted
+            # -> arxiv -> s2) so a blocked publisher PDF can fall back to an
+            # open preprint version automatically.
+            target_versions = [
+                candidate_version
+                for candidate_version in versions
+                if any(item.version == candidate_version for item in usable_sources)
+                or (
+                    candidate_version in cached_rows
+                    and self._parser_ok(cached_rows[candidate_version], payload.parser)
+                )
+            ] or [target]
+
+        # A cache row may satisfy the top target version when the parser matches.
+        for candidate_version in target_versions:
+            row = cached_rows.get(candidate_version)
+            if row is not None and self._parser_ok(row, payload.parser):
+                return self._cached_result(
+                    row,
+                    versions,
+                    payload,
+                    provider="cache",
+                    api_usage=api_usage,
+                    cached=not bool(api_usage),
+                )
 
         candidates = sorted(
-            (item for item in usable_sources if item.version == target),
+            (item for item in usable_sources if item.version in target_versions),
             key=lambda item: (
-                _source_rank(item.source),
                 _version_rank(item.version),
+                _source_rank(item.source),
                 item.source,
             ),
         )
@@ -513,7 +534,10 @@ class FulltextService:
             )
 
         attempts: list[dict[str, Any]] = []
+        tried_keys: set[tuple[str, str | None, str]] = set()
         for source in candidates:
+            key = (source.source, source.url, source.version)
+            tried_keys.add(key)
             record, source_attempts = await self._process_source(paper_id, source, payload)
             attempts.extend(source_attempts)
             if record is not None:
@@ -525,6 +549,45 @@ class FulltextService:
                     api_usage=api_usage,
                     cached=False,
                 )
+
+        # If no explicit version was requested and every primary source failed,
+        # attempt secondary preprint/OA discovery (arXiv title fallback,
+        # Unpaywall, CORE) before giving up.
+        if not payload.version and hasattr(self.providers, "fallback_fulltext_sources"):
+            fb_sources, fb_versions, fb_response, _ = await self._fallback_provider_sources(
+                paper_id
+            )
+            if fb_response is not None:
+                api_usage.extend(usage_to_dicts(extract_usage(fb_response)))
+            if fb_versions:
+                versions = _sort_versions([*versions, *fb_versions])
+            fb_candidates = sorted(
+                (
+                    item
+                    for item in fb_sources
+                    if (item.pdf or item.source == "s2_full_document")
+                    and (item.source, item.url, item.version) not in tried_keys
+                ),
+                key=lambda item: (
+                    _version_rank(item.version),
+                    _source_rank(item.source),
+                    item.source,
+                ),
+            )
+            for source in fb_candidates:
+                record, source_attempts = await self._process_source(
+                    paper_id, source, payload
+                )
+                attempts.extend(source_attempts)
+                if record is not None:
+                    return self._cached_result(
+                        record,
+                        versions,
+                        payload,
+                        provider=source.source,
+                        api_usage=api_usage,
+                        cached=False,
+                    )
 
         raise self._with_api_usage(
             FulltextUnavailable(
@@ -664,6 +727,47 @@ class FulltextService:
         for item in data.get("available_versions") or []:
             if isinstance(item, (str, int, float)) and str(item).strip():
                 versions.append(_normalize_version(item))
+        return sources, versions, response, None
+
+    async def _fallback_provider_sources(
+        self, paper_id: str
+    ) -> tuple[list[_Source], list[str], Any | None, CiteAgentError | None]:
+        try:
+            response = await self.providers.fallback_fulltext_sources(paper_id)
+        except CiteAgentError as exc:
+            return [], [], None, exc
+        except Exception as exc:  # noqa: BLE001
+            return [], [], None, UpstreamError(f"fallback fulltext provider failed: {exc}")
+        data = getattr(response, "data", None)
+        if not isinstance(data, dict):
+            return [], [], response, None
+        sources: list[_Source] = []
+        for item in data.get("sources") or []:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("source") or "")
+            if name not in _SOURCE_ORDER or name == "local_pdf":
+                continue
+            url = item.get("url") or item.get("pdf_url")
+            if not url:
+                continue
+            pdf = item.get("pdf")
+            if pdf is None:
+                pdf = name != "s2_full_document"
+            version = _normalize_version(item.get("version")) or _default_version(name)
+            sources.append(
+                _Source(
+                    source=name,
+                    version=version,
+                    url=str(url),
+                    pdf=bool(pdf),
+                )
+            )
+        versions = [
+            _normalize_version(item)
+            for item in data.get("available_versions") or []
+            if isinstance(item, (str, int, float)) and str(item).strip()
+        ]
         return sources, versions, response, None
 
     def _local_source(self, paper_id: str, paper: dict[str, Any]) -> _Source | None:

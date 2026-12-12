@@ -1,0 +1,12 @@
+{"sample_id":"F01","relations":["extension"],"source_relations":["extension"],"rationale_zh":"Fast F5-TTS 在 F5-TTS 上提出免训练推理加速策略 EPSS，属于基于原文的方法扩展。"}
+{"sample_id":"F02","relations":["method_use"],"source_relations":["method_use","benchmark_comparison"],"rationale_zh":"VoiceTTA 明确将 F5-TTS 作为自身方法的骨干模型（同时也作为基线），主关系为方法采用。"}
+{"sample_id":"F03","relations":["method_use","extension"],"source_relations":["method_use","extension"],"rationale_zh":"Cross-Lingual F5-TTS 2 直接复用预训练 F5-TTS 生成合成提示语音并扩展至跨语种语音克隆。"}
+{"sample_id":"F04","relations":["background"],"source_relations":["benchmark_comparison"],"rationale_zh":"仅将 F5-TTS 列为外部对比基线（测试带/不带日语 G2P），未采用或扩展 F5-TTS 方法，也无显性正面评价。"}
+{"sample_id":"F05","relations":["method_use"],"source_relations":["method_use"],"rationale_zh":"使用官方脚本在 LibriQuote 表达性子集上微调 F5-TTS，属于直接采用原方法/模型。"}
+{"sample_id":"F06","relations":["positive_evaluation"],"source_relations":["benchmark_comparison","positive_evaluation"],"rationale_zh":"在说话人相似度指标比较中明确评价 F5-TTS 与 IndexTTS/CosyVoice2 差距极小，构成限定条件下的正面认可。"}
+{"sample_id":"F07","relations":["positive_evaluation"],"source_relations":["benchmark_comparison","positive_evaluation"],"rationale_zh":"在指定时长控制下的 SeedTTS 英语比较中明确评价 IndexTTS2 与 F5-TTS 表现相当（performed equally well）。"}
+{"sample_id":"F08","relations":["background"],"source_relations":["benchmark_comparison"],"rationale_zh":"仅在 Baselines 中将 F5-TTS 列作对照模型，未采纳原方法或给出显性正面评价。"}
+{"sample_id":"F09","relations":["method_use","extension"],"source_relations":["method_use","extension"],"rationale_zh":"将 F5-TTS 作为两个代表性流匹配骨干之一并在其上验证改进的 CFG 引导方法（采用+扩展）。"}
+{"sample_id":"F10","relations":["method_use","limitation"],"source_relations":["method_use","limitation"],"rationale_zh":"以 F5-TTS 为唯一 TTS 骨干开展评测研究，并在局限节指出仅使用单一骨干的泛化限制。"}
+{"sample_id":"F11","relations":["background"],"source_relations":["benchmark_comparison"],"rationale_zh":"仅在表 1 对比基线中使用 F5-TTS 开源检查点补算指标，未采用其方法或给出显性正面评价。"}
+{"sample_id":"F12","relations":["background"],"source_relations":["benchmark_comparison"],"rationale_zh":"仅在表 3 基准评测表中列出 F5-TTS 在常规与困难中文上的 CER 对比结果，无实质采纳或显性正面评价。"}

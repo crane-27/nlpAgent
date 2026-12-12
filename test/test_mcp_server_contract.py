@@ -16,6 +16,8 @@ EXPECTED_TOOLS = {
     "search_scholars",
     "get_scholar",
     "get_authors",
+    "verify_scholar_prestige",
+    "analyze_open_source_impact",
     "list_author_works",
     "resolve_paper",
     "get_paper",

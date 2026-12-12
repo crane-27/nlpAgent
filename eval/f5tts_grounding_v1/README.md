@@ -11,6 +11,9 @@
 | [pdf-lock.jsonl](pdf-lock.jsonl) | 固定 PDF 文件的 SHA-256 |
 | [全文访问消融结果](results/ablation/result.md) | 仅摘要与可查全文的对照、逐题评分及证据复核 |
 | [通用智能体对照结果](results/generic/comparison.md) | 同模型、同全文检索条件下的对照 |
+| [intent_ground_truth.jsonl](intent_ground_truth.jsonl) | 对齐 `citeAgent` 7 类 `Relation` 词表的引用意图标准标注（F01–F12） |
+| [run_intent_eval.py](run_intent_eval.py) | 7 类引用意图多标签分类消融（`abstract` / `fulltext` / `generic`）与克制违规诊断 |
+| [review_agreement.py](review_agreement.py) | 导出组员盲审表并计算双人独立复核 Cohen's κ 一致性 |
 
 ### 实验设置
 

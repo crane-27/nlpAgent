@@ -13,6 +13,10 @@ import anyio
 from .config import load_config
 from .core.models import Phase, SessionRequest
 from .core.orchestrator import Orchestrator
+from .eval_metrics import evaluate_session_dir, format_session_scorecard_md
+from .mcp_tools.runtime import Runtime, RuntimeConfig
+from .mcp_tools.schemas import AnalyzeOpenSourceImpactInput
+from .mcp_tools.search.ecosystem import EcosystemImpactAnalyzer
 from .verify import verify_session
 
 
@@ -47,10 +51,36 @@ def _build_parser() -> argparse.ArgumentParser:
     disambiguate_parser.add_argument("--session", required=True)
     _add_config(disambiguate_parser)
     disambiguate_parser.add_argument("--author-id", required=True)
+    disambiguate_parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="immediately continue executing the session after disambiguation",
+    )
+    disambiguate_parser.add_argument(
+        "--stop-after", default=None, choices=[phase.value for phase in Phase]
+    )
 
     cancel_parser = sub.add_parser("cancel", help="cancel a session")
     cancel_parser.add_argument("--session", required=True)
     _add_config(cancel_parser)
+
+    eco_parser = sub.add_parser(
+        "ecosystem", help="analyze open-source, HuggingFace and community impact for a paper"
+    )
+    eco_parser.add_argument("--title", required=True, help="paper title or method name")
+    eco_parser.add_argument("--paper-id", default=None)
+    eco_parser.add_argument("--scholar", default=None, help="target scholar name")
+    eco_parser.add_argument("--keywords", nargs="*", default=[])
+    eco_parser.add_argument("--repo-url", default=None)
+    eco_parser.add_argument("--max-results", type=int, default=5)
+    eco_parser.add_argument("--output", default=None, help="optional JSON output file path")
+    _add_config(eco_parser)
+
+    eval_parser = sub.add_parser(
+        "evaluate", help="run offline automatic evaluation scorecard on a session directory"
+    )
+    eval_parser.add_argument("--session", required=True, help="path to runs/<session_id>")
+    eval_parser.add_argument("--markdown", default=None, help="optional Markdown scorecard output path")
     return parser
 
 
@@ -76,6 +106,9 @@ async def _disambiguate(args: argparse.Namespace) -> int:
     config = load_config(_default_config(args.config))
     orchestrator = Orchestrator(config)
     status = await orchestrator.disambiguate(args.session, args.author_id)
+    if getattr(args, "resume", False):
+        stop_after = Phase(args.stop_after) if getattr(args, "stop_after", None) else None
+        status = await orchestrator.run(args.session, stop_after=stop_after)
     _print_json({"session_id": args.session, "status": status.model_dump(mode="json")})
     return 0
 
@@ -86,6 +119,52 @@ async def _cancel(args: argparse.Namespace) -> int:
     status = await orchestrator.cancel(args.session)
     _print_json({"session_id": args.session, "status": status.model_dump(mode="json")})
     return 0
+
+
+async def _ecosystem(args: argparse.Namespace) -> int:
+    config = load_config(_default_config(args.config))
+    rt_config = RuntimeConfig.from_env()
+    rt_config = RuntimeConfig(
+        runs_dir=config.runs_path,
+        cache_dir=config.cache_path,
+        ecosystem_enabled=config.ecosystem_enabled,
+        github_token=config.github_token or rt_config.github_token,
+        hf_token=config.hf_token or rt_config.hf_token,
+        github_api_base=rt_config.github_api_base,
+        hf_api_base=rt_config.hf_api_base,
+        hn_api_base=rt_config.hn_api_base,
+        allow_loopback=rt_config.allow_loopback,
+    )
+    runtime = Runtime(rt_config)
+    try:
+        payload = AnalyzeOpenSourceImpactInput(
+            paper_title=args.title,
+            paper_id=args.paper_id,
+            keywords=list(args.keywords or []),
+            scholar_name=args.scholar,
+            repo_url=args.repo_url,
+            max_results=args.max_results,
+        )
+        result = await EcosystemImpactAnalyzer(runtime).analyze(payload)
+        data = result.data
+        if args.output:
+            Path(args.output).write_text(
+                json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+        _print_json(data)
+        return 0
+    finally:
+        runtime.close()
+
+
+def _evaluate(args: argparse.Namespace) -> int:
+    scorecard = evaluate_session_dir(args.session)
+    if args.markdown:
+        Path(args.markdown).write_text(
+            format_session_scorecard_md(scorecard), encoding="utf-8"
+        )
+    _print_json(scorecard)
+    return 0 if scorecard["trajectory_audit"]["ok"] else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -105,6 +184,10 @@ def main(argv: list[str] | None = None) -> int:
         return anyio.run(_disambiguate, args)
     if args.command == "cancel":
         return anyio.run(_cancel, args)
+    if args.command == "ecosystem":
+        return anyio.run(_ecosystem, args)
+    if args.command == "evaluate":
+        return _evaluate(args)
     parser.error(f"unknown command: {args.command}")
     return 2
 

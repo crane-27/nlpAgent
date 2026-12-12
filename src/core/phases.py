@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
-from typing import Any
+from typing import Any, Sequence
 
 from .errors import (
     BudgetExhausted,
@@ -21,9 +21,11 @@ from .models import (
     ScholarCandidate,
 )
 from .orchestrator import PhaseContext, PhaseOutcome
+from .report_html import render_report_html
 from .tool_loop import ToolLoop, ToolLoopResult
-from ..mcp_tools.ids import canonical_author_id, canonical_paper_id
-from ..mcp_tools.report_rules import validate_report
+from ..mcp_tools.ids import canonical_author_id, canonical_paper_id, normalize_title
+from ..mcp_tools.report_rules import POSITIVE_RELATIONS, validate_report
+from ..mcp_tools.search.prestige import COAUTHOR_CAVEAT_ZH
 from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
 
 EVIDENCE_CSV_COLUMNS = [
@@ -56,6 +58,11 @@ EVIDENCE_CSV_COLUMNS = [
     "author_cited_by_count",
     "paper_cited_by_count",
     "notes",
+    "author_role",
+    "notable_author",
+    "notable_author_role",
+    "author_honors",
+    "prestige_sources",
 ]
 
 
@@ -411,6 +418,55 @@ def _important_authors(authors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _work_matches_role_policy(
+    author_position: Any, is_corresponding: Any, policy: str = "plan_c"
+) -> bool:
+    """Filter target scholar's representative works by configured role policy."""
+
+    normalized = str(policy or "plan_c").strip().lower()
+    if normalized in {"include_corresponding", "any"}:
+        return True
+    return _author_is_important(author_position, is_corresponding)
+
+
+def _author_role_label(author_position: Any, is_corresponding: Any) -> str:
+    """Explicit author role label distinguishing first, corresponding, and co-author."""
+
+    position = str(author_position or "").strip().lower()
+    corr = _as_bool(is_corresponding) is True
+    if position == "first" and corr:
+        return "first_and_corresponding"
+    if position == "first":
+        return "first"
+    if corr:
+        return "corresponding"
+    if position in {"middle", "last"}:
+        return "coauthor"
+    return "unknown"
+
+
+def _citing_impact_authors(authors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return citing authors considered for high-impact evaluation.
+
+    Includes first authors, corresponding authors (PI / senior team lead), and
+    co-authors, preserving list order and tagging each entry with an explicit
+    ``role`` label so downstream reporting distinguishes co-authorship from
+    explicit personal endorsement.
+    """
+
+    result: list[dict[str, Any]] = []
+    for author in authors:
+        if not isinstance(author, dict):
+            continue
+        item = dict(author)
+        if not item.get("role"):
+            item["role"] = _author_role_label(
+                item.get("author_position"), item.get("is_corresponding")
+            )
+        result.append(item)
+    return result
+
+
 def _primary_author(important: list[dict[str, Any]]) -> dict[str, Any]:
     """Pick a first author, then a middle author, else the first important one.
 
@@ -423,6 +479,36 @@ def _primary_author(important: list[dict[str, Any]]) -> dict[str, Any]:
             if str(author.get("author_position") or "").strip().lower() == position:
                 return author
     return important[0] if important else {}
+
+
+def _primary_citing_author(authors: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pick primary citing author by role priority: first > corresponding > middle > other."""
+
+    enriched = _citing_impact_authors(authors)
+    for target_role in ("first_and_corresponding", "first", "corresponding"):
+        for author in enriched:
+            if author.get("role") == target_role:
+                return author
+    for author in enriched:
+        if str(author.get("author_position") or "").strip().lower() == "middle":
+            return author
+    return enriched[0] if enriched else {}
+
+
+def _notable_citing_author(authors: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pick the highest-impact citing author (including corresponding authors)."""
+
+    enriched = _citing_impact_authors(authors)
+    if not enriched:
+        return {}
+    return max(
+        enriched,
+        key=lambda author: (
+            _metric_value(author, "h_index") or -1,
+            _metric_value(author, "cited_by_count") or -1,
+            1 if author.get("role") in {"first_and_corresponding", "first", "corresponding"} else 0,
+        ),
+    )
 
 
 def _work_year(work: dict[str, Any]) -> int | None:
@@ -617,10 +703,8 @@ class SelectingWorksPhase:
             year = _work_year(work)
             if year is not None and not (scope.year_from <= year <= scope.year_to):
                 continue
-            # Mega-author works may arrive with a truncated authorship list, so
-            # an empty role is genuinely unknown rather than "some co-author".
-            # Skip them instead of guessing them into the important pool.
-            if _as_bool(work.get("authors_truncated")) is True and not str(
+            role_policy = getattr(scope, "work_author_role_policy", "plan_c")
+            if role_policy == "plan_c" and _as_bool(work.get("authors_truncated")) is True and not str(
                 work.get("author_position") or ""
             ).strip():
                 ctx.store.append_event(
@@ -635,12 +719,13 @@ class SelectingWorksPhase:
                     }
                 )
                 continue
-            # Keep only works where the target author is first or a
-            # non-corresponding co-author.  Filtering happens here, before
-            # max_works truncation, so a high-cited middle-author page cannot
-            # push first-author works out.
-            if not _author_is_important(
-                work.get("author_position"), work.get("is_corresponding")
+            # Keep works matching the configured role policy (default: plan C,
+            # i.e. first author or non-corresponding co-author).  Filtering
+            # happens before max_works truncation.
+            if not _work_matches_role_policy(
+                work.get("author_position"),
+                work.get("is_corresponding"),
+                policy=role_policy,
             ):
                 continue
             paper_id = _work_paper_id(work)
@@ -691,6 +776,9 @@ class SelectingWorksPhase:
             "author_id": selected.author_id,
             "provider_mode": _provider_mode(ctx),
             "s2_enabled": _s2_enabled(ctx),
+            "work_author_role_policy": getattr(scope, "work_author_role_policy", "plan_c"),
+            "focus": list(getattr(ctx.request, "focus", []) or []),
+            "watchlist": list(getattr(ctx.request, "watchlist", []) or []),
             "works": works,
             "coverage": {
                 "works_total": len(works),
@@ -949,22 +1037,94 @@ def _triage_score_openalex(candidate: dict[str, Any]) -> float:
     return round(score, 4)
 
 
-def _triage_score(candidate: dict[str, Any], *, s2_enabled: bool) -> float:
-    if s2_enabled:
-        return _triage_score_s2(candidate)
-    return _triage_score_openalex(candidate)
+def _focus_matches_candidate(
+    candidate: dict[str, Any], focus: Sequence[str] | None
+) -> bool:
+    if not focus:
+        return False
+    citing = _candidate_citing(candidate)
+    haystack = " ".join(
+        str(part or "")
+        for part in (
+            citing.get("title"),
+            candidate.get("title"),
+            citing.get("abstract"),
+            citing.get("tldr"),
+            " ".join(str(c) for c in (candidate.get("contexts") or [])),
+        )
+    ).lower()
+    if not haystack.strip():
+        return False
+    for raw_term in focus:
+        term = str(raw_term or "").strip().lower()
+        if not term:
+            continue
+        if term in haystack:
+            return True
+        tokens = [tok for tok in normalize_title(term).split() if len(tok) >= 3]
+        if tokens and all(tok in haystack for tok in tokens):
+            return True
+    return False
+
+
+def _watchlist_matches_authors(
+    authors: list[dict[str, Any]], watchlist: Sequence[str] | None
+) -> list[str]:
+    if not watchlist:
+        return []
+    matches: list[str] = []
+    for raw_term in watchlist:
+        term = str(raw_term or "").strip()
+        norm_term = normalize_title(term)
+        if not norm_term:
+            continue
+        matched = False
+        for author in authors:
+            name = normalize_title(author.get("name"))
+            if name and (norm_term in name or name in norm_term):
+                matched = True
+                break
+            for aff in author.get("affiliations") or []:
+                norm_aff = normalize_title(aff)
+                if norm_aff and (norm_term in norm_aff or norm_aff in norm_term):
+                    matched = True
+                    break
+            if matched:
+                break
+        if matched and term not in matches:
+            matches.append(term)
+    return matches
+
+
+def _triage_score(
+    candidate: dict[str, Any],
+    *,
+    s2_enabled: bool,
+    focus: Sequence[str] | None = None,
+) -> float:
+    base = (
+        _triage_score_s2(candidate)
+        if s2_enabled
+        else _triage_score_openalex(candidate)
+    )
+    bonus = 0.0
+    if _focus_matches_candidate(candidate, focus):
+        bonus += 1.0
+    importance = candidate.get("importance")
+    if isinstance(importance, dict) and importance.get("watchlist_matches"):
+        bonus += 2.0
+    return round(base + bonus, 4)
 
 
 def _impact_tiebreak(candidate: dict[str, Any]) -> tuple[int, int, int, int]:
     importance = candidate.get("importance")
     if not isinstance(importance, dict):
         return (0, 0, 0, 0)
-    authors = [item for item in importance.get("authors") or [] if isinstance(item, dict)]
-    # Only first authors / co-authors participate; pure corresponding authors
-    # must not pollute the tie-break.  Missing important authors fall back to 0.
-    important = _important_authors(authors)
+    authors = _citing_impact_authors(
+        [item for item in importance.get("authors") or [] if isinstance(item, dict)]
+    )
     max_h_index = max(
-        (_metric_value(author, "h_index") or 0 for author in important),
+        (_metric_value(author, "h_index") or 0 for author in authors),
         default=0,
     )
     paper = importance.get("paper") if isinstance(importance.get("paper"), dict) else {}
@@ -975,9 +1135,12 @@ def _impact_tiebreak(candidate: dict[str, Any]) -> tuple[int, int, int, int]:
 
 
 def _candidate_sort_key(
-    candidate: dict[str, Any], *, s2_enabled: bool
+    candidate: dict[str, Any],
+    *,
+    s2_enabled: bool,
+    focus: Sequence[str] | None = None,
 ) -> tuple[float, int, int, int, int, int, str]:
-    score = _triage_score(candidate, s2_enabled=s2_enabled)
+    score = _triage_score(candidate, s2_enabled=s2_enabled, focus=focus)
     citing = candidate.get("citing_paper") if isinstance(candidate.get("citing_paper"), dict) else {}
     year = citing.get("year")
     try:
@@ -998,16 +1161,15 @@ def _candidate_sort_key(
 
 
 def _importance_has_author_metric(importance: Any) -> bool:
-    """True when enrichment returned a metric for an *important* author.
+    """True when enrichment returned a metric for any citing author (including corresponding).
 
-    Pure corresponding authors must not count: their metrics do not make the
-    citation enriched for impact purposes.  Paper citations are copied from
-    the citing record without an API call, so they do not count either.
+    Paper citations are copied from the citing record without an API call, so
+    they do not count as author enrichment.
     """
 
     if not isinstance(importance, dict):
         return False
-    for author in _important_authors(importance.get("authors") or []):
+    for author in _citing_impact_authors(importance.get("authors") or []):
         if any(
             _metric_value(author, key) is not None
             for key in ("h_index", "cited_by_count", "works_count")
@@ -1108,6 +1270,62 @@ class EnrichingImpactPhase:
             if _importance_has_author_metric(candidate.get("importance"))
         )
         coverage["impact_pool"] = len(pool)
+
+        # Optional Bonus Dimension 1: open-source / model hub / community ecosystem
+        if getattr(getattr(ctx, "request", None), "scope", None) and getattr(
+            ctx.request.scope, "include_ecosystem", False
+        ):
+            scholar_name = (
+                (ctx.selected_scholar.name if ctx.selected_scholar else None)
+                or (ctx.status.selected_scholar.name if ctx.status.selected_scholar else None)
+                or getattr(ctx.request.scholar, "name", None)
+            )
+            ecosystem_records: list[dict[str, Any]] = []
+            for work in works:
+                if not isinstance(work, dict):
+                    continue
+                title = str(work.get("target_title") or work.get("title") or "").strip()
+                if not title:
+                    continue
+                try:
+                    eco_payload = await _call_tool(
+                        ctx,
+                        "analyze_open_source_impact",
+                        {
+                            "paper_title": title,
+                            "paper_id": work.get("target_paper_id"),
+                            "scholar_name": scholar_name,
+                            "max_results": 5,
+                        },
+                    )
+                except BudgetExhausted:
+                    raise
+                except CiteAgentError as exc:
+                    self._warn(ctx, f"ecosystem analysis failed for {title}: {exc.message}")
+                    continue
+                except Exception as exc:  # noqa: BLE001 - best-effort bonus dimension
+                    self._warn(ctx, f"ecosystem analysis failed for {title}: {exc}")
+                    continue
+                eco_err = _payload_error(eco_payload)
+                if eco_err:
+                    self._warn(ctx, f"ecosystem analysis failed for {title}: {eco_err}")
+                    continue
+                eco_data = _data(eco_payload)
+                if eco_data:
+                    work["ecosystem"] = eco_data
+                    ecosystem_records.append(eco_data)
+            if ecosystem_records:
+                ctx.store.write_document(
+                    "ecosystem.json",
+                    {
+                        "schema_version": "1.0",
+                        "session_id": ctx.store.session_id,
+                        "generated_at": utc_now(),
+                        "works": ecosystem_records,
+                    },
+                )
+            coverage["ecosystem_analyzed"] = len(ecosystem_records)
+
         ctx.citations["updated_at"] = utc_now()
         ctx.write_citations()
         ctx.save_status()
@@ -1133,6 +1351,7 @@ class TriagingCitationsPhase:
             works = []
         top_k = ctx.request.scope.triage_top_k
         s2_enabled = _s2_enabled(ctx)
+        focus = list(getattr(ctx.request, "focus", []) or [])
         profile = TRIAGE_PROFILE_S2 if s2_enabled else TRIAGE_PROFILE_OPENALEX
         for work in works:
             if not isinstance(work, dict):
@@ -1140,14 +1359,19 @@ class TriagingCitationsPhase:
             candidates = [c for c in work.get("candidates") or [] if isinstance(c, dict)]
             candidates.sort(
                 key=lambda candidate: _candidate_sort_key(
-                    candidate, s2_enabled=s2_enabled
+                    candidate, s2_enabled=s2_enabled, focus=focus
                 )
             )
             for index, candidate in enumerate(candidates):
                 candidate["triage_score"] = _triage_score(
-                    candidate, s2_enabled=s2_enabled
+                    candidate, s2_enabled=s2_enabled, focus=focus
                 )
                 candidate["triage_profile"] = profile
+                candidate["focus_matched"] = _focus_matches_candidate(candidate, focus)
+                importance = candidate.get("importance")
+                candidate["watchlist_matched"] = bool(
+                    isinstance(importance, dict) and importance.get("watchlist_matches")
+                )
                 candidate["selected"] = index < top_k
             work["candidates"] = candidates
         ctx.citations["triage_profile"] = profile
@@ -1201,24 +1425,30 @@ def _impact_signals(
     paper_threshold = getattr(impact, "paper_cited_by_count", None)
     if all(value is None for value in (h_threshold, cited_threshold, paper_threshold)):
         return [], None
-    # Role-aware: only first authors / non-corresponding co-authors can trigger
-    # author-level signals.  A pure corresponding author's h-index is ignored.
-    important = _important_authors(authors)
+    # Citing-paper high-impact evaluation includes first authors, corresponding
+    # authors (e.g. senior PI / Fellow team leads) and co-authors, while
+    # preserving explicit role attribution for downstream caveats.
+    citing_authors = _citing_impact_authors(authors)
     signals: list[str] = []
+    corresponding_hit = False
     if h_threshold is not None:
-        if any(
-            value is not None and value >= int(h_threshold)
-            for value in (_metric_value(author, "h_index") for author in important)
-        ):
-            signals.append(f"author_h_index>={int(h_threshold)}")
+        for author in citing_authors:
+            value = _metric_value(author, "h_index")
+            if value is not None and value >= int(h_threshold):
+                if f"author_h_index>={int(h_threshold)}" not in signals:
+                    signals.append(f"author_h_index>={int(h_threshold)}")
+                if author.get("role") == "corresponding":
+                    corresponding_hit = True
     if cited_threshold is not None:
-        if any(
-            value is not None and value >= int(cited_threshold)
-            for value in (
-                _metric_value(author, "cited_by_count") for author in important
-            )
-        ):
-            signals.append(f"author_cited_by_count>={int(cited_threshold)}")
+        for author in citing_authors:
+            value = _metric_value(author, "cited_by_count")
+            if value is not None and value >= int(cited_threshold):
+                if f"author_cited_by_count>={int(cited_threshold)}" not in signals:
+                    signals.append(f"author_cited_by_count>={int(cited_threshold)}")
+                if author.get("role") == "corresponding":
+                    corresponding_hit = True
+    if corresponding_hit:
+        signals.append("corresponding_author_high_impact")
     if paper_threshold is not None and paper_cited_by_count is not None:
         if paper_cited_by_count >= int(paper_threshold):
             signals.append(f"paper_cited_by_count>={int(paper_threshold)}")
@@ -1249,6 +1479,8 @@ def _build_importance(
             for item in raw.get("institutions") or []:
                 if item and item not in affiliations:
                     affiliations.append(str(item))
+        author_pos = raw.get("author_position")
+        is_corr = _as_bool(raw.get("is_corresponding"))
         authors.append(
             {
                 "name": raw.get("name") or (metrics or {}).get("name") or "",
@@ -1257,20 +1489,29 @@ def _build_importance(
                 "cited_by_count": _metric_value(metrics or {}, "cited_by_count"),
                 "works_count": _metric_value(metrics or {}, "works_count"),
                 "affiliations": affiliations,
-                "author_position": raw.get("author_position"),
-                "is_corresponding": _as_bool(raw.get("is_corresponding")),
+                "author_position": author_pos,
+                "is_corresponding": is_corr,
+                "role": _author_role_label(author_pos, is_corr),
             }
         )
 
     paper_cited = _metric_value(citing, "citation_count")
     paper_percentile = _percentile_value(citing.get("cited_by_percentile_year"))
-    signals, high_impact = _impact_signals(authors, paper_cited, _impact_config(ctx))
-    # Per-candidate source: only the metrics of this candidate's important
-    # authors count.  Other candidates' sources and the citing paper's own
-    # provider must not leak in; no source means "unknown".
-    important = _important_authors(authors)
+    impact_cfg = _impact_config(ctx)
+    signals, high_impact = _impact_signals(authors, paper_cited, impact_cfg)
+
+    watchlist = list(getattr(getattr(ctx, "request", None), "watchlist", []) or [])
+    watchlist_matches = _watchlist_matches_authors(authors, watchlist)
+    if watchlist_matches:
+        signals = [*signals, "watchlist_match"]
+        if high_impact is False:
+            high_impact = True
+
+    # Per-candidate source: derived from all citing authors enriched for this
+    # candidate (including corresponding authors); no source means "unknown".
+    citing_authors = _citing_impact_authors(authors)
     metric_sources: set[str] = set()
-    for author in important:
+    for author in citing_authors:
         author_id = _canonical_author_id(author.get("author_id"))
         metrics = metrics_by_id.get(author_id) if author_id else None
         if not isinstance(metrics, dict):
@@ -1284,8 +1525,30 @@ def _build_importance(
         source = "openalex"
     else:
         source = "+".join(sorted(metric_sources))
-    importance = {
+
+    notable_authors = [
+        {
+            "name": author.get("name"),
+            "author_id": author.get("author_id"),
+            "role": author.get("role"),
+            "h_index": author.get("h_index"),
+            "cited_by_count": author.get("cited_by_count"),
+            "affiliations": author.get("affiliations") or [],
+        }
+        for author in sorted(
+            citing_authors,
+            key=lambda item: (
+                _metric_value(item, "h_index") or -1,
+                _metric_value(item, "cited_by_count") or -1,
+            ),
+            reverse=True,
+        )[:3]
+        if (author.get("h_index") is not None or author.get("cited_by_count") is not None)
+    ]
+
+    importance: dict[str, Any] = {
         "authors": authors,
+        "notable_authors": notable_authors,
         "paper": {
             "cited_by_count": paper_cited,
             "cited_by_percentile_year": paper_percentile,
@@ -1293,7 +1556,10 @@ def _build_importance(
         "signals": signals,
         "rules_version": IMPACT_RULES_VERSION,
         "source": source,
+        "coauthor_caveat": COAUTHOR_CAVEAT_ZH,
     }
+    if watchlist_matches:
+        importance["watchlist_matches"] = watchlist_matches
     if high_impact is not None:
         importance["is_high_impact_proxy"] = high_impact
     return importance
@@ -1361,8 +1627,11 @@ class FetchingFulltextPhase:
 
         # C2: single global ranking.  The key already carries the impact
         # tie-break and the citing paper_id, so equal scores stay stable.
+        focus = list(getattr(ctx.request, "focus", []) or [])
         flattened.sort(
-            key=lambda pair: _candidate_sort_key(pair[1], s2_enabled=s2_enabled)
+            key=lambda pair: _candidate_sort_key(
+                pair[1], s2_enabled=s2_enabled, focus=focus
+            )
         )
 
         # C3: dedupe by canonical citing paper id while preserving global
@@ -1562,6 +1831,8 @@ class RecordingEvidencePhase:
     allowed_tools = {
         "search_within_paper",
         "get_fulltext",
+        "verify_scholar_prestige",
+        "analyze_open_source_impact",
         "record_evidence",
         "list_evidence",
         "get_evidence",
@@ -1579,12 +1850,19 @@ class RecordingEvidencePhase:
             "5. fulltext 证据的 quote 必须逐字来自 get_fulltext / search_within_paper "
             "返回的文本，source_sha256 必须等于 text_sha256；\n"
             "6. 先调用 search_within_paper 或 get_fulltext 定位原文，再调用 "
-            "record_evidence；\n"
+            "record_evidence；当正文引用片段过于简略或含糊、不足以判断引用性质时，"
+            "请主动调大 context_chars（最高 2000）或调用 get_fulltext(section=...) "
+            "扩展阅读上下文后再下判断；\n"
             "7. 全文确实不可得时，直接使用 metadata_only + unknown + 空 quote 记录，"
             "不要反复重试同一个错误；\n"
             "8. 不要编造 paper_id、hash 或引文；\n"
-            "9. 候选带有 importance 时，author_assessment 必须原样传入该对象；"
-            "不得声称诺贝尔奖、图灵奖、院士或 Fellow，只能使用 OpenAlex 指标代理；\n"
+            "9. 候选带有 importance 时，author_assessment 必须原样传入该对象；当候选作者具有"
+            "高指标（如 h_index>=30、is_high_impact_proxy=true 或命中 watchlist_matches）"
+            "时，请主动调用 verify_scholar_prestige 核验第一作者或通讯作者的学术头衔与荣誉，"
+            "并将核验结果保存在 author_assessment.prestige_verifications 中。"
+            "仅当 verify_scholar_prestige 返回 identity_match_confidence 为 high 或 medium "
+            "时方可提及相应诺贝尔奖/图灵奖/院士/Fellow 头衔，不得编造未经工具核实的头衔；"
+            "同时必须区分共同作者/通讯作者参与与个人显性评价；\n"
             "10. 完成必要证据后停止调用工具并输出简短总结。\n"
             "relation 语义定义（relation 名保留英文原样）：\n"
             "- method_use：采用目标论文的方法/模型/流程/算法；\n"
@@ -1612,12 +1890,21 @@ class RecordingEvidencePhase:
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
         summary = _selected_candidate_summary(ctx)
+        focus = list(getattr(ctx.request, "focus", []) or [])
+        watchlist = list(getattr(getattr(ctx, "request", None), "watchlist", []) or [])
+        extra_guidance = ""
+        if focus:
+            extra_guidance += f"\n本次调研重点关注方向/问题：{json_dumps(focus)}"
+        if watchlist:
+            extra_guidance += f"\n可选关注引用者/机构名单：{json_dumps(watchlist)}"
         user_prompt = (
-            f"session_id: {ctx.store.session_id}\n"
+            f"session_id: {ctx.store.session_id}{extra_guidance}\n"
             "以下是 triage 后进入核查的候选（target 表示被调研的代表作，citing 表示引用它的论文）：\n"
             + json_dumps(summary, pretty=True)
             + "\n\n每条候选已给出 record_sha256 / abstract_sha256 / text_sha256；"
             "请按 verification 选择对应 hash。\n"
+            "对高指标或命中 watchlist 的引用论文，请主动调用 verify_scholar_prestige 核验作者头衔；"
+            "若正文引文简略请扩大 context_chars 扩读上下文。\n"
             "请为关键引用关系记录证据。"
         )
         loop = ToolLoop(
@@ -1694,12 +1981,18 @@ class RecordingEvidencePhase:
                     break
             if importance is None:
                 continue
-            # Deterministic override: the current candidate's role-filtered
-            # importance always wins, including a malformed structure the LLM
-            # may have written.  Evidence without a matching candidate is left
-            # untouched, and old sessions with an empty assessment are filled.
-            if item.get("author_assessment") != importance:
-                item["author_assessment"] = importance
+            # Deterministic override of OpenAlex metrics from the current
+            # candidate's importance, while preserving any tool-verified
+            # prestige_verifications recorded by the agent during this phase.
+            merged = dict(importance)
+            existing_assessment = item.get("author_assessment")
+            if isinstance(existing_assessment, dict):
+                for prestige_key in ("prestige_verifications", "prestige_verification"):
+                    existing_prestige = existing_assessment.get(prestige_key)
+                    if existing_prestige and prestige_key not in merged:
+                        merged[prestige_key] = existing_prestige
+            if item.get("author_assessment") != merged:
+                item["author_assessment"] = merged
                 changed = True
         if changed:
             ctx.store.write_document("evidence.json", document)
@@ -1727,14 +2020,17 @@ class WritingReportPhase:
             "你是一名学术综述写作者。请使用 write_report 写入报告，并用 read_report / "
             "edit_report 自查与修改。报告中的每个实质性结论都要带 [E####] 引用，"
             "引用必须来自当前 session 的 evidence.json；不要编造引用。"
+            "同一篇引用论文的多处引用或不同版本不重复计为多份独立支持，统计请以唯一引用论文数为准。\n"
             "报告章节结构必须为：\n"
             "1 调研范围与方法\n"
-            "2 学者消歧与代表作\n"
+            "2 学者消歧与代表作（交代代表作筛选规则与作者角色策略）\n"
             "3 逐篇被引分析（每篇代表作使用 3.x.1 检索覆盖、3.x.2 实质性正向、"
             "3.x.3 背景/局限/数据复用、3.x.4 未核查/限制）\n"
-            "4 高影响力引用者观察（可整节省略；若填写，只能基于 evidence.author_assessment "
-            "的 OpenAlex h-index/总引用/论文被引指标，并带 [E####]；禁止声称诺贝尔奖、"
-            "图灵奖、院士或 Fellow）\n"
+            "4 高影响力引用者观察（可整节省略；若填写，须带 [E####] 并注明作者署名角色如第一作者/"
+            "通讯作者/共同作者及“共著参与不等同于个人显性评价”的边界说明；仅当 "
+            "evidence.author_assessment.prestige_verifications 中存在由工具核实且置信度为 "
+            "high/medium 的头衔时方可写明诺奖/图灵奖/院士/Fellow 及核验链接，否则只能使用 "
+            "OpenAlex 指标代理，禁止臆测头衔）\n"
             "5 覆盖统计与限制\n"
             "6 证据表\n"
             "第 7 节人工分析不要生成。"
@@ -1755,6 +2051,11 @@ class WritingReportPhase:
             {
                 "target_paper_id": work.get("target_paper_id"),
                 "target_title": work.get("target_title"),
+                "year": work.get("year"),
+                "venue": work.get("venue"),
+                "citation_count": work.get("citation_count"),
+                "author_position": work.get("author_position"),
+                "is_corresponding": work.get("is_corresponding"),
                 "total": work.get("total"),
                 "scanned": work.get("scanned"),
                 "returned": work.get("returned"),
@@ -1762,9 +2063,23 @@ class WritingReportPhase:
             for work in works
             if isinstance(work, dict)
         ]
+        dedup_stats = _unique_citing_stats(evidence_summary)
+        focus = list(getattr(ctx.request, "focus", []) or [])
+        watchlist = list(getattr(getattr(ctx, "request", None), "watchlist", []) or [])
+        ecosystem_items = [
+            work["ecosystem"]
+            for work in works
+            if isinstance(work, dict) and isinstance(work.get("ecosystem"), dict)
+        ]
+        eco_block = (
+            "\n开源与社区生态影响力数据（可在第 3 节或第 5 节作为补充维度客观呈现，并注明快照边界）：\n"
+            + json_dumps(ecosystem_items, pretty=True)
+            if ecosystem_items
+            else ""
+        )
         user_prompt = (
             f"session_id: {ctx.store.session_id}\n"
-            "数据源模式：\n"
+            "数据源模式与配置：\n"
             + json_dumps(
                 {
                     "provider_mode": _provider_mode(ctx),
@@ -1772,13 +2087,21 @@ class WritingReportPhase:
                     "citation_sort": _citation_sort(ctx),
                     "s2_contexts_available": _actual_s2_contexts_available(ctx),
                     "openalex_only": not _s2_enabled(ctx),
+                    "work_author_role_policy": getattr(
+                        ctx.request.scope, "work_author_role_policy", "plan_c"
+                    ),
+                    "focus": focus,
+                    "watchlist": watchlist,
                 },
                 pretty=True,
             )
             + "\n第 1 节和第 5 节必须明确写出 provider_mode 与 s2_enabled；"
             "当 s2_enabled=false 时写明“OpenAlex-only”，不得声称拥有 S2 contexts 或 intents。\n"
-            "代表作与覆盖统计：\n"
+            "唯一引用论文去重统计（同一篇论文多处引用不重复计为多份独立支持）：\n"
+            + json_dumps(dedup_stats, pretty=True)
+            + "\n代表作与覆盖统计：\n"
             + json_dumps(work_summary, pretty=True)
+            + eco_block
             + "\n\n可用证据：\n"
             + json_dumps(evidence_summary, pretty=True)
             + "\n\n请写入包含第 1-6 节的 report.md，第 7 节不要写。"
@@ -1821,6 +2144,105 @@ def _locator_value(evidence: dict[str, Any], key: str) -> Any:
     return None
 
 
+def _evidence_citing_dedup_key(item: dict[str, Any]) -> str:
+    """Stable deduplication key for a citing paper across evidence rows.
+
+    Prevents multiple quotes or versions of the same citing paper from being
+    counted as multiple independent supporting papers.
+    """
+
+    citing = item.get("citing") if isinstance(item.get("citing"), dict) else {}
+    if not citing and isinstance(item.get("citing_paper"), dict):
+        citing = item["citing_paper"]
+    citing_id = _canonical_paper_id(
+        _first(item.get("citing_paper_id"), citing.get("paper_id"))
+    )
+    if citing_id:
+        return citing_id
+    title = normalize_title(_first(item.get("citing_title"), citing.get("title")))
+    year = _first(item.get("year"), citing.get("year"))
+    if title:
+        return f"title:{title}|{year or ''}"
+    return str(item.get("evidence_id") or "")
+
+
+def _extract_prestige_honors(author_assessment: dict[str, Any]) -> tuple[list[str], list[str]]:
+    raw = author_assessment.get("prestige_verifications")
+    if raw is None:
+        single = author_assessment.get("prestige_verification")
+        raw = [single] if isinstance(single, dict) else []
+    elif isinstance(raw, dict):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return [], []
+    honors: list[str] = []
+    sources: list[str] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        confidence = str(entry.get("identity_match_confidence") or "").lower()
+        if confidence not in {"high", "medium"}:
+            continue
+        for bucket in ("verified_honors", "verified_memberships"):
+            for item in entry.get(bucket) or []:
+                if isinstance(item, dict) and item.get("label"):
+                    label = str(item["label"]).strip()
+                    if label and label not in honors:
+                        honors.append(label)
+        for url in entry.get("evidence_urls") or []:
+            if isinstance(url, str) and url.strip() and url.strip() not in sources:
+                sources.append(url.strip())
+    return honors, sources
+
+
+def _unique_citing_stats(evidence: list[Any]) -> dict[str, Any]:
+    """Compute unique citing paper counts across evidence records."""
+
+    all_papers: set[str] = set()
+    verified_papers: set[str] = set()
+    positive_papers: set[str] = set()
+    prestige_verified = 0
+    per_target: dict[str, dict[str, set[str]]] = {}
+    for item in evidence:
+        if not isinstance(item, dict):
+            continue
+        target = item.get("target") if isinstance(item.get("target"), dict) else {}
+        target_id = _canonical_paper_id(
+            _first(item.get("target_paper_id"), target.get("paper_id"))
+        )
+        key = _evidence_citing_dedup_key(item)
+        if not key:
+            continue
+        all_papers.add(key)
+        bucket = per_target.setdefault(
+            target_id or "_all", {"all": set(), "verified": set(), "positive": set()}
+        )
+        bucket["all"].add(key)
+        status = str(item.get("status") or "")
+        relations = {str(r) for r in (item.get("relations") or [])}
+        if status == EvidenceStatus.VERIFIED.value:
+            verified_papers.add(key)
+            bucket["verified"].add(key)
+            if relations & POSITIVE_RELATIONS:
+                positive_papers.add(key)
+                bucket["positive"].add(key)
+        assessment = item.get("author_assessment")
+        if isinstance(assessment, dict):
+            honors, _ = _extract_prestige_honors(assessment)
+            if honors:
+                prestige_verified += 1
+    return {
+        "unique_citing_papers_total": len(all_papers),
+        "unique_citing_papers_verified": len(verified_papers),
+        "unique_citing_papers_positive": len(positive_papers),
+        "prestige_verified_count": prestige_verified,
+        "per_target": {
+            tid: {k: len(v) for k, v in counts.items()}
+            for tid, counts in per_target.items()
+        },
+    }
+
+
 def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     source = evidence.get("source") if isinstance(evidence.get("source"), dict) else {}
     author = evidence.get("author_assessment") if isinstance(evidence.get("author_assessment"), dict) else {}
@@ -1839,16 +2261,20 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
     author_items = author.get("authors")
     has_author_list = isinstance(author_items, list)
     primary_author: dict[str, Any] = {}
+    notable_author: dict[str, Any] = {}
     if has_author_list:
         candidates = [item for item in author_items if isinstance(item, dict)]
-        # Role-based primary author: first author, else the first important
-        # co-author in list order.  Never chosen by h-index.
-        primary_author = _primary_author(_important_authors(candidates))
+        # Role-based primary citing author: first > corresponding > middle > other.
+        primary_author = _primary_citing_author(candidates)
+        # Highest-impact notable citing author (including corresponding PI).
+        notable_author = _notable_citing_author(candidates)
     paper = author.get("paper") if isinstance(author.get("paper"), dict) else {}
+    honors_list, prestige_urls = _extract_prestige_honors(author)
     if has_author_list:
         # The assessment owns the author columns; do not fall back to the old
-        # top-level evidence fields even when no important author exists.
+        # top-level evidence fields even when no author exists.
         author_name = primary_author.get("name")
+        author_role = primary_author.get("role")
         author_h_index = primary_author.get("h_index")
         author_cited_by_count = primary_author.get("cited_by_count")
         author_is_high_impact = _first(
@@ -1858,9 +2284,12 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         paper_cited_by_count = _first(
             author.get("paper_cited_by_count"), paper.get("cited_by_count")
         )
+        notable_name = notable_author.get("name")
+        notable_role = notable_author.get("role")
     else:
         # Legacy evidence without an author list keeps the old fallback.
         author_name = _first(evidence.get("author_name"), author.get("name"))
+        author_role = _first(evidence.get("author_role"), author.get("role"))
         author_h_index = _first(evidence.get("author_h_index"), author.get("h_index"))
         author_cited_by_count = _first(
             evidence.get("author_cited_by_count"), author.get("cited_by_count")
@@ -1876,6 +2305,8 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
             author.get("paper_cited_by_count"),
             paper.get("cited_by_count"),
         )
+        notable_name = author_name
+        notable_role = author_role
     verification = str(evidence.get("verification") or "").lower()
     source_sha256 = _first(
         evidence.get("source_sha256"), source.get("source_sha256")
@@ -1918,6 +2349,11 @@ def _evidence_row(evidence: dict[str, Any]) -> list[Any]:
         "author_cited_by_count": author_cited_by_count,
         "paper_cited_by_count": paper_cited_by_count,
         "notes": evidence.get("notes"),
+        "author_role": author_role,
+        "notable_author": notable_name,
+        "notable_author_role": notable_role,
+        "author_honors": ";".join(honors_list) if honors_list else None,
+        "prestige_sources": ";".join(prestige_urls) if prestige_urls else None,
     }
     return ["" if values[column] is None else values[column] for column in EVIDENCE_CSV_COLUMNS]
 
@@ -1989,6 +2425,9 @@ class FinalizingPhase:
 
         coverage = self._coverage(ctx, citations, evidence)
         sources = self._sources(evidence)
+        providers_cfg = getattr(ctx.config, "providers", None)
+        unpaywall_cfg = getattr(providers_cfg, "unpaywall", None)
+        prestige_cfg = getattr(providers_cfg, "prestige", None)
         manifest = {
             "schema_version": "1.0",
             "session_id": ctx.store.session_id,
@@ -1997,10 +2436,31 @@ class FinalizingPhase:
             "provider_mode": _provider_mode(ctx),
             "s2_enabled": _s2_enabled(ctx),
             "s2_contexts_available": _actual_s2_contexts_available(ctx),
+            "work_author_role_policy": getattr(
+                ctx.request.scope, "work_author_role_policy", "plan_c"
+            ),
+            "focus": list(getattr(ctx.request, "focus", []) or []),
+            "watchlist": list(getattr(ctx.request, "watchlist", []) or []),
             "providers": {
                 "s2": {"enabled": _s2_enabled(ctx)},
                 "openalex": {"enabled": _openalex_enabled(ctx)},
                 "arxiv": {"enabled": True},
+                "unpaywall": {
+                    "enabled": bool(getattr(unpaywall_cfg, "enabled", True)),
+                    "configured": bool(getattr(ctx.config, "unpaywall_email", "")),
+                },
+                "prestige": {
+                    "enabled": bool(getattr(prestige_cfg, "enabled", True)),
+                    "sources": ["openalex", "orcid", "wikidata", "wikipedia"],
+                },
+                "core": {
+                    "enabled": bool(getattr(ctx.config, "core_enabled", False)),
+                    "configured": bool(getattr(ctx.config, "core_api_key", "")),
+                },
+                "ecosystem": {
+                    "enabled": bool(getattr(ctx.config, "ecosystem_enabled", True)),
+                    "sources": ["github", "huggingface", "hackernews"],
+                },
                 "grobid": {
                     "enabled": bool(getattr(ctx.config, "grobid_url", "")),
                     "configured": bool(getattr(ctx.config, "grobid_url", "")),
@@ -2009,6 +2469,39 @@ class FinalizingPhase:
             "coverage": coverage,
             "sources": sources,
         }
+        ecosystem_items: list[dict[str, Any]] = []
+        for work in citations.get("works") or []:
+            if isinstance(work, dict) and isinstance(work.get("ecosystem"), dict):
+                ecosystem_items.append(work["ecosystem"])
+        if not ecosystem_items and (ctx.store.root / "ecosystem.json").exists():
+            try:
+                eco_doc = ctx.store.read_document("ecosystem.json")
+                if isinstance(eco_doc, dict) and isinstance(eco_doc.get("works"), list):
+                    ecosystem_items = [w for w in eco_doc["works"] if isinstance(w, dict)]
+            except CiteAgentError:
+                ecosystem_items = []
+        if ecosystem_items:
+            manifest["ecosystem_works"] = len(ecosystem_items)
+        scholar_name = (
+            (ctx.selected_scholar.name if ctx.selected_scholar else None)
+            or (ctx.status.selected_scholar.name if ctx.status.selected_scholar else None)
+            or ctx.request.scholar.name
+            or ctx.request.scholar.orcid
+            or ""
+        )
+        html_report = render_report_html(
+            markdown=report,
+            session_id=ctx.store.session_id,
+            scholar_name=scholar_name,
+            manifest=manifest,
+            evidence=evidence,
+            focus=manifest["focus"],
+            watchlist=manifest["watchlist"],
+            ecosystem=ecosystem_items,
+        )
+        ctx.store.write_document("report.html", html_report)
+        manifest["report_html_path"] = "report.html"
+        manifest["report_html_sha256"] = sha256_text(html_report)
         ctx.store.write_document("manifest.json", manifest)
         citations["coverage"] = coverage
         citations["updated_at"] = utc_now()
@@ -2060,6 +2553,7 @@ class FinalizingPhase:
                 continue
             if work.get("collected") and work.get("error") is None:
                 works_done += 1
+        dedup = _unique_citing_stats(evidence)
         return {
             "works_total": _as_int(previous.get("works_total")) or len(works),
             "works_done": _as_int(previous.get("works_done")) or works_done,
@@ -2079,6 +2573,10 @@ class FinalizingPhase:
                 1 for item in evidence if item.get("status") == EvidenceStatus.NEEDS_REVIEW.value
             ),
             "unknown": unknown,
+            "unique_citing_papers_total": dedup["unique_citing_papers_total"],
+            "unique_citing_papers_verified": dedup["unique_citing_papers_verified"],
+            "unique_citing_papers_positive": dedup["unique_citing_papers_positive"],
+            "prestige_verified_count": dedup["prestige_verified_count"],
         }
 
     def _sources(self, evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:

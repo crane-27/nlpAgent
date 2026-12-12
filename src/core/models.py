@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 SCHEMA_VERSION = "1.0"
 
@@ -92,6 +92,8 @@ class Scope(StrictModel):
     max_citations_per_work: int = Field(default=50, ge=1, le=100)
     max_fulltexts: int = Field(default=20, ge=0, le=200)
     triage_top_k: int = Field(default=20, ge=1, le=100)
+    work_author_role_policy: Literal["plan_c", "include_corresponding", "any"] = "plan_c"
+    include_ecosystem: bool = False
 
     @model_validator(mode="after")
     def _check_years(self) -> "Scope":
@@ -116,6 +118,20 @@ class SessionRequest(StrictModel):
     scholar: ScholarInput
     scope: Scope = Field(default_factory=Scope)
     budget: Budget = Field(default_factory=Budget)
+    focus: list[str] = Field(default_factory=list)
+    watchlist: list[str] = Field(default_factory=list)
+
+    @field_validator("focus", "watchlist", mode="before")
+    @classmethod
+    def _coerce_string_list(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            stripped = value.strip()
+            return [stripped] if stripped else []
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()]
+        return value  # type: ignore[return-value]
 
 
 class ScholarCandidate(StrictModel):

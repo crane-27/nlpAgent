@@ -16,6 +16,7 @@ from .base import (
 )
 from .openalex import OpenAlexProvider
 from .semantic_scholar import SemanticScholarProvider
+from .unpaywall import CoreProvider, UnpaywallProvider
 
 
 def _provider_label(payload: dict[str, Any]) -> str | None:
@@ -80,6 +81,8 @@ class DefaultProviderBundle:
         self.openalex = OpenAlexProvider(runtime, **provider_kwargs)
         self.semantic_scholar = SemanticScholarProvider(runtime, **provider_kwargs)
         self.arxiv = ArxivProvider(runtime, **provider_kwargs)
+        self.unpaywall = UnpaywallProvider(runtime, **provider_kwargs)
+        self.core = CoreProvider(runtime, **provider_kwargs)
 
     # ------------------------------------------------------------------
     # Authors
@@ -394,6 +397,8 @@ class DefaultProviderBundle:
         year_to: int | None = None,
         limit: int = 200,
         cursor: str | None = None,
+        sort: str | None = None,
+        order: str = "desc",
         include_contexts: bool = True,
         include_intents: bool = True,
         include_abstract: bool = True,
@@ -407,6 +412,8 @@ class DefaultProviderBundle:
                 year_to=year_to,
                 limit=limit,
                 cursor=cursor,
+                sort=sort,
+                order=order,
                 include_contexts=False,
                 include_intents=False,
                 include_abstract=include_abstract,
@@ -439,6 +446,8 @@ class DefaultProviderBundle:
                     year_to=year_to,
                     limit=limit,
                     cursor=cursor,
+                    sort=sort,
+                    order=order,
                     include_contexts=False,
                     include_intents=False,
                     include_abstract=include_abstract,
@@ -464,7 +473,7 @@ class DefaultProviderBundle:
         canonical = canonical_paper_id(paper_id)
         prefix = canonical.split(":", 1)[0]
         if prefix == "openalex":
-            providers = (self.openalex,)
+            providers = (self.openalex, self.arxiv)
         elif prefix == "s2":
             if not self.s2_enabled:
                 raise NotFound(
@@ -495,22 +504,12 @@ class DefaultProviderBundle:
             usage.extend(response.usage)
             responses.append(response)
 
-        sources: list[dict[str, Any]] = []
-        versions: list[str] = []
-        seen_sources: set[tuple[Any, Any, Any]] = set()
-        for response in responses:
-            data = response.data if isinstance(response.data, dict) else {}
-            for item in data.get("sources") or []:
-                if not isinstance(item, dict):
-                    continue
-                key = (item.get("source"), item.get("url"), item.get("version"))
-                if key in seen_sources:
-                    continue
-                seen_sources.add(key)
-                sources.append(item)
-            for version in data.get("available_versions") or []:
-                if version not in versions:
-                    versions.append(version)
+        sources, versions = self._merge_fulltext_responses(responses)
+        if not sources:
+            fallback_resp = await self.fallback_fulltext_sources(canonical)
+            usage.extend(fallback_resp.usage)
+            responses.append(fallback_resp)
+            sources, versions = self._merge_fulltext_responses(responses)
         return ProviderResponse(
             data={
                 "paper_id": canonical,
@@ -527,3 +526,69 @@ class DefaultProviderBundle:
             usage=merge_usage(usage),
             cached=bool(responses) and all(item.cached for item in responses) and not usage,
         )
+
+    async def fallback_fulltext_sources(self, paper_id: str) -> ProviderResponse:
+        """Secondary preprint / OA discovery triggered when primary sources are missing or fail."""
+
+        canonical = canonical_paper_id(paper_id)
+        usage: list[ProviderUsage] = []
+        responses: list[ProviderResponse] = []
+        if not canonical.startswith("arxiv:"):
+            try:
+                arxiv_resp = await self.arxiv.fulltext_sources(
+                    canonical, allow_title_search=True
+                )
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+            else:
+                usage.extend(arxiv_resp.usage)
+                responses.append(arxiv_resp)
+        if self.unpaywall.active:
+            try:
+                unpaywall_resp = await self.unpaywall.fulltext_sources(canonical)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+            else:
+                usage.extend(unpaywall_resp.usage)
+                responses.append(unpaywall_resp)
+        if self.core.active:
+            try:
+                core_resp = await self.core.fulltext_sources(canonical)
+            except CiteAgentError as exc:
+                usage.extend(extract_usage(exc))
+            else:
+                usage.extend(core_resp.usage)
+                responses.append(core_resp)
+        sources, versions = self._merge_fulltext_responses(responses)
+        return ProviderResponse(
+            data={
+                "paper_id": canonical,
+                "sources": sources,
+                "available_versions": versions,
+            },
+            provider=_combine_provider_names(responses) if responses else "fallback",
+            usage=merge_usage(usage),
+            cached=bool(responses) and all(item.cached for item in responses) and not usage,
+        )
+
+    @staticmethod
+    def _merge_fulltext_responses(
+        responses: Iterable[ProviderResponse],
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        sources: list[dict[str, Any]] = []
+        versions: list[str] = []
+        seen_sources: set[tuple[Any, Any, Any]] = set()
+        for response in responses:
+            data = response.data if isinstance(response.data, dict) else {}
+            for item in data.get("sources") or []:
+                if not isinstance(item, dict):
+                    continue
+                key = (item.get("source"), item.get("url"), item.get("version"))
+                if key in seen_sources:
+                    continue
+                seen_sources.add(key)
+                sources.append(item)
+            for version in data.get("available_versions") or []:
+                if version not in versions:
+                    versions.append(version)
+        return sources, versions

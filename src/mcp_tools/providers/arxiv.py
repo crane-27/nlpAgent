@@ -8,7 +8,7 @@ from typing import Any, Mapping
 
 from ...core.errors import CiteAgentError, NotFound, UpstreamError
 from ..contracts import ProviderResponse, ProviderUsage
-from ..ids import canonical_paper_id, normalize_external_ids
+from ..ids import canonical_paper_id, normalize_external_ids, normalize_title
 from .base import (
     ProviderBase,
     attach_usage,
@@ -253,40 +253,108 @@ class ArxivProvider(ProviderBase):
     ) -> ProviderResponse:
         raise NotFound("arXiv has no citation graph", details={"paper_id": paper_id})
 
-    async def fulltext_sources(self, paper_id: str) -> ProviderResponse:
+    @staticmethod
+    def _title_matches(target_title: str, candidate_title: str) -> bool:
+        left = normalize_title(target_title)
+        right = normalize_title(candidate_title)
+        if not left or not right:
+            return False
+        if left == right:
+            return True
+        left_tokens = set(left.split())
+        right_tokens = set(right.split())
+        if not left_tokens or not right_tokens:
+            return False
+        overlap = len(left_tokens & right_tokens) / len(left_tokens | right_tokens)
+        return overlap >= 0.9
+
+    @staticmethod
+    def _sources_from_paper(paper: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+        sources: list[dict[str, Any]] = []
+        versions: list[str] = []
+        for location in paper.get("oa_locations") or []:
+            if not isinstance(location, Mapping):
+                continue
+            url = location.get("pdf_url") or location.get("url")
+            if not url:
+                continue
+            raw_version = clean_text(location.get("version")) or "arxiv"
+            version = raw_version if raw_version.startswith("arxiv:") else f"arxiv:{raw_version}"
+            sources.append(
+                {
+                    "source": "arxiv_pdf",
+                    "url": url,
+                    "version": version,
+                    "pdf": bool(location.get("pdf_url") or str(url).lower().endswith(".pdf")),
+                }
+            )
+            if version not in versions:
+                versions.append(version)
+        return dedupe_dicts(sources, ("source", "url", "version")), versions
+
+    async def fulltext_sources(
+        self, paper_id: str, *, allow_title_search: bool = False
+    ) -> ProviderResponse:
         usage: list[ProviderUsage] = []
         try:
             canonical = canonical_paper_id(paper_id)
-            if not canonical.startswith("arxiv:"):
-                raise NotFound("paper id is not an arXiv id", details={"paper_id": canonical})
-            paper_resp = await self.get_paper(canonical)
-            usage.extend(paper_resp.usage)
-            paper = paper_resp.data if isinstance(paper_resp.data, Mapping) else {}
-            sources: list[dict[str, Any]] = []
-            versions: list[str] = []
-            for location in paper.get("oa_locations") or []:
-                if not isinstance(location, Mapping):
-                    continue
-                url = location.get("pdf_url") or location.get("url")
-                if not url:
-                    continue
-                raw_version = clean_text(location.get("version")) or "arxiv"
-                version = raw_version if raw_version.startswith("arxiv:") else f"arxiv:{raw_version}"
-                sources.append(
-                    {
-                        "source": "arxiv_pdf",
-                        "url": url,
-                        "version": version,
-                        "pdf": bool(location.get("pdf_url") or str(url).lower().endswith(".pdf")),
-                    }
+            if canonical.startswith("arxiv:"):
+                paper_resp = await self.get_paper(canonical)
+                usage.extend(paper_resp.usage)
+                paper = paper_resp.data if isinstance(paper_resp.data, Mapping) else {}
+                sources, versions = self._sources_from_paper(paper)
+                return self._response(
+                    {"paper_id": canonical, "sources": sources, "available_versions": versions},
+                    usage,
                 )
-                if version not in versions:
-                    versions.append(version)
-            sources = dedupe_dicts(sources, ("source", "url", "version"))
-            return self._response(
-                {"paper_id": canonical, "sources": sources, "available_versions": versions},
-                usage,
-            )
+
+            cached = self._cached_paper(canonical)
+            if isinstance(cached, Mapping):
+                external = cached.get("external_ids")
+                arxiv_id = external.get("arxiv") if isinstance(external, Mapping) else None
+                if arxiv_id:
+                    paper_resp = await self.get_paper(canonical_paper_id(f"arxiv:{arxiv_id}"))
+                    usage.extend(paper_resp.usage)
+                    paper = paper_resp.data if isinstance(paper_resp.data, Mapping) else {}
+                    sources, versions = self._sources_from_paper(paper)
+                    return self._response(
+                        {"paper_id": canonical, "sources": sources, "available_versions": versions},
+                        usage,
+                    )
+                title = clean_text(cached.get("title"))
+                if allow_title_search and title and len(title) >= 12:
+                    search_resp = await self.search_papers(title=title, limit=5)
+                    usage.extend(search_resp.usage)
+                    candidates = (
+                        search_resp.data.get("candidates")
+                        if isinstance(search_resp.data, Mapping)
+                        else []
+                    )
+                    target_year = cached.get("year")
+                    for cand in candidates or []:
+                        if not isinstance(cand, Mapping):
+                            continue
+                        if not self._title_matches(title, str(cand.get("title") or "")):
+                            continue
+                        cand_year = cand.get("year")
+                        if (
+                            isinstance(target_year, int)
+                            and isinstance(cand_year, int)
+                            and abs(target_year - cand_year) > 2
+                        ):
+                            continue
+                        sources, versions = self._sources_from_paper(cand)
+                        if sources:
+                            return self._response(
+                                {
+                                    "paper_id": canonical,
+                                    "sources": sources,
+                                    "available_versions": versions,
+                                },
+                                usage,
+                            )
+
+            raise NotFound("paper id is not an arXiv id", details={"paper_id": canonical})
         except CiteAgentError as exc:
             attach_usage(exc, usage)
             raise

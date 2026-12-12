@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Iterable, Mapping
 
 from ..contracts import ProviderUsage
@@ -128,17 +129,27 @@ class CitationServiceImpl:
             page_limit = min(100, scan_limit - scanned)
             if page_limit <= 0:
                 break
-            response = await self.providers.list_citations(
-                target,
-                year_from=payload.year_from,
-                year_to=payload.year_to,
-                limit=page_limit,
-                cursor=cursor,
-                include_contexts=payload.include_contexts,
-                include_intents=payload.include_intents,
-                include_abstract=payload.include_abstract,
-                include_tldr=payload.include_tldr,
-            )
+            list_kwargs: dict[str, Any] = {
+                "year_from": payload.year_from,
+                "year_to": payload.year_to,
+                "limit": page_limit,
+                "cursor": cursor,
+                "include_contexts": payload.include_contexts,
+                "include_intents": payload.include_intents,
+                "include_abstract": payload.include_abstract,
+                "include_tldr": payload.include_tldr,
+            }
+            try:
+                sig = inspect.signature(self.providers.list_citations)
+                if "sort" in sig.parameters or any(
+                    param.kind == inspect.Parameter.VAR_KEYWORD
+                    for param in sig.parameters.values()
+                ):
+                    list_kwargs["sort"] = payload.sort
+                    list_kwargs["order"] = payload.order
+            except (TypeError, ValueError):
+                pass
+            response = await self.providers.list_citations(target, **list_kwargs)
             responses.append(response)
             data = response.data if isinstance(response.data, Mapping) else {}
             if total is None:

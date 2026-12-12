@@ -20,9 +20,13 @@
     "call_timeout_s": 120
   },
   "providers": {
-    "s2": {"enabled": false},
-    "openalex": {"enabled": true},
-    "grobid": {"url": "", "context_extraction": true}
+    "s2": {"enabled": false, "api_key_env": "S2_API_KEY"},
+    "openalex": {"enabled": true, "api_key_env": "OPENALEX_API_KEY", "mailto": ""},
+    "grobid": {"url": "", "context_extraction": true},
+    "unpaywall": {"enabled": true, "email": ""},
+    "prestige": {"enabled": true},
+    "core": {"enabled": false, "api_key_env": "CORE_API_KEY"},
+    "ecosystem": {"enabled": true, "github_token_env": "GITHUB_TOKEN", "hf_token_env": "HF_TOKEN"}
   },
   "impact": {
     "author_h_index": null,

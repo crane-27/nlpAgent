@@ -60,6 +60,22 @@ class RuntimeConfig:
     s2_base_url: str = "https://api.semanticscholar.org/graph/v1"
     openalex_base_url: str = "https://api.openalex.org"
     arxiv_api_url: str = "https://export.arxiv.org/api/query"
+    unpaywall_enabled: bool = True
+    unpaywall_email: str | None = None
+    unpaywall_base_url: str = "https://api.unpaywall.org/v2"
+    prestige_enabled: bool = True
+    wikidata_api_url: str = "https://www.wikidata.org/w/api.php"
+    wikipedia_api_base: str = "https://en.wikipedia.org/api/rest_v1/page/summary"
+    orcid_api_base: str = "https://pub.orcid.org/v3.0"
+    core_enabled: bool = False
+    core_api_key: str | None = None
+    core_base_url: str = "https://api.core.ac.uk/v3"
+    ecosystem_enabled: bool = True
+    github_token: str | None = None
+    hf_token: str | None = None
+    github_api_base: str = "https://api.github.com"
+    hf_api_base: str = "https://huggingface.co/api"
+    hn_api_base: str = "https://hn.algolia.com/api/v1"
     allow_loopback: bool = False
     http_timeout_s: float = 30.0
     pdf_timeout_s: float = 60.0
@@ -109,6 +125,69 @@ class RuntimeConfig:
             arxiv_api_url=_env(
                 "CITEAGENT_ARXIV_API_URL", "https://export.arxiv.org/api/query"
             ),
+            unpaywall_enabled=(
+                _env_bool("CITEAGENT_UNPAYWALL_ENABLED", True)
+                if os.environ.get("CITEAGENT_UNPAYWALL_ENABLED") is not None
+                else True
+            ),
+            unpaywall_email=(
+                os.environ.get("UNPAYWALL_EMAIL")
+                or os.environ.get("CITEAGENT_UNPAYWALL_EMAIL")
+                or os.environ.get("OPENALEX_MAILTO")
+                or os.environ.get("CITEAGENT_OPENALEX_MAILTO")
+                or None
+            ),
+            unpaywall_base_url=_env(
+                "CITEAGENT_UNPAYWALL_BASE_URL", "https://api.unpaywall.org/v2"
+            ).rstrip("/"),
+            prestige_enabled=(
+                _env_bool("CITEAGENT_PRESTIGE_ENABLED", True)
+                if os.environ.get("CITEAGENT_PRESTIGE_ENABLED") is not None
+                else True
+            ),
+            wikidata_api_url=_env(
+                "CITEAGENT_WIKIDATA_API_URL", "https://www.wikidata.org/w/api.php"
+            ),
+            wikipedia_api_base=_env(
+                "CITEAGENT_WIKIPEDIA_API_BASE",
+                "https://en.wikipedia.org/api/rest_v1/page/summary",
+            ).rstrip("/"),
+            orcid_api_base=_env(
+                "CITEAGENT_ORCID_API_BASE", "https://pub.orcid.org/v3.0"
+            ).rstrip("/"),
+            core_enabled=bool(
+                (
+                    _env_bool("CITEAGENT_CORE_ENABLED", False)
+                    if os.environ.get("CITEAGENT_CORE_ENABLED") is not None
+                    else bool(os.environ.get("CORE_API_KEY"))
+                )
+                and os.environ.get("CORE_API_KEY")
+            ),
+            core_api_key=os.environ.get("CORE_API_KEY") or None,
+            core_base_url=_env(
+                "CITEAGENT_CORE_BASE_URL", "https://api.core.ac.uk/v3"
+            ).rstrip("/"),
+            ecosystem_enabled=(
+                _env_bool("CITEAGENT_ECOSYSTEM_ENABLED", True)
+                if os.environ.get("CITEAGENT_ECOSYSTEM_ENABLED") is not None
+                else True
+            ),
+            github_token=os.environ.get("GITHUB_TOKEN") or None,
+            hf_token=os.environ.get("HF_TOKEN") or None,
+            github_api_base=_env(
+                "CITEAGENT_GITHUB_API_BASE", "https://api.github.com"
+            ).rstrip("/"),
+            hf_api_base=(
+                _env("CITEAGENT_HF_API_BASE")
+                or (
+                    _env("HF_ENDPOINT").rstrip("/") + "/api"
+                    if _env("HF_ENDPOINT")
+                    else "https://huggingface.co/api"
+                )
+            ).rstrip("/"),
+            hn_api_base=_env(
+                "CITEAGENT_HN_API_BASE", "https://hn.algolia.com/api/v1"
+            ).rstrip("/"),
             allow_loopback=_env_bool("CITEAGENT_ALLOW_LOOPBACK"),
             http_timeout_s=max(1.0, _env_float("CITEAGENT_HTTP_TIMEOUT_S", 30.0)),
             pdf_timeout_s=max(1.0, _env_float("CITEAGENT_PDF_TIMEOUT_S", 60.0)),
@@ -168,10 +247,17 @@ class Runtime:
             capacity=1.0,
         )
         self.arxiv_interval = MinIntervalLimiter(3.0)
+        self.unpaywall_bucket = TokenBucket(5.0, capacity=2.0)
+        self.prestige_interval = MinIntervalLimiter(0.5)
+        self.ecosystem_interval = MinIntervalLimiter(0.35)
+        self.core_bucket = TokenBucket(2.0, capacity=1.0)
         self.grobid_semaphore = asyncio.Semaphore(2)
         self.s2_breaker = CircuitBreaker()
         self.openalex_breaker = CircuitBreaker()
         self.arxiv_breaker = CircuitBreaker()
+        self.unpaywall_breaker = CircuitBreaker()
+        self.prestige_breaker = CircuitBreaker()
+        self.core_breaker = CircuitBreaker()
         self._locks: dict[str, asyncio.Lock] = {}
 
     @classmethod

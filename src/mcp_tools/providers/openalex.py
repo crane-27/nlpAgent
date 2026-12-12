@@ -760,6 +760,8 @@ class OpenAlexProvider(ProviderBase):
         year_to: int | None = None,
         limit: int = 200,
         cursor: str | None = None,
+        sort: str | None = None,
+        order: str = "desc",
         include_contexts: bool = True,
         include_intents: bool = True,
         include_abstract: bool = True,
@@ -795,6 +797,11 @@ class OpenAlexProvider(ProviderBase):
                 "select": _WORK_SELECT,
                 **self._auth_params(),
             }
+            direction = "asc" if str(order or "").lower() == "asc" else "desc"
+            if sort == "citation_count":
+                params["sort"] = f"cited_by_count:{direction}"
+            elif sort == "year":
+                params["sort"] = f"publication_year:{direction}"
             payload = await self._get_json(
                 self.base_url + "/works",
                 params=params,
@@ -848,20 +855,45 @@ class OpenAlexProvider(ProviderBase):
             for location in paper.get("oa_locations") or []:
                 if not isinstance(location, Mapping):
                     continue
-                pdf_url = clean_text(location.get("pdf_url"))
-                if not pdf_url:
-                    continue
                 version = clean_text(location.get("version")) or "unknown"
-                sources.append(
-                    {
-                        "source": "openalex_pdf",
-                        "url": pdf_url,
-                        "version": version,
-                        "pdf": True,
-                    }
+                pdf_url = clean_text(location.get("pdf_url"))
+                if pdf_url:
+                    sources.append(
+                        {
+                            "source": "openalex_pdf",
+                            "url": pdf_url,
+                            "version": version,
+                            "pdf": True,
+                        }
+                    )
+                    if version not in versions:
+                        versions.append(version)
+                landing = clean_text(location.get("url")) or clean_text(
+                    location.get("landing_page_url")
                 )
-                if version not in versions:
-                    versions.append(version)
+                if landing:
+                    derived = self._derive_direct_pdf(landing, version)
+                    if derived is not None:
+                        sources.append(derived)
+                        if derived["version"] not in versions:
+                            versions.append(derived["version"])
+            # ACL Anthology DOI derivation (e.g. 10.18653/v1/2025.acl-long.313)
+            doi = clean_text((paper.get("external_ids") or {}).get("doi"))
+            if not doi and canonical.startswith("doi:"):
+                doi = canonical.split(":", 1)[1]
+            if doi and doi.lower().startswith("10.18653/v1/"):
+                acl_id = doi.split("10.18653/v1/", 1)[1].strip("/")
+                if acl_id:
+                    sources.append(
+                        {
+                            "source": "acl_anthology_pdf",
+                            "url": f"https://aclanthology.org/{acl_id}.pdf",
+                            "version": "published",
+                            "pdf": True,
+                        }
+                    )
+                    if "published" not in versions:
+                        versions.append("published")
             sources = dedupe_dicts(sources, ("source", "url", "version"))
             return self._response(
                 {
@@ -874,3 +906,35 @@ class OpenAlexProvider(ProviderBase):
         except CiteAgentError as exc:
             attach_usage(exc, usage)
             raise
+
+    @staticmethod
+    def _derive_direct_pdf(landing_url: str, version: str) -> dict[str, Any] | None:
+        lowered = landing_url.lower()
+        if "openreview.net/forum" in lowered and "id=" in landing_url:
+            forum_id = landing_url.split("id=", 1)[1].split("&", 1)[0].strip()
+            if forum_id:
+                return {
+                    "source": "openreview_pdf",
+                    "url": f"https://openreview.net/pdf?id={forum_id}",
+                    "version": version if version != "unknown" else "published",
+                    "pdf": True,
+                }
+        if "aclanthology.org/" in lowered and not lowered.endswith(".pdf"):
+            trimmed = landing_url.rstrip("/")
+            if trimmed.count("/") >= 3:
+                return {
+                    "source": "acl_anthology_pdf",
+                    "url": f"{trimmed}.pdf",
+                    "version": version if version != "unknown" else "published",
+                    "pdf": True,
+                }
+        if "arxiv.org/abs/" in lowered:
+            arxiv_id = landing_url.split("arxiv.org/abs/", 1)[1].split("?", 1)[0].strip("/")
+            if arxiv_id:
+                return {
+                    "source": "arxiv_pdf",
+                    "url": f"https://arxiv.org/pdf/{arxiv_id}.pdf",
+                    "version": "arxiv",
+                    "pdf": True,
+                }
+        return None

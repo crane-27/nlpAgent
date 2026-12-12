@@ -12,6 +12,7 @@ from typing import Any, Protocol
 
 from .envelope import ToolResult
 from .schemas import (
+    AnalyzeOpenSourceImpactInput,
     EditReportInput,
     GetEvidenceInput,
     GetFulltextInput,
@@ -26,6 +27,7 @@ from .schemas import (
     ResolvePaperInput,
     SearchScholarsInput,
     SearchWithinPaperInput,
+    VerifyScholarPrestigeInput,
     WriteReportInput,
 )
 
@@ -134,6 +136,14 @@ class ScholarService(Protocol):
     async def get_scholar(self, payload: GetScholarInput) -> ToolResult: ...
 
     async def get_authors(self, payload: GetAuthorsInput) -> ToolResult: ...
+
+    async def verify_scholar_prestige(
+        self, payload: VerifyScholarPrestigeInput
+    ) -> ToolResult: ...
+
+    async def analyze_open_source_impact(
+        self, payload: AnalyzeOpenSourceImpactInput
+    ) -> ToolResult: ...
 
     async def list_author_works(self, payload: ListAuthorWorksInput) -> ToolResult: ...
 
