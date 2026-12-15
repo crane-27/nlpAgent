@@ -30,6 +30,8 @@ from typing import Any, Mapping, Sequence
 from ..core.errors import InvalidArgument
 
 EVIDENCE_REF_RE = re.compile(r"\[E(\d+)\]")
+_EVIDENCE_GROUP_RE = re.compile(r"\[(E\d+(?:\s*[,，、]\s*E\d+)*)\]")
+_EVIDENCE_ITEM_RE = re.compile(r"E(\d+)")
 _HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)\s*$")
 _NUMBER_RE = re.compile(r"^(\d+(?:[.．]\d+)*)(?:[.．、]|\s|$)")
 _RETURNED_ZERO_RE = re.compile(r"returned\s*=\s*0\b", re.IGNORECASE)
@@ -187,16 +189,17 @@ def _scan(
                 returned_zero.add(f"3.{block.path[1]}")
 
         for line in block.lines:
-            for match in EVIDENCE_REF_RE.finditer(line):
-                refs.append(
-                    _Ref(
-                        evidence_id="E" + match.group(1),
-                        path=block.path,
-                        section=section,
-                        label=label,
-                        line=line,
+            for group_match in _EVIDENCE_GROUP_RE.finditer(line):
+                for item_match in _EVIDENCE_ITEM_RE.finditer(group_match.group(1)):
+                    refs.append(
+                        _Ref(
+                            evidence_id="E" + item_match.group(1),
+                            path=block.path,
+                            section=section,
+                            label=label,
+                            line=line,
+                        )
                     )
-                )
     return refs, work_subsections, returned_zero, coverage_blocks, top_sections
 
 

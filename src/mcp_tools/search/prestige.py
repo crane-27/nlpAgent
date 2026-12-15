@@ -17,9 +17,10 @@ academic occupation match).  Low-confidence matches are flagged with
 
 from __future__ import annotations
 
+import html as html_lib
 import re
 from typing import Any, Mapping
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from ...core.errors import CiteAgentError
 from ..contracts import ProviderUsage
@@ -62,21 +63,38 @@ _ACADEMY_PATTERNS = (
 )
 
 _FELLOW_PATTERNS = (
-    r"\bieee fellow\b",
-    r"\bfellow of the ieee\b",
-    r"\bacm fellow\b",
-    r"\bfellow of the association for computing machinery\b",
-    r"\bacl fellow\b",
-    r"\bfellow of the association for computational linguistics\b",
-    r"\baaai fellow\b",
-    r"\bisca fellow\b",
-    r"\biapr fellow\b",
-    r"\bsiam fellow\b",
-    r"\baps fellow\b",
-    r"\baaas fellow\b",
-    r"\bccf fellow\b",
-    r"\bfellow of\b",
+    r"\bieee\s+(?:life\s+)?fellow\b",
+    r"\bfellow\s+of\s+the\s+ieee\b",
+    r"\bacm\s+fellow\b",
+    r"\bfellow\s+of\s+the\s+(?:acm|association\s+for\s+computing\s+machinery)\b",
+    r"\bacl\s+fellow\b",
+    r"\bfellow\s+of\s+the\s+(?:acl|association\s+for\s+computational\s+linguistics)\b",
+    r"\baaai\s+fellow\b",
+    r"\bfellow\s+of\s+(?:the\s+)?aaai\b",
+    r"\bisca\s+fellow\b",
+    r"\bfellow\s+of\s+(?:the\s+)?isca\b",
+    r"\biapr\s+fellow\b",
+    r"\bsiam\s+fellow\b",
+    r"\baps\s+fellow\b",
+    r"\baaas\s+fellow\b",
+    r"\bccf\s+fellow\b",
+    r"ccf\s*会士",
+    r"ieee\s*会士",
+    r"acm\s*会士",
+    r"\bfellow\s+of\b",
     r"会士",
+)
+
+_NATIONAL_HONOR_PATTERNS = (
+    r"国家杰出青年科学基金",
+    r"国家杰青",
+    r"distinguished\s+young\s+scholars",
+    r"长江学者",
+    r"changjiang\s+scholar",
+    r"sloan\s+research\s+fellow",
+    r"nsf\s+career\s+award",
+    r"test\s+of\s+time\s+award",
+    r"best\s+paper\s+award",
 )
 
 _ACADEMIC_KEYWORDS = (
@@ -118,12 +136,22 @@ _TOP_INSTITUTIONS = (
     "tsinghua university",
     "peking university",
     "shanghai jiao tong university",
+    "chinese university of hong kong",
+    "zhejiang university",
+    "fudan university",
+    "nanjing university",
+    "university of science and technology of china",
+    "national university of singapore",
+    "nanyang technological university",
     "google",
     "deepmind",
     "openai",
     "meta ai",
     "microsoft research",
     "allen institute",
+    "bytedance",
+    "alibaba",
+    "tencent",
 )
 
 
@@ -228,29 +256,69 @@ def _has_top_institution(affiliations: list[str]) -> bool:
     return False
 
 
-def _extract_honors_from_summary(summary: str, source_url: str) -> list[dict[str, str]]:
-    """Extract only explicit, unambiguous title phrases from a Wikipedia summary."""
+def _extract_honors_from_text(
+    text: str,
+    source_url: str,
+    *,
+    source: str = "wikipedia",
+) -> list[dict[str, str]]:
+    """Extract only explicit, unambiguous honor/fellowship phrases from verified bio text."""
+    if not text:
+        return []
     found: list[dict[str, str]] = []
     seen: set[str] = set()
-    patterns = [
-        (r"(Nobel Prize(?:\s+in\s+[A-Za-z\s]+)?)", "landmark_award"),
-        (r"(Turing Award)", "landmark_award"),
-        (r"(Fields Medal)", "landmark_award"),
-        (r"(IEEE Fellow|Fellow of the IEEE)", "society_fellow"),
-        (r"(ACM Fellow|Fellow of the ACM)", "society_fellow"),
-        (r"(ACL Fellow|Fellow of the ACL)", "society_fellow"),
-        (r"(AAAI Fellow|Fellow of the AAAI)", "society_fellow"),
-        (r"(ISCA Fellow)", "society_fellow"),
+    patterns: list[tuple[str, str, str | None]] = [
+        (r"(Nobel Prize(?:\s+in\s+[A-Za-z\s]{3,32})?)", "landmark_award", None),
+        (r"(Turing Award|图灵奖)", "landmark_award", None),
+        (r"(Fields Medal|菲尔兹奖)", "landmark_award", None),
+        (r"(Abel Prize|Wolf Prize)", "landmark_award", None),
+        (r"(IEEE\s+Life\s+Fellow)", "society_fellow", "IEEE Life Fellow"),
+        (r"(IEEE\s+Fellow|Fellow\s+of\s+the\s+IEEE|IEEE\s*会士)", "society_fellow", "IEEE Fellow"),
         (
-            r"(Member of the National Academy of (?:Sciences|Engineering|Medicine))",
-            "academy_fellow",
+            r"(ACM\s+Fellow|Fellow\s+of\s+the\s+(?:ACM|Association\s+for\s+Computing\s+Machinery)|ACM\s*会士)",
+            "society_fellow",
+            "ACM Fellow",
         ),
-        (r"(Fellow of the Royal Society)", "academy_fellow"),
-        (r"(Chinese Academy of (?:Sciences|Engineering))", "academy_fellow"),
+        (
+            r"(ACL\s+Fellow|Fellow\s+of\s+the\s+(?:ACL|Association\s+for\s+Computational\s+Linguistics))",
+            "society_fellow",
+            "ACL Fellow",
+        ),
+        (r"(AAAI\s+Fellow|Fellow\s+of\s+(?:the\s+)?AAAI)", "society_fellow", "AAAI Fellow"),
+        (r"(ISCA\s+Fellow|Fellow\s+of\s+(?:the\s+)?ISCA)", "society_fellow", "ISCA Fellow"),
+        (r"(IAPR\s+Fellow|Fellow\s+of\s+(?:the\s+)?IAPR)", "society_fellow", "IAPR Fellow"),
+        (r"(SIAM\s+Fellow|Fellow\s+of\s+(?:the\s+)?SIAM)", "society_fellow", "SIAM Fellow"),
+        (r"(AAAS\s+Fellow|Fellow\s+of\s+(?:the\s+)?AAAS)", "society_fellow", "AAAS Fellow"),
+        (r"(CCF\s+Fellow|CCF\s*会士|中国计算机学会会士)", "society_fellow", "CCF Fellow"),
+        (
+            r"(Member\s+of\s+the\s+National\s+Academy\s+of\s+(?:Sciences|Engineering|Medicine))",
+            "academy_fellow",
+            None,
+        ),
+        (r"(Fellow\s+of\s+the\s+Royal\s+Society)", "academy_fellow", "Fellow of the Royal Society"),
+        (r"(Academia\s+Europaea)", "academy_fellow", "Member of Academia Europaea"),
+        (r"(中国科学院(?:外籍)?院士)", "academy_fellow", None),
+        (r"(中国工程院(?:外籍)?院士)", "academy_fellow", None),
+        (
+            r"(Chinese\s+Academy\s+of\s+(?:Sciences|Engineering))",
+            "academy_fellow",
+            None,
+        ),
+        (
+            r"(国家杰出青年科学基金(?:获得者)?|国家杰青|National\s+Science\s+Fund\s+for\s+Distinguished\s+Young\s+Scholars)",
+            "other_honor",
+            "国家杰出青年科学基金获得者",
+        ),
+        (
+            r"(长江学者(?:特聘教授|奖励计划)?|Changjiang\s+Scholar)",
+            "other_honor",
+            "长江学者",
+        ),
+        (r"(Sloan\s+Research\s+Fellow(?:ship)?)", "other_honor", "Sloan Research Fellow"),
     ]
-    for regex, category in patterns:
-        for match in re.finditer(regex, summary, flags=re.IGNORECASE):
-            label = clean_text(match.group(1))
+    for regex, category, canonical in patterns:
+        for match in re.finditer(regex, text, flags=re.IGNORECASE):
+            label = canonical or clean_text(match.group(1))
             if not label:
                 continue
             key = label.lower()
@@ -261,11 +329,106 @@ def _extract_honors_from_summary(summary: str, source_url: str) -> list[dict[str
                 {
                     "label": label,
                     "category": category,
-                    "source": "wikipedia",
+                    "source": source,
                     "evidence_url": source_url,
                 }
             )
     return found
+
+
+def _extract_honors_from_summary(summary: str, source_url: str) -> list[dict[str, str]]:
+    """Backward-compatible wrapper for extracting honors from Wikipedia extracts."""
+    return _extract_honors_from_text(summary, source_url, source="wikipedia")
+
+
+def _extract_positions_from_text(text: str) -> list[str]:
+    """Extract explicit academic faculty/leadership titles from verified bio text."""
+    if not text:
+        return []
+    found: list[str] = []
+    seen: set[str] = set()
+    patterns = (
+        (r"\b(Chair\s+Professor)\b", "Chair Professor"),
+        (r"\b(Distinguished\s+Professor)\b", "Distinguished Professor"),
+        (r"\b(Tenured\s+(?:Full\s+)?Professor|Full\s+Professor)\b", "Full Professor"),
+        (r"\b(Associate\s+Professor)\b", "Associate Professor"),
+        (r"\b(Assistant\s+Professor)\b", "Assistant Professor"),
+        (r"\b(Professor)\b", "Professor"),
+        (r"(讲席教授)", "讲席教授"),
+        (r"(特聘教授)", "特聘教授"),
+        (r"(长聘教授)", "长聘教授"),
+        (r"(教授)", "教授"),
+        (r"(研究员)", "研究员"),
+    )
+    for regex, label in patterns:
+        if re.search(regex, text, flags=re.IGNORECASE):
+            if label.lower() not in seen:
+                seen.add(label.lower())
+                found.append(label)
+    # Prefer more specific rank over generic "Professor" / "教授"
+    if len(found) > 1 and "Professor" in found and any("Professor" in x and x != "Professor" for x in found):
+        found = [x for x in found if x != "Professor"]
+    if len(found) > 1 and "教授" in found and any("教授" in x and x != "教授" for x in found):
+        found = [x for x in found if x != "教授"]
+    return found[:3]
+
+
+def _html_to_plain_text(raw_bytes: bytes) -> str:
+    text = raw_bytes.decode("utf-8", errors="ignore")
+    text = re.sub(r"(?is)<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", text)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    text = html_lib.unescape(text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:20000]
+
+
+def _is_candidate_homepage(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    blocked_hosts = (
+        "twitter.com",
+        "x.com",
+        "linkedin.com",
+        "facebook.com",
+        "instagram.com",
+        "weibo.com",
+        "scholar.google.",
+        "orcid.org",
+        "researchgate.net",
+        "semanticscholar.org",
+        "openalex.org",
+        "dblp.org",
+        "youtube.com",
+    )
+    return not any(b in host for b in blocked_hosts)
+
+
+def _page_matches_scholar(page_text: str, name: str, affiliations: list[str]) -> bool:
+    """Confirm a fetched homepage actually belongs to the target scholar."""
+    if not page_text:
+        return False
+    low = page_text.lower()
+    tokens = [tok for tok in re.split(r"[\s\-_,]+", (name or "").lower()) if len(tok) >= 2]
+    if tokens:
+        # Either the full name or all name parts (e.g. "kai" and "yu" / "zhizheng" and "wu")
+        if name.lower() in low:
+            return True
+        if len(tokens) >= 2 and all(t in low for t in tokens):
+            return True
+    # Also accept if any affiliation string appears alongside at least the surname
+    if tokens and affiliations:
+        surname = tokens[-1]
+        if surname in low and any(
+            normalize_title(aff) and normalize_title(aff) in normalize_title(low)
+            for aff in affiliations[:3]
+        ):
+            return True
+    return False
 
 
 class ScholarPrestigeVerifier:
@@ -325,6 +488,10 @@ class ScholarPrestigeVerifier:
 
         honors: list[dict[str, str]] = []
         memberships: list[dict[str, str]] = []
+        academic_positions: list[str] = []
+        candidate_homepages: list[str] = []
+        if homepage and _is_candidate_homepage(homepage):
+            candidate_homepages.append(homepage)
         wikidata_qid: str | None = None
         wikidata_url: str | None = None
         wikipedia_url: str | None = None
@@ -332,10 +499,17 @@ class ScholarPrestigeVerifier:
         identity_confidence = "none"
         needs_disambiguation = False
 
+        def _append_extracted(items: list[dict[str, str]]) -> None:
+            for extracted in items:
+                if extracted.get("category") == "academy_fellow":
+                    memberships.append(extracted)
+                else:
+                    honors.append(extracted)
+
         if not prestige_enabled:
             warnings.append("prestige external lookup is disabled by configuration")
         else:
-            # 2. ORCID Public API (scholar-maintained homepage, employments, distinctions)
+            # 2. ORCID Public API (scholar-maintained homepage, biography, employments, distinctions)
             if orcid:
                 orcid_info = await self._query_orcid(orcid, warnings, usage)
                 if orcid_info is not None:
@@ -345,9 +519,15 @@ class ScholarPrestigeVerifier:
                         evidence_urls.append(orcid_url)
                     if not homepage and orcid_info.get("homepage"):
                         homepage = orcid_info["homepage"]
+                    for url_item in orcid_info.get("homepages") or []:
+                        if _is_candidate_homepage(url_item) and url_item not in candidate_homepages:
+                            candidate_homepages.append(url_item)
                     for aff in orcid_info.get("affiliations") or []:
                         if aff not in affiliations:
                             affiliations.append(aff)
+                    for pos in orcid_info.get("positions") or []:
+                        if pos not in academic_positions:
+                            academic_positions.append(pos)
                     for dist in orcid_info.get("distinctions") or []:
                         honors.append(
                             {
@@ -357,9 +537,17 @@ class ScholarPrestigeVerifier:
                                 "evidence_url": orcid_url,
                             }
                         )
+                    bio_text = orcid_info.get("biography") or ""
+                    if bio_text:
+                        _append_extracted(
+                            _extract_honors_from_text(bio_text, orcid_url, source="orcid")
+                        )
+                        for pos in _extract_positions_from_text(bio_text):
+                            if pos not in academic_positions:
+                                academic_positions.append(pos)
                     identity_confidence = "high"
 
-            # 3. Wikidata structured honors & memberships
+            # 3. Wikidata structured honors, memberships, positions & Wikipedia sitelinks (en + zh)
             wd = await self._query_wikidata(
                 name=name,
                 orcid=orcid,
@@ -384,6 +572,9 @@ class ScholarPrestigeVerifier:
                     evidence_urls.append(wikidata_url)
                 if not homepage and wd.get("homepage"):
                     homepage = wd["homepage"]
+                if wd.get("homepage") and _is_candidate_homepage(wd["homepage"]):
+                    if wd["homepage"] not in candidate_homepages:
+                        candidate_homepages.append(wd["homepage"])
                 for aff in wd.get("employers") or []:
                     if aff not in affiliations:
                         affiliations.append(aff)
@@ -407,27 +598,75 @@ class ScholarPrestigeVerifier:
                                 "evidence_url": wikidata_url or "",
                             }
                         )
-                    wiki_title = wd.get("enwiki_title")
-                    if wiki_title:
-                        wiki = await self._query_wikipedia(wiki_title, warnings, usage)
+                    for pos in wd.get("positions") or []:
+                        if pos not in academic_positions:
+                            academic_positions.append(pos)
+                    wd_desc = wd.get("description") or ""
+                    if wd_desc and wikidata_url:
+                        _append_extracted(
+                            _extract_honors_from_text(wd_desc, wikidata_url, source="wikidata")
+                        )
+
+                    for lang, wiki_title in (
+                        ("en", wd.get("enwiki_title")),
+                        ("zh", wd.get("zhwiki_title")),
+                    ):
+                        if not wiki_title:
+                            continue
+                        wiki = await self._query_wikipedia(
+                            wiki_title, warnings, usage, lang=lang
+                        )
                         if wiki is not None:
                             verification_sources.append("wikipedia")
-                            wikipedia_summary = wiki.get("extract")
-                            wikipedia_url = wiki.get("url")
-                            if wikipedia_url and wikipedia_url not in evidence_urls:
-                                evidence_urls.append(wikipedia_url)
-                            if wikipedia_summary and wikipedia_url:
-                                for extracted in _extract_honors_from_summary(
-                                    wikipedia_summary, wikipedia_url
-                                ):
-                                    if extracted["category"] == "academy_fellow":
-                                        memberships.append(extracted)
-                                    else:
-                                        honors.append(extracted)
+                            extract = wiki.get("extract") or ""
+                            page_url = wiki.get("url") or ""
+                            if not wikipedia_summary and extract:
+                                wikipedia_summary = extract
+                            if not wikipedia_url and page_url:
+                                wikipedia_url = page_url
+                            if page_url and page_url not in evidence_urls:
+                                evidence_urls.append(page_url)
+                            if extract and page_url:
+                                _append_extracted(
+                                    _extract_honors_from_text(extract, page_url, source="wikipedia")
+                                )
+                                for pos in _extract_positions_from_text(extract):
+                                    if pos not in academic_positions:
+                                        academic_positions.append(pos)
+
+            # 4. Verified official homepage fallback (only when identity is high/medium
+            #    and no top-tier honor has been verified yet).
+            has_top_honor = any(
+                item.get("category") in {"landmark_award", "academy_fellow", "society_fellow"}
+                for item in [*honors, *memberships]
+            )
+            if identity_confidence in {"high", "medium"} and not has_top_honor and candidate_homepages:
+                for hp_url in candidate_homepages[:2]:
+                    hp_info = await self._query_homepage(
+                        hp_url, name=name, affiliations=affiliations, usage=usage
+                    )
+                    if hp_info is None:
+                        continue
+                    hp_honors = hp_info.get("honors") or []
+                    hp_positions = hp_info.get("positions") or []
+                    if hp_honors or hp_positions:
+                        verification_sources.append("homepage")
+                        if hp_url not in evidence_urls:
+                            evidence_urls.append(hp_url)
+                        _append_extracted(hp_honors)
+                        for pos in hp_positions:
+                            if pos not in academic_positions:
+                                academic_positions.append(pos)
+                        if any(
+                            h.get("category") in {"landmark_award", "academy_fellow", "society_fellow"}
+                            for h in hp_honors
+                        ):
+                            break
 
         # Deduplicate honors and memberships by normalized label
         verified_honors = self._dedupe_records(honors)
         verified_memberships = self._dedupe_records(memberships)
+        academic_positions = list(dict.fromkeys(p for p in academic_positions if p))[:5]
 
         prestige_tier = self._compute_tier(
             verified_honors, verified_memberships, openalex_metrics, affiliations
@@ -436,6 +675,15 @@ class ScholarPrestigeVerifier:
         # Deduplicate verification_sources and evidence_urls preserving order
         dedup_sources = list(dict.fromkeys(verification_sources))
         dedup_urls = list(dict.fromkeys(url for url in evidence_urls if url))
+        verification_summary_zh = self._build_summary_zh(
+            name=name,
+            affiliations=affiliations,
+            academic_positions=academic_positions,
+            verified_honors=verified_honors,
+            verified_memberships=verified_memberships,
+            openalex_metrics=openalex_metrics,
+            identity_confidence=identity_confidence,
+        )
 
         data: dict[str, Any] = {
             "name": name,
@@ -443,12 +691,14 @@ class ScholarPrestigeVerifier:
             "orcid": orcid,
             "homepage": homepage,
             "affiliations": affiliations,
+            "academic_positions": academic_positions,
             "openalex_metrics": openalex_metrics,
             "identity_match_confidence": identity_confidence,
             "needs_disambiguation": needs_disambiguation,
             "prestige_tier": prestige_tier,
             "verified_honors": verified_honors,
             "verified_memberships": verified_memberships,
+            "verification_summary_zh": verification_summary_zh,
             "wikidata_qid": wikidata_qid,
             "wikidata_url": wikidata_url,
             "wikipedia_url": wikipedia_url,
@@ -486,6 +736,40 @@ class ScholarPrestigeVerifier:
             seen.add(key)
             out.append(dict(item))
         return out
+
+    @staticmethod
+    def _build_summary_zh(
+        *,
+        name: str,
+        affiliations: list[str],
+        academic_positions: list[str],
+        verified_honors: list[dict[str, str]],
+        verified_memberships: list[dict[str, str]],
+        openalex_metrics: Mapping[str, Any],
+        identity_confidence: str,
+    ) -> str:
+        bits: list[str] = []
+        if affiliations:
+            bits.append(affiliations[0])
+        if academic_positions:
+            bits.append(academic_positions[0])
+        all_honors = [
+            item["label"]
+            for item in [*verified_honors, *verified_memberships]
+            if item.get("label")
+        ]
+        if all_honors and identity_confidence in {"high", "medium"}:
+            bits.append("已核实荣誉：" + "、".join(all_honors[:4]))
+        h = openalex_metrics.get("h_index")
+        c = openalex_metrics.get("cited_by_count")
+        metric_bits = []
+        if isinstance(h, int):
+            metric_bits.append(f"h 指数 {h}")
+        if isinstance(c, int):
+            metric_bits.append(f"总被引 {c:,} 次")
+        if metric_bits:
+            bits.append("OpenAlex 学术指标：" + "，".join(metric_bits))
+        return "；".join(bits) if bits else (name or "学者")
 
     @staticmethod
     def _compute_tier(
@@ -556,7 +840,10 @@ class ScholarPrestigeVerifier:
             return None
 
         homepage: str | None = None
+        homepages: list[str] = []
         person = payload.get("person") if isinstance(payload.get("person"), Mapping) else {}
+        bio_obj = person.get("biography") if isinstance(person.get("biography"), Mapping) else {}
+        biography = clean_text(bio_obj.get("content")) or ""
         urls_block = (
             person.get("researcher-urls")
             if isinstance(person.get("researcher-urls"), Mapping)
@@ -569,10 +856,13 @@ class ScholarPrestigeVerifier:
             val = url_obj.get("value") if isinstance(url_obj, Mapping) else None
             cleaned = clean_text(val)
             if cleaned and cleaned.startswith(("http://", "https://")):
-                homepage = cleaned
-                break
+                if not homepage:
+                    homepage = cleaned
+                if cleaned not in homepages:
+                    homepages.append(cleaned)
 
         affiliations: list[str] = []
+        positions: list[str] = []
         distinctions: list[str] = []
         activities = (
             payload.get("activities-summary")
@@ -593,10 +883,15 @@ class ScholarPrestigeVerifier:
                 summary = summary_wrap.get("employment-summary")
                 if not isinstance(summary, Mapping):
                     continue
+                role_title = clean_text(summary.get("role-title"))
                 org = summary.get("organization")
                 org_name = clean_text(org.get("name")) if isinstance(org, Mapping) else None
                 if org_name and org_name not in affiliations:
                     affiliations.append(org_name)
+                if role_title:
+                    pos_label = f"{role_title} ({org_name})" if org_name else role_title
+                    if pos_label not in positions:
+                        positions.append(pos_label)
 
         dist_block = (
             activities.get("distinctions")
@@ -625,7 +920,10 @@ class ScholarPrestigeVerifier:
 
         return {
             "homepage": homepage,
+            "homepages": homepages,
+            "biography": biography,
             "affiliations": affiliations,
+            "positions": positions,
             "distinctions": distinctions,
         }
 
@@ -802,15 +1100,17 @@ class ScholarPrestigeVerifier:
         )
         award_qids = _claim_qids(claims, "P166")
         member_qids = _claim_qids(claims, "P463")
+        pos_qids = _claim_qids(claims, "P39")
         emp_qids = _claim_qids(claims, "P108")
         missing_qids = [
-            q for q in [*award_qids, *member_qids, *emp_qids] if q not in label_map
+            q for q in [*award_qids, *member_qids, *pos_qids, *emp_qids] if q not in label_map
         ]
         if missing_qids:
             label_map.update(await self._resolve_qids(api_url, missing_qids, usage))
 
         awards = [label_map[q] for q in award_qids if q in label_map]
         memberships = [label_map[q] for q in member_qids if q in label_map]
+        positions = [label_map[q] for q in pos_qids if q in label_map]
         employers = [label_map[q] for q in emp_qids if q in label_map]
         websites = _claim_strings(claims, "P856")
         homepage = websites[0] if websites else None
@@ -826,16 +1126,25 @@ class ScholarPrestigeVerifier:
             if isinstance(enwiki_entry, Mapping) and enwiki_entry.get("title")
             else None
         )
+        zhwiki_entry = sitelinks.get("zhwiki")
+        zhwiki_title = (
+            str(zhwiki_entry.get("title")).strip()
+            if isinstance(zhwiki_entry, Mapping) and zhwiki_entry.get("title")
+            else None
+        )
 
         return {
             "qid": best_qid,
             "url": f"https://www.wikidata.org/wiki/{best_qid}",
             "confidence": best_confidence,
+            "description": _entity_description(best_entity),
             "awards": awards,
             "memberships": memberships,
+            "positions": positions,
             "employers": employers,
             "homepage": homepage,
             "enwiki_title": enwiki_title,
+            "zhwiki_title": zhwiki_title,
         }
 
     async def _resolve_qids(
@@ -880,15 +1189,22 @@ class ScholarPrestigeVerifier:
         title: str,
         warnings: list[str],
         usage: list[ProviderUsage],
+        *,
+        lang: str = "en",
     ) -> dict[str, str] | None:
-        base = str(
-            getattr(
-                self.runtime.config,
-                "wikipedia_api_base",
-                "https://en.wikipedia.org/api/rest_v1/page/summary",
-            )
-            or "https://en.wikipedia.org/api/rest_v1/page/summary"
-        ).rstrip("/")
+        if lang == "zh":
+            base = "https://zh.wikipedia.org/api/rest_v1/page/summary"
+            default_page_prefix = "https://zh.wikipedia.org/wiki"
+        else:
+            base = str(
+                getattr(
+                    self.runtime.config,
+                    "wikipedia_api_base",
+                    "https://en.wikipedia.org/api/rest_v1/page/summary",
+                )
+                or "https://en.wikipedia.org/api/rest_v1/page/summary"
+            ).rstrip("/")
+            default_page_prefix = "https://en.wikipedia.org/wiki"
         encoded_title = quote(title.replace(" ", "_"), safe="")
         try:
             payload = await self._http_json(
@@ -897,7 +1213,7 @@ class ScholarPrestigeVerifier:
                 usage=usage,
             )
         except CiteAgentError as exc:
-            warnings.append(f"Wikipedia summary lookup failed: {exc.message}")
+            warnings.append(f"Wikipedia ({lang}) summary lookup failed: {exc.message}")
             return None
         if not isinstance(payload, Mapping):
             return None
@@ -908,10 +1224,48 @@ class ScholarPrestigeVerifier:
             clean_text(desktop.get("page"))
             if isinstance(desktop, Mapping)
             else None
-        ) or f"https://en.wikipedia.org/wiki/{encoded_title}"
+        ) or f"{default_page_prefix}/{encoded_title}"
         if not extract:
             return None
-        return {"extract": extract[:1200], "url": page_url}
+        return {"extract": extract[:1800], "url": page_url}
+
+    async def _query_homepage(
+        self,
+        url: str,
+        *,
+        name: str,
+        affiliations: list[str],
+        usage: list[ProviderUsage],
+    ) -> dict[str, Any] | None:
+        """Best-effort, SSRF-safe extraction of explicit honors/positions from a verified homepage."""
+        if not _is_candidate_homepage(url):
+            return None
+        try:
+            raw_bytes, resp = await self.runtime.http.get_bytes(
+                url,
+                headers={
+                    "User-Agent": "citeAgent/0.5 (academic-impact-survey)",
+                    "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9",
+                },
+                timeout_s=8.0,
+                max_bytes=512_000,
+            )
+        except CiteAgentError:
+            return None
+        except Exception:  # noqa: BLE001
+            return None
+        ctype = str((resp.headers or {}).get("content-type") or "").lower()
+        if ctype and not any(tok in ctype for tok in ("text/html", "text/plain", "xhtml")):
+            return None
+        text = _html_to_plain_text(raw_bytes)
+        if not text or not _page_matches_scholar(text, name, affiliations):
+            return None
+        usage.append(ProviderUsage(provider="homepage", count=1, cost_usd=0.0))
+        honors = _extract_honors_from_text(text, url, source="homepage")
+        positions = _extract_positions_from_text(text)
+        if not honors and not positions:
+            return None
+        return {"honors": honors, "positions": positions}
 
 
 __all__ = [

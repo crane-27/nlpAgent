@@ -81,6 +81,16 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     eval_parser.add_argument("--session", required=True, help="path to runs/<session_id>")
     eval_parser.add_argument("--markdown", default=None, help="optional Markdown scorecard output path")
+
+    web_parser = sub.add_parser(
+        "web", help="launch the CiteTrace local ChatGPT-style web frontend"
+    )
+    web_parser.add_argument("--host", default="127.0.0.1", help="bind host (default 127.0.0.1)")
+    web_parser.add_argument("--port", type=int, default=8000, help="bind port (default 8000)")
+    _add_config(web_parser)
+    web_parser.add_argument(
+        "--no-browser", action="store_true", help="do not automatically open the browser"
+    )
     return parser
 
 
@@ -188,6 +198,15 @@ def main(argv: list[str] | None = None) -> int:
         return anyio.run(_ecosystem, args)
     if args.command == "evaluate":
         return _evaluate(args)
+    if args.command == "web":
+        from .web.server import run_web_server
+
+        return run_web_server(
+            host=args.host,
+            port=args.port,
+            config_path=_default_config(args.config),
+            open_browser=not args.no_browser,
+        )
     parser.error(f"unknown command: {args.command}")
     return 2
 

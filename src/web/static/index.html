@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CiteTrace</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/citetrace-mark.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      const saved = localStorage.getItem("citetrace_theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Collapsible Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="历史调研记录">
+      <div class="sidebar-top">
+        <button type="button" class="icon-btn" id="btnToggleSidebarInner" title="隐藏侧边栏" aria-label="隐藏侧边栏">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="brand-mini" id="brandHomeBtn" role="button" tabindex="0">
+          <img class="brand-mark-img logo-light-only" src="/static/assets/citetrace-mark.svg" alt="" width="22" height="22" />
+          <img class="brand-mark-img logo-dark-only" src="/static/assets/citetrace-mark-dark.svg" alt="" width="22" height="22" />
+          <span class="brand-name">CiteTrace</span>
+        </div>
+        <button type="button" class="icon-btn" id="btnNewChat" title="新建调研" aria-label="新建调研">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="historySearch" placeholder="搜索历史学者或会话..." autocomplete="off" />
+      </div>
+
+      <div class="sidebar-projects-head">
+        <span>项目文件夹</span>
+        <button type="button" class="mini-action-btn" id="btnCreateProject" title="新建项目文件夹">+ 新建</button>
+      </div>
+
+      <div class="history-list" id="historyList">
+        <div class="history-empty">暂无历史调研记录</div>
+      </div>
+
+      <!-- Floating Project Folder Assign Menu -->
+      <div class="assign-menu hidden" id="projectAssignMenu"></div>
+
+      <!-- Codex-style Collapsible Archived Sessions Drawer -->
+      <div class="archived-drawer hidden" id="archivedDrawer">
+        <button type="button" class="archived-toggle-btn" id="btnToggleArchived">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+          <span>已归档</span>
+          <span class="archived-count" id="archivedCount">0</span>
+          <span class="archived-chevron" id="archivedChevron">▾</span>
+        </button>
+        <div class="archived-list hidden" id="archivedList"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-footer-btn" id="btnOpenSettings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>设置</span>
+          <span class="status-pill" id="llmReadyBadge">检查中</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnPetToggle" title="显示 / 隐藏小猫头鹰萌宠" aria-label="切换萌宠显示">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10c0-4 3-7 7-7s7 3 7 7v4a7 7 0 0 1-14 0v-4Z"/><path d="M6 5 8 7.5M18 5 16 7.5"/><circle cx="9.5" cy="11" r="1.4" fill="currentColor" stroke="none"/><circle cx="14.5" cy="11" r="1.4" fill="currentColor" stroke="none"/><path d="M11 13.5 12 15l1-1.5"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnThemeToggle" title="切换浅色 / 暗黑模式" aria-label="切换主题">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn hidden" id="btnShowSidebar" title="展开侧边栏" aria-label="展开侧边栏">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
+          <div class="topbar-title-group hidden" id="topbarTitleGroup">
+            <img class="topbar-mark-img logo-light-only" src="/static/assets/citetrace-mark.svg" alt="" width="20" height="20" />
+            <img class="topbar-mark-img logo-dark-only" src="/static/assets/citetrace-mark-dark.svg" alt="" width="20" height="20" />
+            <span class="topbar-brand">CiteTrace</span>
+            <span class="topbar-sep hidden" id="topbarSep">/</span>
+            <span class="topbar-session-title" id="topbarSessionTitle"></span>
+          </div>
+        </div>
+        <div class="topbar-right" id="topbarActions">
+          <button type="button" class="model-status-btn" id="topbarModelBtn" title="当前使用模型 · 点击切换或管理">
+            <span class="model-status-dot" id="topbarModelDot"></span>
+            <span id="topbarModelName">未配置模型</span>
+          </button>
+          <button type="button" class="ghost-btn hidden" id="btnStopRun">停止调研</button>
+          <div class="export-menu-wrap hidden" id="exportWrap">
+            <button type="button" class="ghost-btn" id="btnExportToggle">导出 ▾</button>
+            <div class="dropdown-menu hidden" id="exportMenu">
+              <button type="button" data-export="report.html">离线交互报告 (.html)</button>
+              <button type="button" data-export="print">打印 / 导出 PDF</button>
+              <button type="button" data-export="report.md">Markdown 报告 (.md)</button>
+              <button type="button" data-export="evidence.csv">证据表 (.csv)</button>
+              <button type="button" data-export="scorecard.md">离线评测记分卡 (.md)</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Welcome / Empty ChatGPT-like Hero View -->
+      <main class="welcome-view" id="welcomeView">
+        <div class="welcome-ambient" aria-hidden="true"></div>
+        <div class="welcome-inner">
+          <div class="hero-brand-stage">
+            <img class="hero-logo-img logo-light-only" src="/static/assets/citetrace-logo-light.svg" alt="CiteTrace" />
+            <img class="hero-logo-img logo-dark-only" src="/static/assets/citetrace-logo-dark.svg" alt="CiteTrace" />
+            <h1 class="welcome-heading">今天想追踪哪位学者的学术影响力？</h1>
+          </div>
+
+          <!-- Centered Elevated Pill Composer -->
+          <form class="composer-card hero-composer" id="welcomeForm">
+            <textarea
+              id="welcomeInput"
+              rows="2"
+              placeholder="输入学者姓名、ORCID 或自然语言调研需求…"
+            ></textarea>
+
+            <!-- Collapsible Inline Advanced Options -->
+            <div class="composer-advanced hidden" id="composerAdvanced">
+              <div class="adv-grid">
+                <label>ORCID（精准消歧）<input type="text" id="optOrcid" placeholder="0000-0001-7423-617X" /></label>
+                <label>所属机构<input type="text" id="optAffiliation" placeholder="Shanghai Jiao Tong University" /></label>
+                <label>年份起<input type="number" id="optYearFrom" min="1950" max="2030" value="2015" /></label>
+                <label>年份止<input type="number" id="optYearTo" min="1950" max="2030" value="2026" /></label>
+                <label>代表作篇数<input type="number" id="optMaxWorks" min="1" max="20" value="2" /></label>
+                <label>全文额度<input type="number" id="optMaxFulltexts" min="0" max="200" value="8" /></label>
+                <label>代表作角色策略
+                  <select id="optRolePolicy">
+                    <option value="plan_c">方案 C（一作 / 非通讯共著）</option>
+                    <option value="include_corresponding">包含通讯作者</option>
+                    <option value="any">不限作者位置</option>
+                  </select>
+                </label>
+                <label>关注方向（逗号分隔）<input type="text" id="optFocus" placeholder="语音合成, 方法采用" /></label>
+                <label class="adv-span2">可选关注引用者/机构名单（逗号分隔）<input type="text" id="optWatchlist" placeholder="ACL Fellow, Stanford University" /></label>
+              </div>
+            </div>
+
+            <div class="composer-bar">
+              <div class="composer-pills">
+                <button type="button" class="pill-btn" id="btnToggleAdvanced">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                  <span>范围与线索</span>
+                </button>
+                <button type="button" class="pill-btn active" id="btnToggleEco" data-active="true">
+                  <span class="pill-dot"></span>
+                  <span id="ecoToggleText">开源生态</span>
+                </button>
+              </div>
+
+              <div class="composer-right-controls">
+                <!-- Unified Codex-Style Model & Reasoning Slider Pill -->
+                <div class="codex-picker-wrap" id="codexPickerWrap">
+                  <button type="button" class="codex-pill-btn" id="btnCodexPicker" title="切换模型与推理强度">
+                    <span class="codex-pill-model" id="codexPillModel">选择模型</span>
+                    <span class="codex-pill-effort" id="codexPillEffort">默认</span>
+                  </button>
+
+                  <div class="codex-popover hidden" id="codexPopover" role="dialog" aria-label="模型与推理强度">
+                    <!-- View A: Tactile Reasoning Effort Slider -->
+                    <div class="codex-view" id="codexViewEffort">
+                      <div class="codex-head">
+                        <button type="button" class="codex-icon-btn" id="btnCodexFast" title="快速模式（低推理）" aria-label="快速模式">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </button>
+                        <div class="codex-center">
+                          <div class="codex-effort-title" id="codexEffortTitle">默认</div>
+                          <button type="button" class="codex-model-link" id="btnCodexShowModels">
+                            <span id="codexModelSubLabel">未配置模型</span>
+                            <span class="codex-chevron">›</span>
+                          </button>
+                        </div>
+                        <button type="button" class="codex-icon-btn" id="btnCodexReset" title="重置为默认强度" aria-label="重置为默认">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                        </button>
+                      </div>
+
+                      <div class="codex-slider-shell">
+                        <div
+                          class="codex-slider-track"
+                          id="codexSliderTrack"
+                          role="slider"
+                          tabindex="0"
+                          aria-label="推理强度"
+                          aria-valuemin="0"
+                          aria-valuemax="4"
+                          aria-valuenow="0"
+                        >
+                          <div class="codex-slider-fill" id="codexSliderFill"></div>
+                          <div class="codex-slider-stops" id="codexSliderStops">
+                            <span class="codex-stop" data-stop="0" title="默认"></span>
+                            <span class="codex-stop" data-stop="1" title="低"></span>
+                            <span class="codex-stop" data-stop="2" title="中"></span>
+                            <span class="codex-stop" data-stop="3" title="高"></span>
+                            <span class="codex-stop" data-stop="4" title="极高"></span>
+                          </div>
+                          <div class="codex-slider-thumb" id="codexSliderThumb"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- View B: Model Switcher Sub-view -->
+                    <div class="codex-view hidden" id="codexViewModels">
+                      <div class="codex-subhead">
+                        <button type="button" class="codex-back-btn" id="btnCodexBack">‹ 返回</button>
+                        <span class="codex-subhead-title">选择模型</span>
+                      </div>
+                      <div class="codex-model-list" id="codexModelList"></div>
+                      <div class="popover-divider"></div>
+                      <button type="button" class="popover-manage-btn" id="btnCodexManageModels">⚙ 新增或管理多个模型…</button>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" class="send-btn" id="btnWelcomeSend" title="开始调研" aria-label="开始调研">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Minimal Airy Single-Line Starter Pills -->
+          <div class="starter-row">
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学俞凯老师（0000-0002-7102-9826）2010-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
+              <span class="starter-ico" aria-hidden="true">✦</span>
+              <span class="starter-title">俞凯 · 含通讯作者代表作</span>
+            </button>
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学陈露老师（0000-0001-8687-4806）2015-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
+              <span class="starter-ico" aria-hidden="true">↗</span>
+              <span class="starter-title">陈露 · 含通讯作者代表作</span>
+            </button>
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学王瑞老师（0000-0001-8007-2503）2015-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
+              <span class="starter-ico" aria-hidden="true">◈</span>
+              <span class="starter-title">王瑞 · 含通讯作者代表作</span>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Active Session Conversation & Result View (with Inline Side-Chat Evidence Pane) -->
+      <main class="session-view hidden" id="sessionView">
+        <div class="session-split" id="sessionSplit">
+          <div class="session-scroll" id="sessionScroll">
+            <div class="conversation-container">
+            <!-- User Turn -->
+            <div class="turn-user">
+              <div class="user-bubble">
+                <div class="user-prompt-text" id="sessionPromptText"></div>
+                <div class="user-parsed-tags" id="sessionParsedTags"></div>
+              </div>
+            </div>
+
+            <!-- Assistant Turn -->
+            <div class="turn-assistant">
+              <div class="assistant-avatar" aria-hidden="true">
+                <img class="logo-light-only" src="/static/assets/citetrace-mark.svg" alt="CT" width="22" height="22" />
+                <img class="logo-dark-only" src="/static/assets/citetrace-mark-dark.svg" alt="CT" width="22" height="22" />
+              </div>
+              <div class="assistant-body">
+                <!-- Live Reasoning / Autonomous Decisions Panel -->
+                <section class="thinking-box" id="thinkingBox">
+                  <button type="button" class="thinking-header" id="thinkingToggle">
+                    <span class="thinking-indicator" id="thinkingIndicator"></span>
+                    <span class="thinking-label" id="thinkingLabel">正在初始化调研流程...</span>
+                    <span class="thinking-meta" id="thinkingMeta"></span>
+                    <span class="thinking-chevron" id="thinkingChevron">▾</span>
+                  </button>
+                  <div class="thinking-content" id="thinkingContent">
+                    <div class="phase-stepper" id="phaseStepper"></div>
+                    <div class="decisions-block" id="decisionsBlock"></div>
+                    <details class="raw-events-details">
+                      <summary>查看实时工具与轨迹日志</summary>
+                      <div class="trace-log" id="traceLog"></div>
+                    </details>
+                  </div>
+                </section>
+
+                <!-- Live Token & API Cost Accounting Bar -->
+                <div class="usage-cost-bar hidden" id="usageCostBar">
+                  <div class="usage-cost-left" id="usageCostTokens"></div>
+                  <div class="usage-cost-right" id="usageCostMoney"></div>
+                </div>
+
+                <!-- Error Banner -->
+                <div class="error-banner hidden" id="sessionErrorBanner"></div>
+
+                <!-- Inline Disambiguation Selector (when paused) -->
+                <section class="disambig-card hidden" id="disambigCard">
+                  <div class="disambig-title">检测到多位同名或置信度不足的学者候选，请选择目标学者以继续：</div>
+                  <div class="disambig-list" id="disambigList"></div>
+                </section>
+
+                <!-- Result Workspace Tabs -->
+                <section class="result-workspace hidden" id="resultWorkspace">
+                  <div class="workspace-tabs" role="tablist">
+                    <button type="button" class="tab-btn active" data-tab="report">📄 调研报告</button>
+                    <button type="button" class="tab-btn" data-tab="graph">📊 总览与关系图谱</button>
+                    <button type="button" class="tab-btn" data-tab="ecosystem">🌐 开源生态</button>
+                    <button type="button" class="tab-btn" data-tab="evidence">🧾 证据表与评测</button>
+                  </div>
+
+                  <!-- Tab 1: Report -->
+                  <div class="tab-panel active" id="tab-report">
+                    <div class="report-kpi-strip" id="reportKpiStrip"></div>
+                    <article class="markdown-body" id="reportArticle"></article>
+                  </div>
+
+                  <!-- Tab 2: Overview & Flagship Citation Relationship Graph -->
+                  <div class="tab-panel" id="tab-graph">
+                    <div class="graph-toolbar">
+                      <div class="graph-controls-left">
+                        <div class="segmented-switch" role="group" aria-label="图谱布局切换">
+                          <button type="button" class="seg-btn active" data-graph-layout="flow">分层流向</button>
+                          <button type="button" class="seg-btn" data-graph-layout="radial">星型辐射</button>
+                        </div>
+                        <select id="graphFilter" class="compact-select">
+                          <option value="all">显示全部引用</option>
+                          <option value="positive">仅实质性正向</option>
+                          <option value="high_impact">仅高影响力/已核验头衔</option>
+                        </select>
+                      </div>
+                      <div class="graph-controls-right">
+                        <div class="zoom-group">
+                          <button type="button" class="mini-tool-btn" id="btnGraphZoomOut" title="缩小">−</button>
+                          <span class="zoom-label" id="graphZoomLabel">100%</span>
+                          <button type="button" class="mini-tool-btn" id="btnGraphZoomIn" title="放大">+</button>
+                          <button type="button" class="mini-tool-btn" id="btnGraphReset" title="缩放到全局总览">适应全局</button>
+                        </div>
+                        <button type="button" class="ghost-btn" id="btnExportGraphSvg" title="导出高清矢量图谱用于论文或 PPT">导出 SVG</button>
+                      </div>
+                    </div>
+
+                    <div class="graph-legend-bar">
+                      <span class="legend-item"><i class="dot dot-pos"></i>正面评价</span>
+                      <span class="legend-item"><i class="dot dot-ext"></i>方法扩展</span>
+                      <span class="legend-item"><i class="dot dot-use"></i>方法采用</span>
+                      <span class="legend-item"><i class="dot dot-data"></i>仅数据复用</span>
+                      <span class="legend-item"><i class="dot dot-bg"></i>背景/基线</span>
+                      <span class="legend-item"><i class="dot dot-lim"></i>局限讨论</span>
+                      <span class="legend-item"><i class="dot dot-star"></i>高声望/已核验头衔</span>
+                      <span class="legend-sep">|</span>
+                      <span class="legend-item"><i class="line-sample solid"></i>全文核查</span>
+                      <span class="legend-item"><i class="line-sample dashed"></i>摘要/元数据</span>
+                    </div>
+
+                    <div class="graph-stage-wrap" id="graphStageWrap">
+                      <div class="graph-stage" id="graphStage"></div>
+                      <div class="graph-tooltip hidden" id="graphTooltip"></div>
+                      <div class="graph-hint">悬停节点聚焦关联路径 · 点击引用节点直达原文证据 · 拖拽平移画布</div>
+                    </div>
+
+                    <div class="works-overview-grid" id="worksOverviewGrid"></div>
+                  </div>
+
+                  <!-- Tab 3: Open-Source Ecosystem -->
+                  <div class="tab-panel" id="tab-ecosystem">
+                    <div id="ecosystemContent"></div>
+                  </div>
+
+                  <!-- Tab 4: Evidence Table & Offline Scorecard -->
+                  <div class="tab-panel" id="tab-evidence">
+                    <div class="scorecard-panel" id="scorecardPanel"></div>
+                    <div class="ev-filter-bar">
+                      <input type="text" id="evSearch" placeholder="筛选证据主张、引用论文或原文短引..." />
+                      <select id="evRelFilter" class="compact-select">
+                        <option value="all">全部关系</option>
+                        <option value="positive_evaluation">positive_evaluation</option>
+                        <option value="extension">extension</option>
+                        <option value="method_use">method_use</option>
+                        <option value="data_reuse">data_reuse</option>
+                        <option value="background">background</option>
+                        <option value="limitation">limitation</option>
+                        <option value="unknown">unknown</option>
+                      </select>
+                      <select id="evVerFilter" class="compact-select">
+                        <option value="all">全部核查级别</option>
+                        <option value="fulltext">fulltext</option>
+                        <option value="abstract">abstract</option>
+                        <option value="metadata_only">metadata_only</option>
+                      </select>
+                    </div>
+                    <div class="table-scroll">
+                      <table class="ev-table" id="evTable">
+                        <thead>
+                          <tr>
+                            <th>编号</th>
+                            <th>引用论文</th>
+                            <th>关系</th>
+                            <th>核查级别</th>
+                            <th>核心/高影响作者</th>
+                            <th>主张摘要</th>
+                          </tr>
+                        </thead>
+                        <tbody id="evTableBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <!-- Inline Side-Chat Evidence Provenance Pane (no modal overlay) -->
+          <aside class="evidence-sidepane hidden" id="evidenceDrawer" aria-label="原文证据溯源">
+            <div class="drawer-head">
+              <div>
+                <div class="drawer-eyebrow">原文证据溯源</div>
+                <h2 id="drawerTitle">E0001</h2>
+              </div>
+              <button type="button" class="icon-btn" id="btnCloseDrawer" aria-label="关闭">✕</button>
+            </div>
+            <div class="drawer-body" id="drawerBody"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsBackdrop"></div>
+  <div class="modal hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal-head">
+      <h2 id="settingsHeading">设置</h2>
+      <button type="button" class="icon-btn" id="btnCloseSettings" aria-label="关闭设置">✕</button>
+    </div>
+    <div class="modal-layout">
+      <nav class="modal-nav">
+        <button type="button" class="modal-nav-btn active" data-section="sec-llm">模型配置</button>
+        <button type="button" class="modal-nav-btn" data-section="sec-sources">数据源与密钥</button>
+        <button type="button" class="modal-nav-btn" data-section="sec-defaults">默认范围与规则</button>
+        <button type="button" class="modal-nav-btn" data-section="sec-appearance">外观与系统</button>
+      </nav>
+      <form class="modal-content" id="settingsForm">
+        <!-- Section 1: Multi-Model LLM Manager -->
+        <div class="settings-section active" id="sec-llm">
+          <div class="section-head-row">
+            <h3>模型配置与多模型预设</h3>
+            <div class="preset-add-row">
+              <button type="button" class="mini-preset-btn" data-add-preset="deepseek">+ DeepSeek</button>
+              <button type="button" class="mini-preset-btn" data-add-preset="gemini">+ Gemini</button>
+              <button type="button" class="mini-preset-btn" data-add-preset="openai">+ OpenAI</button>
+              <button type="button" class="mini-preset-btn" data-add-preset="qwen">+ Qwen</button>
+              <button type="button" class="mini-preset-btn" data-add-preset="openrouter">+ OpenRouter</button>
+              <button type="button" class="mini-preset-btn" data-add-preset="custom">+ 自定义</button>
+            </div>
+          </div>
+
+          <div class="model-profiles-strip" id="modelProfileList"></div>
+
+          <div class="model-editor-card">
+            <div class="field-row">
+              <label class="field"><span>显示名称</span><input type="text" id="setLlmName" placeholder="如 DeepSeek Reasoner" /></label>
+              <label class="field"><span>Model ID</span><input type="text" id="setLlmModel" placeholder="deepseek-chat / deepseek-reasoner / gpt-4o" /></label>
+            </div>
+            <label class="field"><span>Base URL（OpenAI 兼容接口）</span><input type="text" id="setLlmBaseUrl" placeholder="https://api.deepseek.com" /></label>
+            <div class="field-row">
+              <label class="field"><span>API Key 环境变量名（不同厂商可分开填）</span><input type="text" id="setLlmKeyEnv" placeholder="OPENAI_API_KEY / DEEPSEEK_API_KEY" /></label>
+              <label class="field">
+                <span>API Key 值 <em class="masked-hint" id="hintLlmKey"></em></span>
+                <input type="password" id="setLlmKeyVal" placeholder="留空保持现状；输入将存入本机忽略文件" autocomplete="new-password" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>默认推理强度</span>
+                <select id="setLlmEffort">
+                  <option value="">默认（跟随模型）</option>
+                  <option value="low">低（Low）</option>
+                  <option value="medium">中（Medium）</option>
+                  <option value="high">高（High）</option>
+                  <option value="xhigh">极高（Extra High）</option>
+                </select>
+              </label>
+              <label class="field"><span>Temperature</span><input type="number" step="0.05" min="0" max="2" id="setLlmTemp" /></label>
+              <label class="field"><span>最大 Agent 步数</span><input type="number" min="1" max="300" id="setMaxSteps" /></label>
+            </div>
+            <div class="model-editor-actions">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="ghost-btn" id="btnSetProfileActive">设为默认模型</button>
+                <button type="button" class="ghost-btn" id="btnTestProfile">⚡ 测试连通</button>
+              </div>
+              <button type="button" class="ghost-btn danger-ghost" id="btnDeleteProfile">删除此模型</button>
+            </div>
+          </div>
+
+          <div class="task-routing-card">
+            <div class="task-routing-head">
+              <strong>任务模型分工（按阶段使用不同 API）</strong>
+              <span class="task-routing-hint">例如：用 DeepSeek 跑多轮工具检索，用 Gemini 4 Neon 专门撰写高质量中文综述报告</span>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>调研与工具核查（默认）</span>
+                <select id="setTaskResearch"></select>
+              </label>
+              <label class="field">
+                <span>调研报告撰写（WRITING_REPORT）</span>
+                <select id="setTaskReport"></select>
+              </label>
+              <label class="field">
+                <span>自然语言意图解析（Parser）</span>
+                <select id="setTaskParser"></select>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Data Sources & Optional Keys -->
+        <div class="settings-section" id="sec-sources">
+          <h3>学术与开源数据源（免 Key 即可运行，填 Key 提升限额）</h3>
+          <p class="field-note">密钥仅保存于本机 gitignored 文件 `.citeagent.secrets.json`，绝不提交到仓库。</p>
+          <div class="field-row">
+            <label class="field">
+              <span>OpenAlex API Key（可选）<em class="masked-hint" id="hintOaKey"></em></span>
+              <input type="password" id="setOaKey" placeholder="免费注册即得，避免 429 限流" autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>OpenAlex / Unpaywall 邮箱</span>
+              <input type="email" id="setOaMailto" placeholder="you@university.edu" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Semantic Scholar Key（可选）<em class="masked-hint" id="hintS2Key"></em></span>
+              <input type="password" id="setS2Key" placeholder="留空默认走 OpenAlex-only" autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>CORE API Key（可选）<em class="masked-hint" id="hintCoreKey"></em></span>
+              <input type="password" id="setCoreKey" placeholder="用于 OA PDF 兜底扩展" autocomplete="new-password" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>GitHub Token（可选，5000次/时）<em class="masked-hint" id="hintGhToken"></em></span>
+              <input type="password" id="setGhToken" placeholder="ghp_..." autocomplete="new-password" />
+            </label>
+            <label class="field">
+              <span>HuggingFace Token（可选）<em class="masked-hint" id="hintHfToken"></em></span>
+              <input type="password" id="setHfToken" placeholder="hf_..." autocomplete="new-password" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>HuggingFace 镜像地址（国内推荐）</span>
+              <input type="text" id="setHfEndpoint" placeholder="https://hf-mirror.com" />
+            </label>
+            <label class="field">
+              <span>本地 GROBID URL（可选）</span>
+              <input type="text" id="setGrobidUrl" placeholder="http://127.0.0.1:8070" />
+            </label>
+          </div>
+
+          <div class="source-switches-grid">
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>Semantic Scholar 双源融合</strong>
+                <span>填写 S2 Key 后启用引文上下文与意图</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setS2Enabled" checked />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>CORE API v3 全文兜底</strong>
+                <span>填写 CORE Key 后扩展 OA 全文检索</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setCoreEnabled" />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>学者头衔交叉核验</strong>
+                <span>Wikidata / ORCID / 中英文维基 / 个人主页</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setPrestigeEnabled" checked />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>开源与社区生态分析</strong>
+                <span>GitHub / HuggingFace / Hacker News</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setEcoEnabled" checked />
+            </label>
+          </div>
+        </div>
+
+        <!-- Section 3: Defaults & Rules -->
+        <div class="settings-section" id="sec-defaults">
+          <h3>默认调研范围、角色策略与高影响阈值</h3>
+          <div class="field-row">
+            <label class="field"><span>默认起始年份</span><input type="number" id="setDefYearFrom" min="1950" max="2030" /></label>
+            <label class="field"><span>默认截止年份</span><input type="number" id="setDefYearTo" min="1950" max="2030" /></label>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>默认代表作数</span><input type="number" id="setDefMaxWorks" min="1" max="20" /></label>
+            <label class="field"><span>每篇被引候选数</span><input type="number" id="setDefMaxCit" min="1" max="100" /></label>
+            <label class="field"><span>全文额度</span><input type="number" id="setDefMaxFt" min="0" max="200" /></label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>代表作作者角色策略</span>
+              <select id="setDefRolePolicy">
+                <option value="plan_c">方案 C（一作 / 非通讯共著）</option>
+                <option value="include_corresponding">包含通讯作者</option>
+                <option value="any">不限作者位置</option>
+              </select>
+            </label>
+            <label class="toggle-field" style="align-self:end;padding-bottom:8px;">
+              <input type="checkbox" id="setDefIncludeEco" />
+              <span>新会话默认开启开源生态分析</span>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>高影响作者 h-index 阈值</span><input type="number" id="setImpH" placeholder="如 30" /></label>
+            <label class="field"><span>高影响作者总引用阈值</span><input type="number" id="setImpCited" placeholder="如 5000" /></label>
+            <label class="field"><span>高影响论文被引阈值</span><input type="number" id="setImpPaper" placeholder="如 100" /></label>
+          </div>
+          <div class="field-row">
+            <label class="field"><span>Token 预算上限（万）</span><input type="number" id="setDefMaxTokensW" min="50" max="100000" placeholder="10000" /></label>
+            <label class="field"><span>LLM 调用次数上限</span><input type="number" id="setDefMaxLlm" min="10" max="5000" placeholder="1000" /></label>
+            <label class="field"><span>最长运行时长（分钟）</span><input type="number" id="setDefMaxWall" min="5" max="1440" placeholder="360" /></label>
+          </div>
+        </div>
+
+        <!-- Section 4: Appearance & System -->
+        <div class="settings-section" id="sec-appearance">
+          <h3>外观与本地路径</h3>
+          <div class="theme-picker">
+            <button type="button" class="theme-choice" data-set-theme="light">☀ 极简浅色（默认）</button>
+            <button type="button" class="theme-choice" data-set-theme="dark">🌙 静谧暗黑</button>
+          </div>
+          <label class="toggle-field" style="margin-bottom:14px;">
+            <input type="checkbox" id="setPetVisible" checked />
+            <span>显示右下角学术萌宠「引宝」（点击互动 · 随时可隐藏）</span>
+          </label>
+          <label class="field"><span>本地 PDF 目录（可选，免下载直读）</span><input type="text" id="setLocalPdfDir" placeholder="留空表示禁用" /></label>
+          <div class="sys-info-box" id="sysInfoBox"></div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="save-msg" id="settingsSaveMsg"></span>
+          <div class="modal-footer-btns">
+            <button type="button" class="ghost-btn" id="btnCancelSettings">取消</button>
+            <button type="submit" class="primary-btn">保存设置</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hideable Cute Scholar Owl Pet ("Tracee / 引宝") -->
+  <div class="cite-pet" id="citePet" data-mood="idle" data-action="rest" data-facing="left" aria-label="CiteTrace 萌宠引宝">
+    <div class="pet-particles" id="petParticles" aria-hidden="true"></div>
+    <div class="pet-bubble hidden" id="petBubble"></div>
+    <div class="pet-menu hidden" id="petMenu" role="menu">
+      <button type="button" class="pet-menu-item" data-pet-cmd="usage">📊 汇报 Token 与花费</button>
+      <button type="button" class="pet-menu-item" data-pet-cmd="celebrate">🎓 抛博士帽庆祝</button>
+      <button type="button" class="pet-menu-item" data-pet-cmd="backflip">🤸 空中 360° 翻跟头</button>
+      <button type="button" class="pet-menu-item" data-pet-cmd="fly">🕊️ 扑翅起飞巡逻</button>
+      <button type="button" class="pet-menu-item" data-pet-cmd="fortune">🔮 抽一条学术灵感签</button>
+      <button type="button" class="pet-menu-item" data-pet-cmd="sleep" id="petMenuSleepBtn">💤 打个小盹儿</button>
+      <div class="pet-menu-divider"></div>
+      <button type="button" class="pet-menu-item muted" data-pet-cmd="hide">🙈 暂时藏起来</button>
+    </div>
+    <div class="pet-stage" id="petStage" role="button" tabindex="0">
+      <svg class="pet-svg" id="petSvg" viewBox="0 0 120 124" width="84" height="87" xmlns="http://www.w3.org/2000/svg">
+        <!-- Soft floating ground shadow -->
+        <ellipse class="pet-shadow" cx="60" cy="116" rx="28" ry="5.5" fill="rgba(20, 25, 35, 0.14)" />
+
+        <g class="pet-body-group">
+          <!-- Cute Ear Tufts -->
+          <path d="M 28 36 C 23 19, 32 14, 43 26 Z" class="pet-plumage-dark" />
+          <path d="M 92 36 C 97 19, 88 14, 77 26 Z" class="pet-plumage-dark" />
+
+          <!-- Left & Right Fluttering Wings -->
+          <path id="petWingL" class="pet-wing pet-wing-l pet-plumage-dark" d="M 25 60 C 11 66, 11 89, 25 94 C 28 84, 29 72, 25 60 Z" />
+          <path id="petWingR" class="pet-wing pet-wing-r pet-plumage-dark" d="M 95 60 C 109 66, 109 89, 95 94 C 92 84, 91 72, 95 60 Z" />
+
+          <!-- Plump Chubby Owl Body -->
+          <ellipse cx="60" cy="65" rx="39" ry="43" class="pet-plumage" />
+          <!-- Soft Warm Belly Patch -->
+          <ellipse cx="60" cy="79" rx="26" ry="25" class="pet-belly" />
+          <!-- Tiny Belly Feather Scallops -->
+          <path d="M 46 77 Q 50 81 54 77 M 56 79 Q 60 83 64 79 M 66 77 Q 70 81 74 77" fill="none" class="pet-feather-line" stroke-width="2" stroke-linecap="round" />
+          <path d="M 51 88 Q 55 92 59 88 M 61 88 Q 65 92 69 88" fill="none" class="pet-feather-line" stroke-width="2" stroke-linecap="round" />
+
+          <!-- Tiny X-LANCE Crimson Scholar Bow-tie -->
+          <g transform="translate(60, 68)">
+            <path d="M -2 0 L -11 -5 L -11 5 Z" fill="var(--accent)" />
+            <path d="M 2 0 L 11 -5 L 11 5 Z" fill="var(--accent)" />
+            <circle cx="0" cy="0" r="3" fill="#7B1113" />
+          </g>
+
+          <!-- Cute Mini Academic Mortarboard Cap tilted playfully -->
+          <g class="pet-hat" id="petHat">
+            <g transform="translate(60, 21) rotate(-7)">
+              <polygon points="0,-10 24,-2 0,6 -24,-2" fill="#18212F" />
+              <path d="M -13 1 L -13 8 C -6 11, 6 11, 13 8 L 13 1 Z" fill="#273246" />
+              <!-- Crimson Tassel -->
+              <path d="M 0 -2 Q 15 0 18 11" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" />
+              <circle cx="18.5" cy="12.5" r="2.6" fill="var(--accent)" />
+            </g>
+          </g>
+
+          <!-- Face Facial Discs -->
+          <circle cx="44" cy="49" r="14.5" class="pet-face-ring" />
+          <circle cx="76" cy="49" r="14.5" class="pet-face-ring" />
+
+          <!-- Open Expressive Eyes (follow mouse!) -->
+          <g class="pet-eyes-open">
+            <circle cx="44" cy="49" r="10.2" fill="#FFFFFF" />
+            <circle cx="76" cy="49" r="10.2" fill="#FFFFFF" />
+            <g id="petPupilL">
+              <circle cx="45" cy="49" r="6.3" fill="#1A202C" />
+              <circle cx="47.2" cy="46.4" r="2.2" fill="#FFFFFF" />
+              <circle cx="43.2" cy="51.2" r="1.0" fill="#FFFFFF" opacity="0.8" />
+            </g>
+            <g id="petPupilR">
+              <circle cx="75" cy="49" r="6.3" fill="#1A202C" />
+              <circle cx="77.2" cy="46.4" r="2.2" fill="#FFFFFF" />
+              <circle cx="73.2" cy="51.2" r="1.0" fill="#FFFFFF" opacity="0.8" />
+            </g>
+          </g>
+
+          <!-- Happy / Sleeping Crescent Eyes -->
+          <g class="pet-eyes-closed">
+            <path d="M 36 50 Q 44 43 52 50" fill="none" stroke="#1A202C" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M 68 50 Q 76 43 84 50" fill="none" stroke="#1A202C" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+
+          <!-- Cute Round Crimson Scholar Spectacles -->
+          <circle cx="44" cy="49" r="12.2" fill="none" stroke="var(--accent)" stroke-width="1.9" opacity="0.88" />
+          <circle cx="76" cy="49" r="12.2" fill="none" stroke="var(--accent)" stroke-width="1.9" opacity="0.88" />
+          <path d="M 56.2 49 Q 60 47 63.8 49" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round" />
+
+          <!-- Rosy Cheeks -->
+          <ellipse cx="32" cy="58" rx="5.2" ry="3.1" fill="#F48A96" opacity="0.55" />
+          <ellipse cx="88" cy="58" rx="5.2" ry="3.1" fill="#F48A96" opacity="0.55" />
+
+          <!-- Cute Golden Beak -->
+          <path d="M 55.5 55.5 Q 60 53.5 64.5 55.5 L 60 63 Z" fill="#F59E0B" />
+
+          <!-- Tiny Golden Feet -->
+          <path d="M 44 106 L 41 112 M 47 106 L 47 113 M 50 106 L 52 112" stroke="#E5920A" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M 70 106 L 68 112 M 73 106 L 73 113 M 76 106 L 79 112" stroke="#E5920A" stroke-width="2.5" stroke-linecap="round" />
+
+          <!-- Thinking Props: Mini Magnifying Glass + Floating Paper -->
+          <g class="pet-prop-thinking">
+            <g transform="translate(8, 66) rotate(-10)">
+              <rect x="0" y="0" width="15" height="19" rx="2.5" fill="#ffffff" stroke="var(--accent)" stroke-width="1.5" />
+              <line x1="3.5" y1="6" x2="11.5" y2="6" stroke="var(--muted)" stroke-width="1.4" stroke-linecap="round" />
+              <line x1="3.5" y1="10" x2="11.5" y2="10" stroke="var(--muted)" stroke-width="1.4" stroke-linecap="round" />
+              <line x1="3.5" y1="14" x2="9" y2="14" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round" />
+            </g>
+            <circle cx="98" cy="72" r="9.5" fill="rgba(255,255,255,0.85)" stroke="var(--accent)" stroke-width="2.4" />
+            <line x1="104.5" y1="79" x2="112" y2="87" stroke="#7B1113" stroke-width="3.2" stroke-linecap="round" />
+          </g>
+
+          <!-- Sleeping Prop: Floating Zzz -->
+          <g class="pet-prop-sleep" fill="var(--accent)" font-family="sans-serif" font-weight="700">
+            <text x="92" y="34" font-size="11" opacity="0.85">z</text>
+            <text x="100" y="25" font-size="14" opacity="0.65">Z</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ChatGPT / Codex-style Clean Action Modal (Create/Rename Project & Delete Confirm) -->
+  <div class="modal-backdrop hidden" id="dialogBackdrop"></div>
+  <div class="dialog-modal hidden" id="dialogModal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="dialog-head">
+      <h3 id="dialogTitle">新建项目</h3>
+      <button type="button" class="icon-btn" id="btnCloseDialog" aria-label="关闭">✕</button>
+    </div>
+    <form id="dialogForm" class="dialog-body">
+      <p class="dialog-desc hidden" id="dialogDesc"></p>
+      <div class="dialog-input-wrap hidden" id="dialogInputWrap">
+        <input type="text" id="dialogInput" placeholder="输入项目名称，如：陈谐老师、语音合成专题…" autocomplete="off" />
+        <div class="dialog-quick-tags hidden" id="dialogQuickTags">
+          <button type="button" class="dialog-tag-btn" data-fill-tag="陈谐老师专题">陈谐老师专题</button>
+          <button type="button" class="dialog-tag-btn" data-fill-tag="语音合成方向">语音合成方向</button>
+          <button type="button" class="dialog-tag-btn" data-fill-tag="NLP 课程作业">NLP 课程作业</button>
+        </div>
+      </div>
+      <label class="toggle-field hidden" id="dialogCheckWrap" style="margin:10px 0 4px;">
+        <input type="checkbox" id="dialogCheck" />
+        <span id="dialogCheckLabel"></span>
+      </label>
+      <div class="dialog-footer">
+        <button type="button" class="ghost-btn" id="btnCancelDialog">取消</button>
+        <button type="submit" class="primary-btn" id="btnConfirmDialog">确定</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Subtle In-Page Status Pill -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

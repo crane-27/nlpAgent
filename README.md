@@ -1,9 +1,17 @@
-# citeAgent
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/citetrace-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/citetrace-logo-light.svg" />
+    <img alt="CiteTrace" src="docs/assets/citetrace-logo-light.svg" width="440" />
+  </picture>
+</p>
+
+# CiteTrace（`citeAgent`）
 
 > **面向真实学术影响力的可溯源学者引用调研智能体**  
 > 从学者身份消歧、代表作筛选、后续被引检索、跨版本全文语境核查、高声望引用者头衔核验，到开源生态多维分析、密码学级证据账本、离线交互 HTML/PDF 调研报告与可审计轨迹。
 >
-> **当前版本**：`0.4.0` · **最近更新**：`2026-12-12` · **自动化测试**：`303 passed`（conda `nlp` / Python 3.11） · **运行模式**：`OpenAlex-only`（全流程免 S2 Key）
+> **当前版本**：`0.5.0` · **最近更新**：`2026-12-14` · **自动化测试**：`310 passed`（conda `nlp` / Python 3.11） · **运行模式**：`OpenAlex-only`（全流程免 S2 Key）
 
 ---
 
@@ -15,15 +23,19 @@
 - **高可用全文跨版本降级链**：`local_pdf → acl_anthology_pdf → openreview_pdf → openalex_pdf → unpaywall_pdf → arxiv_pdf（含标题反查）→ core_pdf`，自动拦截 HTML 下载占位页，出版商受阻自动降级预印本。
 - **离线自包含交互 HTML / PDF 报告**：最终化自动生成 `report.html`（零外部 CDN，双击即开），内置目录、覆盖 KPI 卡片、点击 `[E####]` 侧栏原文溯源抽屉、开源生态卡片及一键打印导出 PDF。
 - **多维开源与社区生态分析（加分项 1）**：通过 `analyze_open_source_impact` 聚合 GitHub（主仓库/Star/Fork/下游复用）、HuggingFace（模型下载/数据集/Spaces）与 Hacker News 技术讨论及工程落地信号。
+- **ChatGPT 风格本地交互前端 `CiteTrace`（加分项 2）**：基于 `Starlette + Uvicorn` + 零依赖现代 ES 前端，一条命令 `python -m src web` 启动；支持极简留白/静谧暗黑双主题、自然语言输入直接开跑、可隐藏历史会话侧边栏、左下角可视化设置弹窗（密钥仅保存至本机忽略文件）、SSE 实时思考与自主决策过程、内联消歧确认、交互式 SVG 引用关系图谱、点击 `[E####]` 侧滑原文溯源抽屉与一键导出。
 - **可复现评测基准与离线记分卡（加分项 3）**：内置 F5-TTS 12 篇 / 24 题冻结基准（SHA-256 锁 PDF），支持全文消融、通用智能体对照、7 类引用意图多标签评测、组员盲审 Cohen's κ 一致性与端到端离线自动记分卡。
 
 ---
 
 ## 1. 当前状态
 
-### 1.1 已完成（v0.4.0）
+### 1.1 已完成（v0.5.0）
 
-- **全链路核心能力与阶段 A 必做项**：
+- **加分项 2（ChatGPT 风格本地 Web 前端 `CiteTrace`）**：
+  - 零新增依赖复用 `Starlette + Uvicorn`，通过 `python -m src web` 启动本地服务（默认 `http://127.0.0.1:8000`）。
+  - 支持自然语言输入直接解析并启动后台调研（`src/web/query_parser.py`）、SSE 实时展示 9 阶段进度与自主决策卡片（`src/web/runner.py`）、同名学者内联消歧续跑、4 视图工作区（调研报告 / 交互式 SVG 引用关系图谱 / 开源生态与快速单篇查询 / 证据表与离线记分卡）、点击 `[E####]` 右侧滑出原文溯源抽屉、可隐藏历史会话侧边栏，以及左下角设置弹窗（`config.local.json` + 本机 gitignored `.citeagent.secrets.json` 脱敏管理）。
+- **全链路核心能力与阶段 A 必做项（v0.4.0）**：
   - 真实端到端已跑通一次（`runs/ses_e2e002`，ORCID 精确匹配陈谐，代表作 F5-TTS，`state=completed`，`verify_session` 返回 `ok: true`）。
   - OpenAlex `list_citations` 启用服务端按被引/年份排序，不再受限于默认前 200 条。
   - 作者角色策略双轨制：代表作筛选默认采用方案 C 且支持 `scope.work_author_role_policy` 可配；引用论文高影响力核验纳入通讯作者，标注 `role` 与 `coauthor_caveat`，`evidence.csv` 扩充至 34 列。
@@ -38,11 +50,10 @@
 - **加分项 3（系统评测与对照实验）**：
   - 已完成 `eval/f5tts_grounding_v1` 全文访问消融（20.8% → 100%）与通用工具型智能体对照（声明位置回查率 87.5% → 100%，总 token 节省 34.3%）。
   - 补齐 7 类引用意图多标签评测与表述克制诊断（`src/eval_metrics.py`、`run_intent_eval.py`、`intent_ground_truth.jsonl`）、组员盲审与 Cohen's κ 一致性工具（`review_agreement.py`）以及端到端离线自动记分卡（`python -m src evaluate`）。
-- **自动化测试**：在 conda `nlp` 环境下 **303 passed**（`test/` + `eval/f5tts_grounding_v1/test_evidence_ids.py`）。
+- **自动化测试**：在 conda `nlp` 环境下 **310 passed**（`test/` 含 `test/test_web.py` + `eval/f5tts_grounding_v1/test_evidence_ids.py`）。
 
 ### 1.2 后续待推进项
 
-- **交互式 Web 看板（加分项 2）**：计划最后统一构建本地 Web 交互界面（含 Key/邮箱配置窗口、进度面板、高影响力引用者关系图谱与证据溯源）。
 - **多篇代表作真实运行与提交产物固化**：以授课老师为输入跑通 `max_works=2~3` 的完整真实运行（开启头衔核验与 `include_ecosystem=true`），留存脱敏原始输出并附人工核查修正表。
 - **人工交叉复核与最终提交材料**：由第二位组员完成 `review_agreement.py` 盲审计算 Cohen's κ，撰写 6–8 页课程设计报告 PDF 与课堂答辩 PPT。
 

@@ -6,4 +6,8 @@ runs
 *pytest*
 
 config.local.json
+.citeagent.secrets.json
+.citeagent.ui.json
+.citeagent.models.json
+.citeagent.projects.json
 *.pdf

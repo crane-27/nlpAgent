@@ -12,6 +12,7 @@ from .errors import (
     InternalError,
     InvalidArgument,
     NotFound,
+    RateLimited,
     UpstreamError,
 )
 from .models import (
@@ -26,6 +27,7 @@ from .tool_loop import ToolLoop, ToolLoopResult
 from ..mcp_tools.ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..mcp_tools.report_rules import POSITIVE_RELATIONS, validate_report
 from ..mcp_tools.search.prestige import COAUTHOR_CAVEAT_ZH
+from ..skills import load_skill
 from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
 
 EVIDENCE_CSV_COLUMNS = [
@@ -186,6 +188,45 @@ def _extract_candidates(tool_results: list[dict[str, Any]]) -> list[ScholarCandi
     return list(found.values())
 
 
+def _extract_search_error(tool_results: list[dict[str, Any]]) -> CiteAgentError | None:
+    """Return the root upstream/rate-limit error when scholar search failed."""
+    rate_limit_err: RateLimited | None = None
+    upstream_err: UpstreamError | None = None
+    for entry in tool_results:
+        tool = entry.get("tool")
+        if tool not in {"search_scholars", "get_scholar"}:
+            continue
+        payload = entry.get("payload")
+        if not isinstance(payload, dict) or payload.get("ok") is not False:
+            continue
+        err = payload.get("error")
+        if not isinstance(err, dict):
+            continue
+        code = str(err.get("code") or "").upper()
+        message = str(err.get("message") or "").strip()
+        details = err.get("details") if isinstance(err.get("details"), dict) else {}
+        retry_after = err.get("retry_after_s")
+        if code == "RATE_LIMITED":
+            wait_hint = ""
+            if isinstance(retry_after, (int, float)) and retry_after > 0:
+                if retry_after >= 3600:
+                    wait_hint = f"（预计 {retry_after / 3600:.1f} 小时后重置）"
+                elif retry_after >= 60:
+                    wait_hint = f"（约 {retry_after / 60:.0f} 分钟后重置）"
+            rate_limit_err = RateLimited(
+                f"OpenAlex 触发限流（HTTP 429）{wait_hint}，建议在左下角「设置 → 数据源与密钥」中填写免费的 OpenAlex API Key 后重试",
+                retry_after_s=float(retry_after) if isinstance(retry_after, (int, float)) else None,
+                details=details,
+            )
+            break
+        if upstream_err is None and code in {"UPSTREAM_ERROR", "TIMEOUT", "REQUEST_TIMEOUT"}:
+            upstream_err = UpstreamError(
+                f"学者检索上游接口异常（{code}）：{message or '请稍后重试'}",
+                details=details,
+            )
+    return rate_limit_err or upstream_err
+
+
 def _select(ctx: PhaseContext, candidate: ScholarCandidate) -> PhaseOutcome:
     ctx.selected_scholar = candidate
     ctx.status.selected_scholar = candidate
@@ -270,14 +311,26 @@ class ResolvingScholarPhase:
                     candidates,
                     str(reason) if reason else "候选不唯一，需要人工消歧",
                 )
+            search_err = _extract_search_error(result.tool_results)
+            if search_err is not None:
+                return PhaseOutcome.fail(search_err)
             return PhaseOutcome.fail(
                 NotFound("search_scholars returned no candidates", details={"scholar": ctx.request.scholar.name})
             )
 
-        return self._fallback(ctx, candidates)
+        return self._fallback(ctx, candidates, tool_results=result.tool_results)
 
-    def _fallback(self, ctx: PhaseContext, candidates: list[ScholarCandidate]) -> PhaseOutcome:
+    def _fallback(
+        self,
+        ctx: PhaseContext,
+        candidates: list[ScholarCandidate],
+        *,
+        tool_results: list[dict[str, Any]] | None = None,
+    ) -> PhaseOutcome:
         if not candidates:
+            search_err = _extract_search_error(tool_results or [])
+            if search_err is not None:
+                return PhaseOutcome.fail(search_err)
             return PhaseOutcome.fail(
                 NotFound("search_scholars returned no candidates", details={"scholar": ctx.request.scholar.name})
             )
@@ -2016,25 +2069,7 @@ class WritingReportPhase:
     allowed_tools = {"write_report", "read_report", "edit_report"}
 
     def __init__(self) -> None:
-        self.system_prompt = (
-            "你是一名学术综述写作者。请使用 write_report 写入报告，并用 read_report / "
-            "edit_report 自查与修改。报告中的每个实质性结论都要带 [E####] 引用，"
-            "引用必须来自当前 session 的 evidence.json；不要编造引用。"
-            "同一篇引用论文的多处引用或不同版本不重复计为多份独立支持，统计请以唯一引用论文数为准。\n"
-            "报告章节结构必须为：\n"
-            "1 调研范围与方法\n"
-            "2 学者消歧与代表作（交代代表作筛选规则与作者角色策略）\n"
-            "3 逐篇被引分析（每篇代表作使用 3.x.1 检索覆盖、3.x.2 实质性正向、"
-            "3.x.3 背景/局限/数据复用、3.x.4 未核查/限制）\n"
-            "4 高影响力引用者观察（可整节省略；若填写，须带 [E####] 并注明作者署名角色如第一作者/"
-            "通讯作者/共同作者及“共著参与不等同于个人显性评价”的边界说明；仅当 "
-            "evidence.author_assessment.prestige_verifications 中存在由工具核实且置信度为 "
-            "high/medium 的头衔时方可写明诺奖/图灵奖/院士/Fellow 及核验链接，否则只能使用 "
-            "OpenAlex 指标代理，禁止臆测头衔）\n"
-            "5 覆盖统计与限制\n"
-            "6 证据表\n"
-            "第 7 节人工分析不要生成。"
-        )
+        self.system_prompt = load_skill("academic_report_writer")
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
         evidence_summary: Any = []
@@ -2104,7 +2139,11 @@ class WritingReportPhase:
             + eco_block
             + "\n\n可用证据：\n"
             + json_dumps(evidence_summary, pretty=True)
-            + "\n\n请写入包含第 1-6 节的 report.md，第 7 节不要写。"
+            + "\n\n写作要求提醒：\n"
+            + "1. 请严格遵循内置学术写作规范（Academic Report Writer Skill），行文自然流畅，切勿把 JSON 字段名或调试词汇写入正文；\n"
+            + "2. 每篇代表作的 `#### 3.x.1 影响力摘要与检索覆盖` 开头必须给出一段 150–260 字的「单篇影响力摘要」引用块，以“本次结论严格限定于实际核查材料。”收尾；\n"
+            + "3. 多个证据编号请用 `[E0006、E0014]` 规范分隔，切勿粘连；\n"
+            + "4. 请写入包含第 1-6 节的 report.md，第 7 节不要写。"
         )
         loop = ToolLoop(
             llm=ctx.llm,

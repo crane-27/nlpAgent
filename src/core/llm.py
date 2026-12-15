@@ -87,6 +87,8 @@ class LLMClient:
         self.budget = budget
         self._session_id = session_id
         self.reasoning_mode = reasoning_mode or config.reasoning_replay
+        self._reasoning_effort_unsupported = False
+        self._temperature_unsupported = False
         if client is not None:
             self._client = client
         else:
@@ -142,10 +144,17 @@ class LLMClient:
             "messages": messages,
             "extra_headers": headers,
         }
-        if self.config.temperature is not None:
+        if self.config.temperature is not None and not self._temperature_unsupported:
             kwargs["temperature"] = self.config.temperature
         if self.config.max_completion_tokens is not None:
             kwargs["max_completion_tokens"] = self.config.max_completion_tokens
+        active_effort = (
+            self.config.reasoning_effort
+            if not self._reasoning_effort_unsupported
+            else None
+        )
+        if active_effort is not None:
+            kwargs["reasoning_effort"] = active_effort
         if tools:
             kwargs["tools"] = tools
             if tool_choice is not None:
@@ -158,16 +167,39 @@ class LLMClient:
             "messages": copy.deepcopy(messages),
             "tools": copy.deepcopy(tools) if tools else None,
             "tool_choice": tool_choice if tools else None,
-            "temperature": self.config.temperature,
+            "temperature": kwargs.get("temperature"),
             "max_completion_tokens": self.config.max_completion_tokens,
             "reasoning_mode": self.reasoning_mode,
+            "reasoning_effort": active_effort,
         }
 
         started = time.monotonic()
-        try:
-            response = await self._client.chat.completions.create(**kwargs)
-        except Exception as exc:  # noqa: BLE001 - mapped to the frozen error table
-            raise self._map_exception(exc) from exc
+        response = None
+        for _attempt in range(3):
+            try:
+                response = await self._client.chat.completions.create(**kwargs)
+                break
+            except openai.BadRequestError as exc:
+                msg = str(exc).lower()
+                if "reasoning_effort" in kwargs and "reasoning_effort" in msg:
+                    if kwargs["reasoning_effort"] == "xhigh":
+                        kwargs["reasoning_effort"] = "high"
+                        request_log["reasoning_effort"] = "high"
+                        continue
+                    self._reasoning_effort_unsupported = True
+                    kwargs.pop("reasoning_effort", None)
+                    request_log["reasoning_effort"] = None
+                    continue
+                if "temperature" in kwargs and "temperature" in msg:
+                    self._temperature_unsupported = True
+                    kwargs.pop("temperature", None)
+                    request_log["temperature"] = None
+                    continue
+                raise self._map_exception(exc) from exc
+            except Exception as exc:  # noqa: BLE001 - mapped to the frozen error table
+                raise self._map_exception(exc) from exc
+        if response is None:
+            raise LLMError.from_code(ErrorCode.INVALID_ARGUMENT, "LLM rejected the request after parameter fallback")
         duration_ms = int((time.monotonic() - started) * 1000)
 
         if self.budget is not None:

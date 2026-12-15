@@ -19,7 +19,7 @@ import re
 from typing import Any, Mapping, Sequence
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-_EVIDENCE_REF_RE = re.compile(r"\[E(\d{4,})\]")
+_EVIDENCE_GROUP_RE = re.compile(r"\[(E\d{4,}(?:\s*[,，、]\s*E\d{4,})*)\]")
 _LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 _INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 _BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
@@ -56,14 +56,16 @@ def _render_inline(text: str) -> str:
     escaped = _BOLD_RE.sub(r"<strong>\1</strong>", escaped)
     escaped = _ITALIC_RE.sub(r"<em>\1</em>", escaped)
 
-    # Evidence chips [E0001]
-    escaped = _EVIDENCE_REF_RE.sub(
-        lambda m: (
-            f'<button type="button" class="ev-chip" data-eid="E{m.group(1)}" '
-            f'onclick="openEvidence(\'E{m.group(1)}\')">[E{m.group(1)}]</button>'
-        ),
-        escaped,
-    )
+    # Evidence chips [E0001] or [E0001、E0002]
+    def _expand_chips(match: re.Match[str]) -> str:
+        eids = [tok.strip() for tok in re.split(r"[,，、]", match.group(1)) if tok.strip()]
+        return " ".join(
+            f'<button type="button" class="ev-chip" data-eid="{eid}" '
+            f'onclick="openEvidence(\'{eid}\')">[{eid}]</button>'
+            for eid in eids
+        )
+
+    escaped = _EVIDENCE_GROUP_RE.sub(_expand_chips, escaped)
 
     for idx, snippet in enumerate(code_slots):
         escaped = escaped.replace(f"\x00CODE{idx}\x00", snippet)
@@ -255,8 +257,15 @@ def _render_ecosystem_section(ecosystem: Sequence[Mapping[str, Any]]) -> str:
             )
         if hn:
             metrics_bits.append(f"<span><strong>Hacker News 讨论:</strong> {len(hn)} 条</span>")
+        cat_labels = {
+            "inference_runtime": "🚀 推理加速/运行时",
+            "deployment_packaging": "📦 服务化/工程封装",
+            "workflow_plugin": "🧩 工作流/应用插件",
+            "edge_or_realtime": "⚡ 端侧/实时流式",
+            "fine_tune_or_derivative": "🔧 微调/衍生模型",
+        }
         tags_html = "".join(
-            f'<span class="tag">{html.escape(str(sig.get("category") or ""))} ({int(sig.get("count") or 0)})</span>'
+            f'<span class="tag">{html.escape(cat_labels.get(str(sig.get("category") or ""), str(sig.get("category") or "")))} ({int(sig.get("count") or 0)})</span>'
             for sig in ind
             if isinstance(sig, Mapping)
         )
@@ -621,12 +630,20 @@ def render_report_html(
       .article {{ padding: 20px; }}
     }}
     @media print {{
-      body {{ background: #fff; }}
+      @page {{ margin: 14mm 14mm 16mm; size: A4; }}
+      body {{ background: #fff; font-size: 10.5pt; line-height: 1.65; color: #111827; }}
       .toc, .print-btn, .drawer, .drawer-backdrop {{ display: none !important; }}
-      .layout {{ display: block; padding: 0; margin: 0; }}
+      .layout {{ display: block; padding: 0; margin: 0; max-width: none; }}
       .article {{ border: none; box-shadow: none; padding: 0; }}
-      .kpi-grid {{ margin: 12px 0; padding: 0; }}
-      .topbar {{ background: #1e3a8a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+      .article h1, .article h2, .article h3, .article h4 {{ break-after: avoid; page-break-after: avoid; }}
+      .article blockquote, .article tr, .kpi-card, .eco-card {{ break-inside: avoid; page-break-inside: avoid; }}
+      .kpi-grid {{ margin: 10px 0 14px; padding: 0; max-width: none; gap: 8px; }}
+      .kpi-card {{ box-shadow: none; padding: 8px 10px; }}
+      .eco-section {{ padding: 0; margin: 10px 0 14px; max-width: none; }}
+      .eco-card {{ box-shadow: none; padding: 10px 14px; }}
+      .topbar {{ background: #1e3a8a !important; padding: 16px 20px; border-radius: 8px; margin-bottom: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+      .ev-chip {{ border-color: #93c5fd; background: #eff6ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+      a {{ color: #1d4ed8; text-decoration: none; }}
     }}
   </style>
 </head>

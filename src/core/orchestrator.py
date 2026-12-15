@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Mapping, Protocol
 
 from .budget import BudgetTracker
-from ..config import AppConfig
+from ..config import AppConfig, LLMConfig
 from .errors import (
     CiteAgentError,
     ErrorCode,
@@ -72,6 +72,10 @@ class PhaseContext:
     selected_scholar: ScholarCandidate | None = None
     citations: dict[str, Any] = field(default_factory=dict)
     state: dict[str, Any] = field(default_factory=dict)
+    phase_llms: dict[Phase, LLMClient] = field(default_factory=dict)
+
+    def llm_for(self, phase: Phase) -> LLMClient:
+        return self.phase_llms.get(phase, self.llm)
 
     def set_phase(self, phase: Phase, message: str | None = None) -> None:
         self.status.phase = phase
@@ -183,10 +187,14 @@ class Orchestrator:
         *,
         llm: LLMClient | None = None,
         mcp: MCPClient | None = None,
+        phase_llm_configs: Mapping[Phase, LLMConfig] | None = None,
+        phase_llms: Mapping[Phase, LLMClient] | None = None,
     ) -> None:
         self.config = config
         self._llm = llm
         self._mcp = mcp
+        self._phase_llm_configs: dict[Phase, LLMConfig] = dict(phase_llm_configs or {})
+        self._phase_llms: dict[Phase, LLMClient] = dict(phase_llms or {})
         self._handlers: dict[Phase, PhaseHandler] = {}
         self._last_session_id: str | None = None
         self._register_defaults()
@@ -305,6 +313,8 @@ class Orchestrator:
                             "1" if self.config.ecosystem_enabled else "0"
                         ),
                     }
+                    if self.config.s2_api_key:
+                        env_overrides["S2_API_KEY"] = self.config.s2_api_key
                     if self.config.openalex_api_key:
                         env_overrides["OPENALEX_API_KEY"] = self.config.openalex_api_key
                     if self.config.openalex_mailto:
@@ -340,6 +350,17 @@ class Orchestrator:
                 ctx.llm = llm  # type: ignore[assignment]
                 ctx.mcp = mcp  # type: ignore[assignment]
                 ctx.citations = citations
+                # Instantiate dedicated per-phase LLM clients (e.g., Gemini for WRITING_REPORT)
+                # sharing the same session budget tracker.
+                resolved_phase_llms: dict[Phase, LLMClient] = dict(self._phase_llms)
+                for phase_key, phase_cfg in self._phase_llm_configs.items():
+                    if phase_key not in resolved_phase_llms:
+                        resolved_phase_llms[phase_key] = LLMClient(
+                            phase_cfg,
+                            budget=budget,
+                            session_id=sid,
+                        )
+                ctx.phase_llms = resolved_phase_llms
             except CiteAgentError as exc:
                 return self._fail(ctx, exc)
             except Exception as exc:  # noqa: BLE001 - config/init failures become FAILED
@@ -359,12 +380,30 @@ class Orchestrator:
                 if handler is None:
                     return self._fail(ctx, PhaseNotImplemented(phase.value))
 
+                default_llm = ctx.llm
+                active_phase_llm = ctx.phase_llms.get(phase)
+                if active_phase_llm is not None:
+                    ctx.llm = active_phase_llm
+                    model_label = getattr(
+                        getattr(active_phase_llm, "config", None), "model", None
+                    )
+                    if model_label:
+                        store.append_event(
+                            {
+                                "type": "state",
+                                "state": status.state,
+                                "phase": phase,
+                                "message": f"切换专用模型 {model_label} 执行 {phase.value}",
+                            }
+                        )
                 try:
                     outcome = await handler.run(ctx)
                 except CiteAgentError as exc:
                     return self._fail(ctx, exc)
                 except Exception as exc:  # noqa: BLE001 - surface as a session failure
                     return self._fail(ctx, InternalError(f"{type(exc).__name__}: {exc}"))
+                finally:
+                    ctx.llm = default_llm
 
                 status.budget = budget.to_status()
                 if ctx.selected_scholar is not None:

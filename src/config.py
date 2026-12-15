@@ -35,6 +35,7 @@ class LLMConfig(ConfigModel):
     max_retries: int = Field(default=2, ge=0, le=10)
     temperature: float | None = Field(default=0.2, ge=0, le=2)
     max_completion_tokens: int | None = Field(default=None, ge=1)
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"] | None = None
 
     def resolve_api_key(self) -> str | None:
         value = os.environ.get(self.api_key_env)
@@ -139,7 +140,7 @@ class AppConfig(ConfigModel):
     cache_dir: str = "cache"
     local_pdf_dir: str = ""
     max_tool_result_chars: int = Field(default=20_000, ge=500)
-    max_agent_steps: int = Field(default=12, ge=1, le=100)
+    max_agent_steps: int = Field(default=60, ge=1, le=300)
 
     _base_dir: Path = PrivateAttr(default_factory=Path.cwd)
 
@@ -161,6 +162,11 @@ class AppConfig(ConfigModel):
         return path if path.is_absolute() else self._base_dir / path
 
     @property
+    def s2_api_key(self) -> str:
+        key_env = self.providers.s2.api_key_env or "S2_API_KEY"
+        return os.environ.get(key_env) or ""
+
+    @property
     def s2_enabled(self) -> bool:
         """Whether Semantic Scholar may be called at all.
 
@@ -169,8 +175,7 @@ class AppConfig(ConfigModel):
         still explicitly disable S2.
         """
 
-        key_env = self.providers.s2.api_key_env or "S2_API_KEY"
-        return bool(self.providers.s2.enabled and os.environ.get(key_env))
+        return bool(self.providers.s2.enabled and self.s2_api_key)
 
     @property
     def openalex_api_key(self) -> str:

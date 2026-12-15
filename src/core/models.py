@@ -103,14 +103,14 @@ class Scope(StrictModel):
 
 
 class Budget(StrictModel):
-    max_wall_minutes: float = Field(default=30, gt=0)
-    max_llm_calls: int = Field(default=80, ge=0)
-    max_llm_tokens: int = Field(default=500_000, ge=0)
-    max_tool_calls: int = Field(default=400, ge=0)
-    max_triage_llm_calls: int = Field(default=30, ge=0)
-    max_s2_requests: int = Field(default=300, ge=0)
-    max_openalex_usd: float = Field(default=0.5, ge=0)
-    max_arxiv_requests: int = Field(default=50, ge=0)
+    max_wall_minutes: float = Field(default=360, gt=0)
+    max_llm_calls: int = Field(default=1000, ge=0)
+    max_llm_tokens: int = Field(default=100_000_000, ge=0)
+    max_tool_calls: int = Field(default=3000, ge=0)
+    max_triage_llm_calls: int = Field(default=200, ge=0)
+    max_s2_requests: int = Field(default=2000, ge=0)
+    max_openalex_usd: float = Field(default=20.0, ge=0)
+    max_arxiv_requests: int = Field(default=500, ge=0)
 
 
 class SessionRequest(StrictModel):
