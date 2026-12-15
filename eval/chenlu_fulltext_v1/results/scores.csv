@@ -1,0 +1,662 @@
+﻿arm,sample_id,claim_id,claim,expected,verdict,status,quote_matches,source,page,evidence_id,evidence_error,quote,reason,llm_calls,llm_tokens,tool_calls,duration_s
+abstract,C01,C01-A,这篇分类综述在列举 WebSRC 时将它归为忽略文档版面的非结构化纯文本阅读理解。,contradicted,unknown,unknown,,none,,,,,现有摘要片段未提及 WebSRC 的归类或版面处理方式，找不到足以支持或反驳该主张的证据。,1,884,0,5.24
+fulltext,C01,C01-A,这篇分类综述在列举 WebSRC 时将它归为忽略文档版面的非结构化纯文本阅读理解。,contradicted,contradicted,correct,True,fulltext,9,S008,,"on from tables, as in WikiTableQuestions [219]
+and TableQA [291]. At least two such resources have supporting annotations for attention supervision: SQL queries
+in WikiSQL [326], operand information in WikiOps [58]. Most of them are based on Wikipedia, where the tables are
+relatively simple, but AIT-QA [142] presents more complex tables from airline industry. Another direction bridging text
+with visual modality is RC for structured text, which takes into account the layout of the document (e.g. WebSRC [55]).
+Structured knowledge. Open-domain QA with a structured knowledge source is an alternative to looking for
+answers in text corpora, except that in this case, the model has to explicitly “interpret” the question by converting it to
+a query (e.g. by mapping the text to a triplet of entities and relation, as in WikiReading [126]). The questions can be
+composed based on the target structured information, as in SimpleQuestions [35] or Event-QA [69]. The process is
+reversed in FreebaseQA [137],",该段明确将 WebSRC 归入“结构文本阅读理解”，并指出它考虑文档版面（layout），与“忽略版面的非结构化纯文本”正相反。,2,4203,2,7.58
+abstract,C01,C01-B,这篇分类综述把 WebSRC 作为考虑文档版面的结构化文本阅读理解例子。,supported,unknown,unknown,,none,,,,,提供的摘要片段只概述综述范围和分类体系，未提及 WebSRC 或将其作为考虑文档版面的结构化文本阅读理解实例。,1,818,0,4.0
+fulltext,C01,C01-B,这篇分类综述把 WebSRC 作为考虑文档版面的结构化文本阅读理解例子。,supported,supported,correct,True,fulltext,9,S008,,"ering and Reading Comprehension
+9
+Semi-structured text. A fast-growing area is QA based on information from tables, as in WikiTableQuestions [219]
+and TableQA [291]. At least two such resources have supporting annotations for attention supervision: SQL queries
+in WikiSQL [326], operand information in WikiOps [58]. Most of them are based on Wikipedia, where the tables are
+relatively simple, but AIT-QA [142] presents more complex tables from airline industry. Another direction bridging text
+with visual modality is RC for structured text, which takes into account the layout of the document (e.g. WebSRC [55]).
+Structured knowledge. Open-domain QA with a structured knowledge source is an alternative to looking for
+answers in text corpora, except that in this case, the model has to explicitly “interpret” the question by converting it to
+a query (e.g. by mapping the text to a triplet of entities and relation, as in WikiReading [126]). The questions can be
+composed based on the target structured information, as in SimpleQuestions [35] or Event-QA [69]. The process is
+reversed in FreebaseQA [137], which collects independently authored Trivia questions and filters them to identify the
+subset that",该片段明确写道，连接文本与视觉模态的另一方向是考虑文档版面的结构化文本阅读理解，并以 WebSRC 为例，与主张一致。,2,3642,1,5.25
+abstract,C02,C02-A,SlideVQA 在相关工作中将 WebSRC 列入只需要一张相关图像即可获得全部作答信息的一类工作。,supported,unknown,unknown,,none,,,,,所给摘要片段仅说明多数现有数据集聚焦单张图像，未提及 WebSRC，也没有说明 SlideVQA 在相关工作中如何归类 WebSRC，因此找不到足以支撑或反驳该主张的证据。,1,900,0,4.45
+fulltext,C02,C02-A,SlideVQA 在相关工作中将 WebSRC 列入只需要一张相关图像即可获得全部作答信息的一类工作。,supported,supported,correct,True,fulltext,2,S008,,"denotes
+an annotated arithmetic expression to derive the final answer. The slide deck can be viewed at https://www.slideshare.net/
+mslgroup/mediainsights-evolving-sources-of-news-for-media.
+• Our model outperformed existing state-of-the-art QA
+models on SlideVQA, but its performance is still below
+that of humans by a large margin.
+Related Work
+Datasets for VQA on document images.
+Document
+VQA is the task of answering questions about document
+images, and some useful datasets have been published,
+such as DocVQA (Mathew, Karatzas, and Jawahar 2021),
+VisualMRC (Tanaka, Nishida, and Yoshida 2021), Web-
+SRC (Chen et al. 2021), and InfographicVQA (Mathew et al.
+2022). The task assumes that the datasets have a single rele-
+vant image, containing all the facts required to answer.
+The work most related to ours is DocCVQA (Tito,
+Karatzas, and Valveny 2021), wherein a large collection of
+document images is used to answer a given question. Our
+dataset differs from DocCVQA, as follows. First, Slide-
+VQA consists of 14.5k questions, wheres DocCVQA pro-
+vides only 20 questions. Second, SlideVQA requires multi-
+hop reasoning over multiple slides to find the answer, while
+DocCVQA requires only single-hop re",该段先列出 WebSRC 等文档 VQA 数据集，并接着说明这类任务假定数据集只有一张相关图像、该图像包含作答所需的全部事实，正对应其被归入单图像类工作。,2,5109,2,7.05
+abstract,C02,C02-B,SlideVQA 在相关工作中把 WebSRC 归入必须跨多张相关图像才能获得全部作答信息的一类工作。,contradicted,unknown,unknown,,none,,,,,所给材料仅包含 SlideVQA 的摘要片段，未提及 WebSRC，也未说明其在相关工作中的归类，因此无法判断该主张。,1,868,0,4.44
+fulltext,C02,C02-B,SlideVQA 在相关工作中把 WebSRC 归入必须跨多张相关图像才能获得全部作答信息的一类工作。,contradicted,contradicted,correct,True,fulltext,2,S008,,"denotes
+an annotated arithmetic expression to derive the final answer. The slide deck can be viewed at https://www.slideshare.net/
+mslgroup/mediainsights-evolving-sources-of-news-for-media.
+• Our model outperformed existing state-of-the-art QA
+models on SlideVQA, but its performance is still below
+that of humans by a large margin.
+Related Work
+Datasets for VQA on document images.
+Document
+VQA is the task of answering questions about document
+images, and some useful datasets have been published,
+such as DocVQA (Mathew, Karatzas, and Jawahar 2021),
+VisualMRC (Tanaka, Nishida, and Yoshida 2021), Web-
+SRC (Chen et al. 2021), and InfographicVQA (Mathew et al.
+2022). The task assumes that the datasets have a single rele-
+vant image, containing all the facts required to answer.
+The work most related to ours is DocCVQA (Tito,
+Karatzas, and Valveny 2021), wherein a large collection of
+document images is used to answer a given question. Our
+dataset differs from DocCVQA, as follows. First, Slide-
+VQA consists of 14.5k questions, wheres DocCVQA pro-
+vides only 20 questions. Second, SlideVQA requires multi-
+hop reasoning over multiple slides to find the answer, while
+DocCVQA requires only single-hop re","该片段在相关工作里将 WebSRC 与 DocVQA、VisualMRC 等并列为""假定只有单张相关图像、包含作答所需的全部事实""的数据集，与""必须跨多张图像""的主张直接冲突。",2,4118,1,5.77
+abstract,C03,C03-A,WebAgent 的表 6 报告的是在 WebSRC 测试集上的评测。,contradicted,unknown,unknown,,none,,,,,所给摘要片段没有提到表 6 或 WebSRC 测试集，无法据此确认或否定该主张。,1,856,0,2.97
+fulltext,C03,C03-A,WebAgent 的表 6 报告的是在 WebSRC 测试集上的评测。,contradicted,contradicted,correct,True,fulltext,20,S013,,".95
+85.28
+85.9
+90.82
+80.6
+MarkupLM
+TIE
+WebAgent
+Figure 8: The performance comparison on different types of websites in WebSRC dev set.
+Models
+EM
+F1
+T-PLM (Chen et al., 2021b)
+61.67
+69.85
+H-PLM (Chen et al., 2021b)
+70.12
+74.14
+V-PLM (Chen et al., 2021b)
+73.22
+76.16
+MarkupLM-Large (Li et al., 2021b)
+74.43
+80.54
+TIE-Large (Zhao et al., 2022)
+81.66
+86.24
+Flan-U-PaLM
+40.01
+47.56
+HTML-T5-Large
+73.09
+76.66
+HTML-T5-XL
+74.73
+78.73
+WebAgent
+75.50
+85.75
+WebAgent (oracle)
+76.91
+86.64
+Table 6: Evaluation on WebSRC (Chen et al., 2021b) with dev set. WebAgent, our collaborative LLMs, enhances
+the performance from both single generalist (Flan-U-PaLM) or specialist LLMs (HTML-T5). WebAgent (oracle)
+uses oracle snippets that are guaranteed to include the answers, instead of those predicted by ﬁnetuned HTML-T5.
+20",表 6 的标题明确说明是在 WebSRC 的 dev set（开发集）上评测，而不是测试集。,2,6500,2,6.84
+abstract,C03,C03-B,WebAgent 的表 6 报告的是在 WebSRC 开发集上的评测。,supported,unknown,unknown,,none,,,,,所提供的摘要片段仅提及 WebAgent 在 MiniWoB 和 Mind2Web 上的评测，未涉及表 6 或 WebSRC 开发集，因此无法判断该主张。,1,929,0,3.66
+fulltext,C03,C03-B,WebAgent 的表 6 报告的是在 WebSRC 开发集上的评测。,supported,supported,correct,True,fulltext,20,S013,,"pes of websites in WebSRC dev set.
+Models
+EM
+F1
+T-PLM (Chen et al., 2021b)
+61.67
+69.85
+H-PLM (Chen et al., 2021b)
+70.12
+74.14
+V-PLM (Chen et al., 2021b)
+73.22
+76.16
+MarkupLM-Large (Li et al., 2021b)
+74.43
+80.54
+TIE-Large (Zhao et al., 2022)
+81.66
+86.24
+Flan-U-PaLM
+40.01
+47.56
+HTML-T5-Large
+73.09
+76.66
+HTML-T5-XL
+74.73
+78.73
+WebAgent
+75.50
+85.75
+WebAgent (oracle)
+76.91
+86.64
+Table 6: Evaluation on WebSRC (Chen et al., 2021b) with dev set. WebAgent, our collaborative LLMs, enhances
+the performance from both single generalist (Flan-U-PaLM) or specialist LLMs (HTML-T5). WebAgent (oracle)
+uses oracle snippets that are guaranteed to include the answers, instead of those predicted by ﬁnetuned HTML-T5.
+20","表 6 的题注明确写着“Evaluation on WebSRC (Chen et al., 2021b) with dev set”，也就是说，表 6 报告的是在 WebSRC 开发集上的评测结果。",2,5919,2,6.25
+abstract,C04,C04-A,MMLONGBENCH-DOC 将 WebSRC 标为未采用，给出的理由包括网页截图并非长上下文文档。,supported,unknown,unknown,,none,,,,,提供的摘要片段只说明 MMLongBench-Doc 基于长篇 PDF 文档构建，未提及 WebSRC，也未说明将其标为未采用或相关理由，因此无法判断该主张。,1,1115,0,3.81
+fulltext,C04,C04-A,MMLONGBENCH-DOC 将 WebSRC 标为未采用，给出的理由包括网页截图并非长上下文文档。,supported,supported,correct,True,fulltext,15,S014,,"ng-context documents
+TAT-QA [15]
+✗
+Repetitive with some documents/questions in FinanceBench
+PWC [22]
+✗
+Repetitive with our self-annotated questions from academic papers
+PaperQA [56]
+✗
+Repetitive with our self-annotated questions from academic papers
+TextbookQA [61]
+✗
+Low document-relevance; Over-simple
+PlotQA [62]
+✗
+Repetitive with our self-annotated questions from academic papers and research reports
+VisualMRC [63]
+✗
+Human performance reached; Website screenshots are not long-context documents
+WebSRC [64]
+✗
+Human performance reached; Website screenshots are not long-context documents
+VisualWebBench [21]
+✗
+Human performance reached; Website screenshots are not long-context documents
+PDFTriage [23]
+✗
+Not publicly available
+DUDE: We first filter all documents over 15 pages in the validation set of the original dataset,
+resulting in 87 documents. From these, we randomly sample 23 to include as a component of our
+benchmark documents.
+SlideVQA: We download slide decks in the test set by following",该表将 WebSRC 标为 ✗（未采用），并在理由中写明“Website screenshots are not long-context documents”。,2,8528,2,8.2
+abstract,C04,C04-B,MMLONGBENCH-DOC 在数据来源筛选表中将 WebSRC 标为纳入，并视网页截图为长上下文文档。,contradicted,unknown,unknown,,none,,,,,摘要仅说明该基准基于130份长篇PDF文档构建，未提及WebSRC、数据来源筛选表或网页截图的纳入情况，因此无法核实该主张。,1,1504,0,7.88
+fulltext,C04,C04-B,MMLONGBENCH-DOC 在数据来源筛选表中将 WebSRC 标为纳入，并视网页截图为长上下文文档。,contradicted,contradicted,correct,True,fulltext,15,S014,,"✗
+Repetitive with our self-annotated questions from academic papers
+PaperQA [56]
+✗
+Repetitive with our self-annotated questions from academic papers
+TextbookQA [61]
+✗
+Low document-relevance; Over-simple
+PlotQA [62]
+✗
+Repetitive with our self-annotated questions from academic papers and research reports
+VisualMRC [63]
+✗
+Human performance reached; Website screenshots are not long-context documents
+WebSRC [64]
+✗
+Human performance reached; Website screenshots are not long-context documents
+VisualWebBench [21]
+✗
+Human performance reached; Website screenshots are not long-context documents
+PDFTriage [23]
+✗
+Not publicly available
+DUDE: We first filter all documents over 15 pages in the validation set of the original dataset,
+resulting in 87 documents. From these, we randomly sample 23 to include as a",筛选表中 WebSRC [64] 的标记是 ✗，理由明确写着“Website screenshots are not long-context documents”，说明它被排除，并且网页截图并未被视为长上下文文档，这与主张相反。,2,7955,2,7.83
+abstract,C05,C05-A,LMMs-Eval 的数据集清单将 WebSRC 的两个划分列为 test 与 dev。,supported,unknown,unknown,,none,,,,,所给摘要只介绍 LMMs-Eval 框架与工具包，未提供数据集清单或 WebSRC 划分信息，因此无法核查该主张。,1,853,0,3.08
+fulltext,C05,C05-A,LMMs-Eval 的数据集清单将 WebSRC 的两个划分列为 test 与 dev。,supported,supported,correct,True,fulltext,34,S009,,"6 / 3289
+train / val / test
+TextVQA (Singh et al., 2019b)
+Text Understanding
+Short Answer
+5000 / 5734
+val / test
+VisualWebBench (Liu et al., 2024b)
+Webpage Understanding / OCR / Reasoning
+Short Answer / Muiti-Choice
+1536
+test
+VizwizVQA (Gurari et al., 2018)
+Low Quality Image Understanding
+Short Answer
+8000 / 4319
+test / val
+VQAv2 (Goyal et al., 2017)
+Visual QA
+Free-form
+447793 / 214354
+test / val
+WebSRC (Chen et al., 2021)
+Structure of Webpage
+Short Answer / Yes or No
+40357 / 52826
+test / dev",该片段在LMMs-Eval的数据集清单中将WebSRC的规模与划分标注为“40357 / 52826”与“test / dev”，直接显示其两个划分被列为test与dev。,2,3881,2,5.14
+abstract,C05,C05-B,LMMs-Eval 的数据集清单把 WebSRC 的两个划分列为 test 与 val。,contradicted,unknown,unknown,,none,,,,,所给摘要片段仅介绍 LMMs-Eval 的框架、任务覆盖与评估方案，未提及 WebSRC 或其划分设置，无法判断该说法。,1,918,0,3.61
+fulltext,C05,C05-B,LMMs-Eval 的数据集清单把 WebSRC 的两个划分列为 test 与 val。,contradicted,contradicted,correct,True,fulltext,34,S009,,"6 / 3289
+train / val / test
+TextVQA (Singh et al., 2019b)
+Text Understanding
+Short Answer
+5000 / 5734
+val / test
+VisualWebBench (Liu et al., 2024b)
+Webpage Understanding / OCR / Reasoning
+Short Answer / Muiti-Choice
+1536
+test
+VizwizVQA (Gurari et al., 2018)
+Low Quality Image Understanding
+Short Answer
+8000 / 4319
+test / val
+VQAv2 (Goyal et al., 2017)
+Visual QA
+Free-form
+447793 / 214354
+test / val
+WebSRC (Chen et al., 2021)
+Structure of Webpage
+Short Answer / Yes or No
+40357 / 52826
+test / dev",该数据集清单将 WebSRC 的两个划分列为 test 和 dev，而非 test 和 val，因此与主张直接冲突。,2,3984,2,7.0
+abstract,C06,C06-A,KOSMOS-1 论文的 WebSRC 结果来自有示例的少样本评测，报告的指标只有准确率。,contradicted,unknown,unknown,,none,,,,,现有摘要片段只泛称在零样本、少样本和多模态思维链设置下评测，未提及 WebSRC 任务、其具体少样本设置或报告指标，无法据此判断该主张。,1,950,0,3.62
+fulltext,C06,C06-A,KOSMOS-1 论文的 WebSRC 结果来自有示例的少样本评测，报告的指标只有准确率。,contradicted,contradicted,correct,True,fulltext,6,S009,,"s that KOSMOS-1 has built-in abilities to read and
+comprehend the text in the rendered images.
+Model
+HatefulMemes
+Rendered SST-2
+CLIP ViT-B/32
+57.6
+59.6
+CLIP ViT-B/16
+61.7
+59.8
+CLIP ViT-L/14
+63.3
+64.0
+Flamingo-3B
+53.7
+-
+Flamingo-9B
+57.0
+-
+KOSMOS-1 (1.6B)
+63.9
+67.1
+(a) Zero-shot generalization on OCR-free language understand-
+ing. We report accuracy scores.
+Model
+EM
+F1
+Using extracted text
+LLM
+7.6
+17.9
+KOSMOS-1
+15.8
+31.3
+Without using extracted text
+KOSMOS-1
+3.8
+10.6
+(b) Zero-shot performance on WebSRC task.
+We report exact match (EM) and F1 scores.
+3.5
+Web Page Question Answering
+Web page question answering aims at finding answers to questions from web pages. It requires
+the model to comprehend both the semantics and the structure of texts (such as tables, lists, and
+6",该片段表明 KOSMOS-1 的 WebSRC 结果是零样本（zero-shot）性能，且报告的是精确匹配（EM）和 F1 分数而非准确率，与主张的两点均直接冲突。,2,5239,2,7.64
+abstract,C06,C06-B,KOSMOS-1 论文的 WebSRC 实验是零样本评测，并报告 EM 和 F1。,supported,unknown,unknown,,none,,,,,提供的摘要片段未提及 WebSRC 实验、其是否为零样本评测或 EM/F1 指标，因此找不到可直接支持或反驳该主张的依据。,1,987,0,3.67
+fulltext,C06,C06-B,KOSMOS-1 论文的 WebSRC 实验是零样本评测，并报告 EM 和 F1。,supported,supported,correct,True,fulltext,6,S009,,"text into the prompt, while KOSMOS-1 does not access
+any external tools or resources. This indicates that KOSMOS-1 has built-in abilities to read and
+comprehend the text in the rendered images.
+Model
+HatefulMemes
+Rendered SST-2
+CLIP ViT-B/32
+57.6
+59.6
+CLIP ViT-B/16
+61.7
+59.8
+CLIP ViT-L/14
+63.3
+64.0
+Flamingo-3B
+53.7
+-
+Flamingo-9B
+57.0
+-
+KOSMOS-1 (1.6B)
+63.9
+67.1
+(a) Zero-shot generalization on OCR-free language understand-
+ing. We report accuracy scores.
+Model
+EM
+F1
+Using extracted text
+LLM
+7.6
+17.9
+KOSMOS-1
+15.8
+31.3
+Without using extracted text
+KOSMOS-1
+3.8
+10.6
+(b) Zero-shot performance on WebSRC task.
+We report exact match (EM) and F1 scores.
+3.5
+Web Page Question Answering
+Web page question answering aims at finding answers to questions from web pages. It requires
+the model to comprehend both the semantics and the structure of texts (such as tables, lists, and
+6",该片段标注为“Zero-shot performance on WebSRC task”，并明确说明报告 exact match (EM) 与 F1 分数，直接对应主张中的零样本评测与两项指标。,2,4441,1,6.23
+abstract,C07,C07-A,UI-TARS 论文把 WebSRC 上的 93.6 分归于 UI-TARS-7B。,supported,unknown,unknown,,none,,,,,所给摘要片段未提及 WebSRC、93.6 分或 UI-TARS-7B，无法判断该引用归属。,1,1003,0,4.01
+fulltext,C07,C07-A,UI-TARS 论文把 WebSRC 上的 93.6 分归于 UI-TARS-7B。,supported,supported,correct,True,fulltext,23,S014,,"12.2
+4.7
+10.3
+37.5
+7.3
+24.4
+33.9
+5.7
+27.4
+27.1
+4.5
+16.8
+28.1
+4.0
+18.9
+UGround-V1-7B (Gou et al., 2024a)
+-
+-
+35.5
+-
+-
+27.8
+-
+-
+13.5
+-
+-
+38.8
+-
+-
+48.8
+-
+-
+26.1
+-
+-
+31.1
+UI-TARS-2B
+47.4
+4.1
+26.4
+42.9
+6.3
+27.6
+17.8
+4.7
+14.6
+56.9
+17.3
+39.8
+50.3
+17.0
+42.6
+21.5
+5.6
+14.3
+39.6
+8.4
+27.7
+UI-TARS-7B
+58.4
+12.4
+36.1
+50.0
+9.1
+32.8
+20.8
+9.4
+18.0
+63.9
+31.8
+50.0
+63.3
+20.8
+53.5
+30.8
+16.9
+24.5
+47.8
+16.2
+35.7
+UI-TARS-72B
+63.0
+17.3
+40.8
+57.1
+15.4
+39.6
+18.8
+12.5
+17.2
+64.6
+20.9
+45.7
+63.3
+26.4
+54.8
+42.1
+15.7
+30.1
+50.9
+17.5
+38.1
+Table 4: Comparison of various models on ScreenSpot-Pro.
+(78.2), as shown in Table 3. For WebSRC and ScreenQA-short, which assess web structural comprehension and
+mobile screen content understanding through QA tasks, UI-TARS models show a clear advantage. WebSRC
+focuses on understanding the semantic content and layout of webpages in web contexts, while ScreenQA-short
+evaluates the interpretation of complex mobile screen layouts and interface-related questions. UI-TARS-7B
+achieves a leading score of 93.6 on WebSRC, while UI-TARS-72B excells in ScreenQA-short with a score
+of 88.6. These results demonstrate the superior perception and comprehension capabilities of UI-TARS in
+web and mobile",该片段明确写道“UI-TARS-7B achieves a leading score of 93.6 on WebSRC”，与主张完全一致。,2,9035,2,8.83
+abstract,C07,C07-B,UI-TARS 论文把 WebSRC 上的 93.6 分归于 UI-TARS-72B，而不是 7B 版本。,contradicted,unknown,unknown,,none,,,,,所提供的摘要片段未提及 WebSRC 或 93.6 分，无法核查该分数归属于 UI-TARS-72B 还是 7B。,1,1033,0,3.28
+fulltext,C07,C07-B,UI-TARS 论文把 WebSRC 上的 93.6 分归于 UI-TARS-72B，而不是 7B 版本。,contradicted,contradicted,correct,True,fulltext,23,S014,,"24a)
+-
+-
+35.5
+-
+-
+27.8
+-
+-
+13.5
+-
+-
+38.8
+-
+-
+48.8
+-
+-
+26.1
+-
+-
+31.1
+UI-TARS-2B
+47.4
+4.1
+26.4
+42.9
+6.3
+27.6
+17.8
+4.7
+14.6
+56.9
+17.3
+39.8
+50.3
+17.0
+42.6
+21.5
+5.6
+14.3
+39.6
+8.4
+27.7
+UI-TARS-7B
+58.4
+12.4
+36.1
+50.0
+9.1
+32.8
+20.8
+9.4
+18.0
+63.9
+31.8
+50.0
+63.3
+20.8
+53.5
+30.8
+16.9
+24.5
+47.8
+16.2
+35.7
+UI-TARS-72B
+63.0
+17.3
+40.8
+57.1
+15.4
+39.6
+18.8
+12.5
+17.2
+64.6
+20.9
+45.7
+63.3
+26.4
+54.8
+42.1
+15.7
+30.1
+50.9
+17.5
+38.1
+Table 4: Comparison of various models on ScreenSpot-Pro.
+(78.2), as shown in Table 3. For WebSRC and ScreenQA-short, which assess web structural comprehension and
+mobile screen content understanding through QA tasks, UI-TARS models show a clear advantage. WebSRC
+focuses on understanding the semantic content and layout of webpages in web contexts, while ScreenQA-short
+evaluates the interpretation of complex mobile screen layouts and interface-related questions. UI-TARS-7B
+achieves a leading score of 93.6 on WebSRC, while UI-TARS-72B excells in ScreenQA-short with a score
+of 88.6. These resu",该片段明确写明“UI-TARS-7B achieves a leading score of 93.6 on WebSRC”，且表中 WebSRC 一列 UI-TARS-7B 为 93.6、UI-TARS-72B 为 89.3，与主张恰好相反。,2,8219,2,7.42
+abstract,C08,C08-A,"LGESQL 把 AgentGraph（Chen et al., 2019a）放在这句话的对话策略学习引文组。",contradicted,unknown,unknown,,none,,,,,所给 LGESQL 摘要片段只介绍图编码与文本到 SQL 方法，未出现 AgentGraph 或对话策略学习引文组，无法支持该主张。,1,910,0,4.33
+fulltext,C08,C08-A,"LGESQL 把 AgentGraph（Chen et al., 2019a）放在这句话的对话策略学习引文组。",contradicted,contradicted,correct,True,fulltext,9,S009,,"ze differ-
+ent relations. HAN (Wang et al., 2019b) converts
+the original heterogeneous graph into multiple ho-
+mogeneous graphs and applies a hierarchical atten-
+tion mechanism to the meta-path-based sub-graphs.
+Similar ideas have been adopted in dialogue state
+tracking (Chen et al., 2020b, 2019a), dialogue pol-
+icy learning (Chen et al., 2018) and text match-
+ing (Chen et al., 2020c; Lyu et al., 2021) to handle
+heterogeneous inputs. In another branch, Chen et al.
+(2019b), Zhu et al. (2019) and Zhao et al. (2020)
+construct the line graph of the original graph and
+explicitly model the computation over edge fea-","片段显示 2019a 被归入 dialogue state tracking 的引文组，而 dialogue policy learning 引的是 Chen et al., 2018，因此 AgentGraph 并未落在后者组中。",2,3961,2,6.88
+abstract,C08,C08-B,"LGESQL 把 AgentGraph（Chen et al., 2019a）放在类似图建模思路用于对话状态跟踪的引文组。",supported,unknown,unknown,,none,,,,,所给材料只有 LGESQL 摘要和 AgentGraph 标题，未显示 LGESQL 的引用上下文或引文分组，无法判断是否将 AgentGraph 归入该类引文组。,1,960,0,4.25
+fulltext,C08,C08-B,"LGESQL 把 AgentGraph（Chen et al., 2019a）放在类似图建模思路用于对话状态跟踪的引文组。",supported,supported,correct,True,fulltext,9,S009,,"d Fu et al.
+(2020) utilizes a type-speciﬁc linear transforma-
+tion. For edges, relational graph convolution net-
+work (RGCN, Schlichtkrull et al., 2018) and rela-
+tional graph attention network (RGAT, Wang et al.,
+2020b) have been proposed to parameterize differ-
+ent relations. HAN (Wang et al., 2019b) converts
+the original heterogeneous graph into multiple ho-
+mogeneous graphs and applies a hierarchical atten-
+tion mechanism to the meta-path-based sub-graphs.
+Similar ideas have been adopted in dialogue state
+tracking (Chen et al., 2020b, 2019a), dialogue pol-
+icy learning (Chen et al., 2018) and text match-
+ing (Chen et al., 2020c; Lyu et al., 2021) to handle
+heterogeneous inputs. In another branch, Chen et al.
+(2019b), Zhu et al. (2019) and Zhao et al. (2020)
+construct the line graph of the original graph and
+explicitly model the computation over edge fea-
+tures. In this work, we borrow the idea of a line
+graph and update both node and edge features via
+iteration over dual graphs.
+6
+Conclusion
+In this work","该片段把 Chen et al., 2019a 与 2020b 并列为对话状态跟踪中采用类似图建模思路的引文，而参考文献中 2019a 正是 AgentGraph。",2,4982,2,12.69
+abstract,C09,C09-A,Schema-Guided DST 在相关工作中把同一篇 Chen et al. 2018b 论文列为更早将 GNN 引入对话状态跟踪的工作。,contradicted,unknown,unknown,,none,,,,,提供的摘要片段只介绍多域对话状态跟踪的问题与本文提出的 SST 方法，未出现 Chen et al. 2018b 或将其列为更早把 GNN 引入对话状态跟踪的相关工作表述。,1,888,0,4.25
+fulltext,C09,C09-A,Schema-Guided DST 在相关工作中把同一篇 Chen et al. 2018b 论文列为更早将 GNN 引入对话状态跟踪的工作。,contradicted,contradicted,correct,True,fulltext,7,S007,,"Network (GNN) approaches
+for representation learning of graphs (Scarselli et al. 2009;
+Veliˇckovi´c et al. 2018). They can aggregate information
+from graph structure and encode node features, which can
+be exploited to learn to reason and introduce unordered
+structure information. Many GNN variants are proposed and
+also applied in various NLP tasks, such as text classiﬁcation
+(Yao, Mao, and Luo 2019), machine translation (Marcheg-
+giani, Bastings, and Titov 2018), dialogue policy optimiza-
+tion (Chen et al. 2018b; 2019; 2018a) etc. We are the ﬁrst to
+introduce GNN in DST to the best of our knowledge.
+6
+Conclusion
+We introduce a schema-guided multi-domain dialogue state
+tracker with graph attention networks, which involves slot
+relations and learns deep feature representations for each
+slot dependently. All slots from different domains and
+their relations organized as schema graphs. Graph attention
+matching network and recurrent graph attention network
+are proposed to fully encode dialogue utteranc",该片段把 Chen et al. 2018b 列在对话策略优化中的 GNN 应用，并明确声称本文首次将 GNN 引入 DST，故并未把该文列为更早将 GNN 引入对话状态跟踪的工作。,2,4305,2,13.33
+abstract,C09,C09-B,Schema-Guided DST 将 Structured Dialogue Policy with Graph Neural Networks（Chen et al. 2018b）列为对话策略优化的既有应用。,supported,unknown,unknown,,none,,,,,所给摘要片段未提及 Structured Dialogue Policy with Graph Neural Networks，也未显示其将目标论文列为对话策略优化的既有应用，因而没有足以支持或反驳该说法的证据。,1,836,0,4.47
+fulltext,C09,C09-B,Schema-Guided DST 将 Structured Dialogue Policy with Graph Neural Networks（Chen et al. 2018b）列为对话策略优化的既有应用。,supported,supported,correct,True,fulltext,7,S007,,"rge
+of interest in Graph Neural Network (GNN) approaches
+for representation learning of graphs (Scarselli et al. 2009;
+Veliˇckovi´c et al. 2018). They can aggregate information
+from graph structure and encode node features, which can
+be exploited to learn to reason and introduce unordered
+structure information. Many GNN variants are proposed and
+also applied in various NLP tasks, such as text classiﬁcation
+(Yao, Mao, and Luo 2019), machine translation (Marcheg-
+giani, Bastings, and Titov 2018), dialogue policy optimiza-
+tion (Chen et al. 2018b; 2019; 2018a) etc. We are the ﬁrst to
+introduce GNN in DST to the best of our knowledge.
+6
+Conclusion
+We introduce a schema-guided multi-domain dialogue state
+tracker with graph attention networks, which involves slot
+relations and learns deep feature representations for each
+slot dependently. All slots from different domains and
+their relations organized as schema graphs. Graph attention
+matching network and recurrent graph attention network
+are proposed to fu",正文将 GNN 在对话策略优化中的应用列为先例并引用 Chen et al. 2018b，参考文献条目显示该条即为 Structured Dialogue Policy with Graph Neural Networks。,2,3940,2,6.25
