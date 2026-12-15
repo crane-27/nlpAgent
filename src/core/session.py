@@ -167,6 +167,7 @@ class SessionStore:
 
         allowed = {
             "citations.json",
+            "resolution.json",
             "ecosystem.json",
             "evidence.json",
             "manifest.json",

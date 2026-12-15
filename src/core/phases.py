@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
+import os
 from typing import Any, Sequence
 
 from .errors import (
@@ -26,6 +28,7 @@ from .tool_loop import ToolLoop, ToolLoopResult
 from ..mcp_tools.ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..mcp_tools.report_rules import POSITIVE_RELATIONS, validate_report
 from ..mcp_tools.search.prestige import COAUTHOR_CAVEAT_ZH
+from ..resolve_sjtu import resolve, title_key
 from ..utils import json_dumps, parse_json_object, sha256_text, utc_now
 
 EVIDENCE_CSV_COLUMNS = [
@@ -213,6 +216,39 @@ class ResolvingScholarPhase:
         )
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
+        scholar = ctx.request.scholar
+        mode = ctx.request.identity_mode
+        discover = mode == "directory" or (mode == "auto" and set(scholar.cleaned()) == {"name"})
+        if discover and not _offline():
+            directories = ctx.config.faculty_directories
+            sources = None if directories is None else [item.model_dump() for item in directories]
+            try:
+                if not scholar.name:
+                    raise ValueError("名录入口需要姓名")
+                found, trace = await asyncio.to_thread(resolve, scholar.name, sources, scholar.affiliation)
+                if scholar.orcid and scholar.orcid.split("/")[-1] != found["orcid"]:
+                    raise ValueError("请求中的 ORCID 与名录核验结果冲突")
+            except (OSError, ValueError) as exc:
+                ctx.store.write_document("resolution.json", {"query": scholar.name, "error": str(exc)})
+                ctx.store.append_event({"type": "warning", "code": "DIRECTORY_UNRESOLVED", "message": str(exc)})
+                if mode == "directory":
+                    return PhaseOutcome.fail(NotFound(str(exc)))
+            else:
+                ctx.store.write_document("resolution.json", {**trace, "scholar": found})
+                ctx.budget.check_wall()
+                payload = await _call_tool(ctx, "search_scholars", {
+                    key: value for key, value in found.items() if key != "aliases"
+                })
+                candidates = _extract_candidates([{"tool": "search_scholars", "payload": payload}])
+                exact = [c for c in candidates if c.match.confidence == Confidence.HIGH
+                         and (c.orcid or "").split("/")[-1] == found["orcid"]]
+                if len(exact) == 1:
+                    return _select(ctx, exact[0])
+                if candidates:
+                    return PhaseOutcome.pause(candidates, "名录身份缺少唯一匹配的学术数据库记录")
+                return PhaseOutcome.fail(NotFound(_payload_error(payload) or "名录 ORCID 未匹配作者"))
+        elif mode == "directory":
+            return PhaseOutcome.fail(NotFound("离线模式无法查询校方名录"))
         user_prompt = (
             "目标学者信息：\n"
             + json_dumps(ctx.request.scholar.model_dump(mode="json"), pretty=True)
@@ -696,11 +732,20 @@ class SelectingWorksPhase:
             seen_cursors.add(next_key)
             cursor = next_key
 
+        confirmed_titles = set()
+        publication_records = {}
+        if (ctx.store.root / "resolution.json").exists():
+            trace = ctx.store.read_document("resolution.json")
+            if selected.orcid and trace.get("scholar", {}).get("orcid") == selected.orcid.split("/")[-1]:
+                confirmed_titles.update(trace.get("publication_titles", []))
+                publication_records = {title_key(p["title"]): p for p in trace.get("publications", [])}
         filtered: list[tuple[int, int | None, str, dict[str, Any]]] = []
         for work in raw_works:
             if not isinstance(work, dict):
                 continue
             year = _work_year(work)
+            if confirmed_titles and title_key(work.get("title") or "") not in confirmed_titles:
+                continue
             if year is not None and not (scope.year_from <= year <= scope.year_to):
                 continue
             role_policy = getattr(scope, "work_author_role_policy", "plan_c")
@@ -746,6 +791,9 @@ class SelectingWorksPhase:
             seen.add(item[2])
             deduped.append(item)
         chosen = deduped[: scope.max_works]
+        if confirmed_titles and not chosen:
+            return PhaseOutcome.fail(NotFound("没有同时满足 DBLP 题名核对与代表作筛选条件的论文"))
+
 
         works = []
         for citation_count, year, paper_id, work in chosen:
@@ -753,6 +801,7 @@ class SelectingWorksPhase:
                 {
                     "target_paper_id": paper_id,
                     "target_title": work.get("title") or "",
+                    "dblp_record": publication_records.get(title_key(work.get("title") or "")),
                     "year": year,
                     "venue": work.get("venue"),
                     "citation_count": citation_count,
@@ -1132,6 +1181,10 @@ def _impact_tiebreak(candidate: dict[str, Any]) -> tuple[int, int, int, int]:
     signals = len(importance.get("signals") or [])
     proxy = 1 if importance.get("is_high_impact_proxy") is True else 0
     return (proxy, signals, max_h_index, paper_cited)
+
+
+def _offline() -> bool:
+    return os.getenv("CITEAGENT_OFFLINE", "").lower() in {"1", "true", "yes", "on"}
 
 
 def _candidate_sort_key(
@@ -2033,6 +2086,8 @@ class WritingReportPhase:
             "OpenAlex 指标代理，禁止臆测头衔）\n"
             "5 覆盖统计与限制\n"
             "6 证据表\n"
+            "仅有元数据或需要复核的证据只能在覆盖、未核查或证据表中引用。"
+            "第 6 节引用此类证据时，必须在同一行写出未验证。"
             "第 7 节人工分析不要生成。"
         )
 

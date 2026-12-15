@@ -114,6 +114,8 @@ class Budget(StrictModel):
 
 
 class SessionRequest(StrictModel):
+    harness: Literal["staged", "single"] = "staged"
+    identity_mode: Literal["auto", "direct", "directory"] = "auto"
     schema_version: str = SCHEMA_VERSION
     scholar: ScholarInput
     scope: Scope = Field(default_factory=Scope)

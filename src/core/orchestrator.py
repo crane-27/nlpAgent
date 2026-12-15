@@ -27,7 +27,7 @@ from .models import (
     SessionStatus,
 )
 from .session import SessionStore
-from ..utils import utc_now
+from ..utils import json_dumps, utc_now
 
 
 @dataclass
@@ -294,6 +294,10 @@ class Orchestrator:
                         "CITEAGENT_SESSION_ID": sid,
                         "CITEAGENT_S2_ENABLED": "1" if self.config.s2_enabled else "0",
                         "CITEAGENT_GROBID_URL": self.config.grobid_url,
+                        "CITEAGENT_FACULTY_DIRECTORIES": json_dumps(
+                            None if self.config.faculty_directories is None else
+                            [item.model_dump() for item in self.config.faculty_directories]
+                        ),
                         "CITEAGENT_UNPAYWALL_ENABLED": (
                             "1" if self.config.providers.unpaywall.enabled else "0"
                         ),
@@ -355,7 +359,12 @@ class Orchestrator:
             handled = 0
             while True:
                 phase = status.phase
-                handler = self._handlers.get(phase)
+                if phase == Phase.RESOLVING_SCHOLAR and request.harness == "single":
+                    from .single_loop import SingleLoopSurvey
+
+                    handler = SingleLoopSurvey()
+                else:
+                    handler = self._handlers.get(phase)
                 if handler is None:
                     return self._fail(ctx, PhaseNotImplemented(phase.value))
 

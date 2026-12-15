@@ -130,7 +130,15 @@ class ImpactConfig(ConfigModel):
         )
 
 
+class FacultyDirectory(ConfigModel):
+    url: str = Field(pattern=r"^https://")
+    institution: str = Field(min_length=2)
+    aliases: list[str] = Field(default_factory=list)
+    departments: list[str] = Field(default_factory=list)
+
+
 class AppConfig(ConfigModel):
+    faculty_directories: list[FacultyDirectory] | None = None
     llm: LLMConfig = Field(default_factory=LLMConfig)
     mcp: MCPConfig | None = None
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)

@@ -7,12 +7,19 @@ cache and session access.
 
 from __future__ import annotations
 
+import asyncio
+import json
+import os
 from typing import Any, Awaitable, Callable
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase
 from pydantic import ConfigDict, create_model
 from pydantic_core import PydanticUndefined
+
+from ..core.errors import InvalidArgument, NotFound
+from ..core.session import SessionStore
+from ..resolve_sjtu import resolve
 
 from .envelope import ToolResult, execute_tool, new_request_id, validate_input
 from .services import build_services
@@ -30,6 +37,7 @@ from .schemas import (
     ListEvidenceInput,
     ReadReportInput,
     RecordEvidenceInput,
+    ResolveFacultyInput,
     ResolvePaperInput,
     SearchScholarsInput,
     SearchWithinPaperInput,
@@ -110,6 +118,34 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
     """
 
     services = build_services(runtime)
+
+    async def lookup_faculty(payload: ResolveFacultyInput) -> ToolResult:
+        if runtime.config.offline:
+            raise NotFound("离线模式无法查询校方名录")
+        if not runtime.config.session_id:
+            raise InvalidArgument("Faculty lookup requires a bound session")
+        store = SessionStore.open(runtime.config.runs_dir, runtime.config.session_id)
+        request = store.read_request()["scholar"]
+        if payload.query != request.get("name") or payload.affiliation != request.get("affiliation"):
+            raise InvalidArgument("Use the exact name and affiliation in the session request")
+        directories = json.loads(os.environ.get("CITEAGENT_FACULTY_DIRECTORIES", "null"))
+        try:
+            scholar, trace = await asyncio.to_thread(resolve, payload.query, directories, payload.affiliation)
+        except (OSError, ValueError) as exc:
+            store.write_document("resolution.json", {"query": payload.query, "error": str(exc)})
+            raise NotFound(str(exc)) from exc
+        store.write_document("resolution.json", {**trace, "scholar": scholar})
+        return ToolResult(data={
+            "scholar": scholar,
+            "official_profile": trace["official_profile"],
+            "dblp_person": trace["selected_candidate"]["person"],
+            "publication_titles": trace["publication_titles"],
+        }, provider="faculty_directory")
+
+    @server.tool(description="用请求中原样的学校和姓名查校方名录及 DBLP，返回经论文交叉核对的 ORCID 和出版题名。")
+    async def resolve_faculty(ctx: Context, query: str, affiliation: str | None = None) -> dict[str, Any]:
+        return await _dispatch("resolve_faculty", ctx, ResolveFacultyInput,
+                               {"query": query, "affiliation": affiliation}, lookup_faculty)
 
     @server.tool(
         description=(
@@ -524,6 +560,7 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
     # callable.  Replace that internal model and the advertised schema so every
     # argument error goes through the project envelope.
     tool_models = {
+        "resolve_faculty": ResolveFacultyInput,
         "search_scholars": SearchScholarsInput,
         "get_scholar": GetScholarInput,
         "get_authors": GetAuthorsInput,

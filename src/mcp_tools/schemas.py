@@ -18,6 +18,11 @@ SHA256_PATTERN = r"^sha256:[0-9a-f]{64}$"
 EVIDENCE_ID_PATTERN = r"^E\d{4,}$"
 
 
+class ResolveFacultyInput(StrictModel):
+    query: str = Field(min_length=1, max_length=300)
+    affiliation: str | None = Field(default=None, max_length=500)
+
+
 class SearchScholarsInput(StrictModel):
     name: str | None = Field(default=None, max_length=300)
     orcid: str | None = Field(default=None, max_length=64)

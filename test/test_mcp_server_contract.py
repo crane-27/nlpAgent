@@ -13,6 +13,7 @@ pytestmark = pytest.mark.anyio
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_TOOLS = {
+    "resolve_faculty",
     "search_scholars",
     "get_scholar",
     "get_authors",

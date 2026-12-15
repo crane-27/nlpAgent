@@ -38,7 +38,10 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     run_parser = sub.add_parser("run", help="create and run a session")
-    run_parser.add_argument("--request", required=True, help="path to request JSON")
+    run_parser.add_argument("--request", help="request JSON or scope/budget template with --query")
+    run_parser.add_argument("--query", help="scholar name, optionally prefixed with institution")
+    run_parser.add_argument("--identity-mode", choices=("auto", "direct", "directory"))
+    run_parser.add_argument("--harness", choices=("staged", "single"), help="survey orchestration mode")
     _add_config(run_parser)
     run_parser.add_argument("--session-id", default=None)
     run_parser.add_argument("--stop-after", default=None, choices=[phase.value for phase in Phase])
@@ -86,7 +89,13 @@ def _build_parser() -> argparse.ArgumentParser:
 
 async def _run_session(args: argparse.Namespace) -> int:
     config = load_config(_default_config(args.config))
-    request_document = json.loads(Path(args.request).read_text(encoding="utf-8"))
+    request_document = json.loads(Path(args.request).read_text(encoding="utf-8")) if args.request else {}
+    if args.query:
+        request_document["scholar"] = {"name": args.query.strip()}
+    if args.identity_mode:
+        request_document["identity_mode"] = args.identity_mode
+    if args.harness:
+        request_document["harness"] = args.harness
     request = SessionRequest.model_validate(request_document)
     stop_after = Phase(args.stop_after) if args.stop_after else None
     orchestrator = Orchestrator(config)
@@ -175,6 +184,10 @@ def main(argv: list[str] | None = None) -> int:
         raw = raw[1:]
     args = parser.parse_args(raw)
     if args.command == "run":
+        if not args.request and not (args.query or "").strip():
+            parser.error("run requires --request or --query")
+        if args.query is not None and not args.query.strip():
+            parser.error("--query requires a non-empty scholar name")
         return anyio.run(_run_session, args)
     if args.command == "verify":
         result = verify_session(args.session)
