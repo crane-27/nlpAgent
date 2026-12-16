@@ -399,13 +399,14 @@ class DefaultProviderBundle:
         cursor: str | None = None,
         sort: str | None = None,
         order: str = "desc",
+        search: str | None = None,
         include_contexts: bool = True,
         include_intents: bool = True,
         include_abstract: bool = True,
         include_tldr: bool = True,
     ) -> ProviderResponse:
         usage: list[ProviderUsage] = []
-        if not self.s2_enabled:
+        if not self.s2_enabled or (search and str(search).strip()):
             response = await self.openalex.list_citations(
                 paper_id,
                 year_from=year_from,
@@ -414,6 +415,7 @@ class DefaultProviderBundle:
                 cursor=cursor,
                 sort=sort,
                 order=order,
+                search=search,
                 include_contexts=False,
                 include_intents=False,
                 include_abstract=include_abstract,
@@ -448,6 +450,7 @@ class DefaultProviderBundle:
                     cursor=cursor,
                     sort=sort,
                     order=order,
+                    search=search,
                     include_contexts=False,
                     include_intents=False,
                     include_abstract=include_abstract,

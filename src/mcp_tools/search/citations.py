@@ -141,12 +141,15 @@ class CitationServiceImpl:
             }
             try:
                 sig = inspect.signature(self.providers.list_citations)
-                if "sort" in sig.parameters or any(
+                has_var_kw = any(
                     param.kind == inspect.Parameter.VAR_KEYWORD
                     for param in sig.parameters.values()
-                ):
+                )
+                if "sort" in sig.parameters or has_var_kw:
                     list_kwargs["sort"] = payload.sort
                     list_kwargs["order"] = payload.order
+                if payload.search and ("search" in sig.parameters or has_var_kw):
+                    list_kwargs["search"] = payload.search
             except (TypeError, ValueError):
                 pass
             response = await self.providers.list_citations(target, **list_kwargs)

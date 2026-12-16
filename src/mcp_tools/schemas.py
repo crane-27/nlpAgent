@@ -103,6 +103,7 @@ class ListCitationsInput(StrictModel):
     sort: Literal["is_influential", "citation_count", "year", "provider"] = "is_influential"
     order: Literal["desc", "asc"] = "desc"
     scan_limit: int | None = Field(default=None, ge=1, le=200)
+    search: str | None = Field(default=None, max_length=200)
     include_contexts: bool = True
     include_intents: bool = True
     include_abstract: bool = True

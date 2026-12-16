@@ -762,6 +762,7 @@ class OpenAlexProvider(ProviderBase):
         cursor: str | None = None,
         sort: str | None = None,
         order: str = "desc",
+        search: str | None = None,
         include_contexts: bool = True,
         include_intents: bool = True,
         include_abstract: bool = True,
@@ -790,6 +791,10 @@ class OpenAlexProvider(ProviderBase):
                 filters.append(f"publication_year:>{int(year_from) - 1}")
             elif year_to is not None:
                 filters.append(f"publication_year:<{int(year_to) + 1}")
+            if search and str(search).strip():
+                cleaned_search = re.sub(r"[,:|]+", " ", str(search)).strip()
+                if cleaned_search:
+                    filters.append(f"title_and_abstract.search:{cleaned_search}")
             params: dict[str, Any] = {
                 "filter": ",".join(filters),
                 "per-page": max(1, min(int(limit), 100)),

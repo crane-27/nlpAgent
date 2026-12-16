@@ -996,6 +996,63 @@ class CollectingCitationsPhase:
                 for candidate in candidates
                 if isinstance(candidate, dict)
             ]
+            # Channel 2: targeted OpenAlex recall by method/dataset anchor so
+            # empirical adoption/extension papers are not crowded out by generic
+            # high-cited surveys under citation_count-only sorting.
+            anchor = _target_search_anchor(str(work.get("target_title") or ""))
+            if (
+                anchor
+                and work["total"] > limit
+                and _openalex_enabled(ctx)
+                and not _s2_enabled(ctx)
+            ):
+                targeted_args = {
+                    "paper_id": paper_id,
+                    "limit": min(limit, 20),
+                    "scan_limit": min(2 * limit, 80),
+                    "search": anchor,
+                    "include_contexts": False,
+                    "include_intents": False,
+                    "include_abstract": True,
+                    "include_tldr": False,
+                    "sort": "citation_count",
+                }
+                for bound in ("year_from", "year_to"):
+                    value = getattr(ctx.request.scope, "citation_" + bound)
+                    if value is not None:
+                        targeted_args[bound] = value
+                try:
+                    t_payload = await _call_tool(ctx, "list_citations", targeted_args)
+                    if not _payload_error(t_payload):
+                        t_data = _data(t_payload)
+                        t_cands = t_data.get("citations") or []
+                        existing_by_id = {
+                            _candidate_paper_id(c): c
+                            for c in work["candidates"]
+                            if _candidate_paper_id(c)
+                        }
+                        added = 0
+                        for raw_c in t_cands:
+                            if not isinstance(raw_c, dict):
+                                continue
+                            norm_c = _normalize_candidate(raw_c)
+                            norm_c["targeted_recall"] = True
+                            cid = _candidate_paper_id(norm_c)
+                            if cid and cid in existing_by_id:
+                                existing_by_id[cid]["targeted_recall"] = True
+                            else:
+                                work["candidates"].append(norm_c)
+                                if cid:
+                                    existing_by_id[cid] = norm_c
+                                added += 1
+                        work["targeted_recall_anchor"] = anchor
+                        work["targeted_recall_added"] = added
+                        work["returned"] = len(work["candidates"])
+                        work["scanned"] += _as_int(t_data.get("scanned"))
+                except BudgetExhausted:
+                    raise
+                except Exception:  # noqa: BLE001 - Channel 2 is best-effort
+                    pass
             work["collected"] = True
             work.pop("error", None)
             any_success = True
@@ -1616,7 +1673,7 @@ class TriagingCitationsPhase:
                 continue
             candidates = [c for c in work.get("candidates") or [] if isinstance(c, dict)]
             for candidate in candidates:
-                candidate["reading_bonus"] = 0.75 * _fulltext_priority(work, candidate)
+                candidate["reading_bonus"] = 1.0 * _fulltext_priority(work, candidate)
             candidates.sort(
                 key=lambda candidate: _candidate_sort_key(
                     candidate, s2_enabled=s2_enabled, focus=focus
@@ -1825,25 +1882,81 @@ def _build_importance(
     return importance
 
 
+_SURVEY_TITLE_RE = re.compile(
+    r"\b(?:survey|systematic review|literature review|comprehensive review|"
+    r"overview|taxonomy|a review of|review of)\b",
+    re.IGNORECASE,
+)
+
+
+def _target_search_anchor(target_title: str) -> str | None:
+    """Extract a crisp method/system/dataset anchor for targeted citation recall."""
+    title = str(target_title or "").strip()
+    if not title or title.startswith(("doi:", "openalex:", "arxiv:")):
+        return None
+    # Prefer short distinctive colon prefix (e.g. "SG-Net", "WebSRC", "AgentGraph", "F5-TTS", "WikiDiverse")
+    if ":" in title or "：" in title:
+        prefix = re.split(r"[:：]", title, 1)[0].strip()
+        if 3 <= len(prefix) <= 32 and len(prefix.split()) <= 3:
+            if not _SURVEY_TITLE_RE.search(prefix):
+                return prefix
+    # Otherwise look for distinctive camelCase / hyphenated model/system token (e.g. "emotion2vec", "R-GAT", "ShadowGNN")
+    tokens = re.findall(
+        r"\b(?:[A-Za-z0-9]+-[A-Za-z0-9-]+|[A-Z][a-z]+[A-Z][A-Za-z0-9]+|[a-z]+\d+[a-z]+)\b",
+        title,
+    )
+    for tok in tokens:
+        if len(tok) >= 4 and tok.lower() not in {"self-supervised", "end-to-end", "multi-modal", "cross-modal", "pre-trained", "fine-tuning", "human-like", "real-world", "zero-shot", "few-shot", "state-of-the-art", "large-scale", "long-context", "aspect-based", "syntax-guided"}:
+            return tok
+    # Fallback: first 4 informative words of title
+    words = [w for w in re.findall(r"[A-Za-z0-9-]+", title) if len(w) >= 3][:4]
+    return " ".join(words) if len(words) >= 2 else None
+
+
 def _fulltext_priority(work: dict, candidate: dict) -> int:
-    """Use target-specific clues to rank reading, never as proof of use."""
+    """Rank reading priority to favor substantive positive adoption/extension and
+    high-impact empirical works over generic surveys (never used as proof)."""
     paper = _candidate_citing(candidate)
     title = str(paper.get("title") or candidate.get("title") or "")
     target = str(work.get("target_title") or "")
-    anchors = re.findall(r"\b(?:[A-Za-z0-9]+-[A-Z][\w-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]+)\b", target)
+    anchors = re.findall(r"\b(?:[A-Za-z0-9]+-[A-Z][\w-]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]+|[a-z]+\d+[a-z]+)\b", target)
     prefix = re.split(r"[:：?]", target, 1)[0].strip()
-    if len(prefix) >= 5 and not prefix.startswith(("doi:", "openalex:", "arxiv:")):
+    if 3 <= len(prefix) <= 40 and not prefix.startswith(("doi:", "openalex:", "arxiv:")):
         anchors.append(prefix)
+    anchor_str = _target_search_anchor(target)
+    if anchor_str and anchor_str not in anchors:
+        anchors.append(anchor_str)
+
     text = " " + normalize_title(" ".join([title, str(paper.get("abstract") or ""),
                                           str(candidate.get("contexts") or "")])) + " "
-    matched = any(" " + normalize_title(a) + " " in text for a in anchors)
-    usage = re.search(r"\b(?:adopt|adapt|extend|build on|based on|fine tune|modify|use)\w*\b", text)
+    matched = any(" " + normalize_title(a) + " " in text for a in anchors if normalize_title(a))
+    targeted = bool(candidate.get("targeted_recall"))
+    usage = re.search(
+        r"\b(?:adopt|adapt|extend|exten\w*|build on|based on|fine[- ]?tun\w*|modif\w*|improv\w*|enhanc\w*|follow\w*|backbone|incorporat\w*|integrat\w*|use[ds]?)\b",
+        text,
+    )
     pdf = any(isinstance(loc, dict) and (loc.get("pdf_url") or loc.get("is_pdf"))
               for loc in paper.get("oa_locations") or [])
     if (paper.get("external_ids") or {}).get("arxiv") or "arxiv" in _candidate_paper_id(candidate):
         pdf = True
-    survey = bool(re.search(r"\b(?:survey|systematic review|overview)\b", title, re.I))
-    return (4 + 2 * bool(usage) if matched else 0) + int(pdf) - 2 * survey
+
+    importance = candidate.get("importance") if isinstance(candidate.get("importance"), dict) else {}
+    watchlist_hit = bool(importance.get("watchlist_matches"))
+    survey = bool(_SURVEY_TITLE_RE.search(title))
+
+    score = 0
+    if matched:
+        score += 6 + (4 if usage else 0)
+    elif targeted:
+        score += 5 + (2 if usage else 0)
+    score += int(pdf)
+    # Strongly demote generic surveys/reviews so they don't crowd out real empirical
+    # adoption/extension papers (keep exempt if explicitly discussing target or on watchlist).
+    if survey and not matched and not watchlist_hit:
+        score -= 6
+    elif survey:
+        score -= 2
+    return score
 
 
 def _fetch_counts(candidates: list[dict]) -> dict[str, int]:
@@ -2158,7 +2271,12 @@ class RecordingEvidencePhase:
             "15. positive_evaluation 必须有 fulltext quote；\n"
             "16. quote 必须直接支持 claim_zh 和所选 relation；"
             "不能从全文随便截一句无关的话；"
-            "优先选择包含引用陈述、评价、方法使用、局限说明的句子。"
+            "优先选择包含引用陈述、评价、方法使用、局限说明的句子；\n"
+            "17. 高价值证据优先聚焦策略：重点深挖两类高价值证据——（一）领域知名学者/高影响团队的正向引用，"
+            "（二）明确正面评价、直接方法采用（method_use）或方法扩展（extension）；"
+            "对正文确实存在方法采用、扩展或正面评价的论文，务必扩读上下文并核验其第一/通讯作者头衔（verify_scholar_prestige）；"
+            "若确认仅为相关工作泛泛背景提及（background）或局限/负向批评（limitation），简洁记录一条供规则过滤统计即可，"
+            "无需对普通背景论文反复扩读或做冗余头衔核验。"
         )
 
     async def run(self, ctx: PhaseContext) -> PhaseOutcome:
@@ -2246,10 +2364,35 @@ class RecordingEvidencePhase:
         return ids
 
     async def _record_candidates(self, ctx: PhaseContext, candidates: list[dict]) -> None:
+        # Focus LLM budget on fulltext-accessible candidates and candidates with
+        # explicit contexts/clues; avoid burning dozens of LLM turns mechanically
+        # recording metadata-only unknown placeholders when a work already has
+        # fulltext evidence to inspect.
+        by_work_has_ft: dict[str, bool] = {}
+        for item in candidates:
+            tid = str(item.get("target_paper_id") or "")
+            if item.get("fulltext_allowed"):
+                by_work_has_ft[tid] = True
+            else:
+                by_work_has_ft.setdefault(tid, False)
+
+        filtered: list[dict] = []
+        fallback_kept: dict[str, int] = {}
+        for item in candidates:
+            tid = str(item.get("target_paper_id") or "")
+            if item.get("fulltext_allowed") or item.get("contexts"):
+                filtered.append(item)
+                continue
+            # Keep at most 2 unfetched metadata-only placeholders ONLY when a work
+            # has zero fulltext candidates in this pass (so coverage validation stays intact).
+            if not by_work_has_ft.get(tid, False) and fallback_kept.get(tid, 0) < 2:
+                filtered.append(item)
+                fallback_kept[tid] = fallback_kept.get(tid, 0) + 1
+
         # Bound each conversation. Leave room for context expansion and identity checks.
         batch = []
         reads = 0
-        for item in candidates:
+        for item in filtered:
             if len(batch) == 20 or (item["fulltext_allowed"] and reads == 8):
                 await self._record_batch(ctx, batch)
                 batch, reads = [], 0
@@ -2276,7 +2419,8 @@ class RecordingEvidencePhase:
             "若正文引文简略请扩大 context_chars 扩读上下文。\n"
             "仅 fulltext_allowed=true 时可以获取或检索全文，其他候选按摘要或元数据记录，区别获取失败和未尝试。仅处理本批候选。"
             "参考文献条目不能证明正文用途。仅定位到文末条目时继续检索正文编号，仍无法确认时记为 metadata_only。"
-            "每篇代表作的入选候选均需记录证据，注明无法判定的原因。"
+            "请重点深挖两类高价值证据（知名学者正向引用 + 明确正面评价/方法采用/扩展），确认正向后主动核验作者头衔；"
+            "泛泛背景提及与负向批评简明记录一条供规则过滤统计即可，不浪费步数。"
             "核验头衔时只使用原始作者 ID 与对应姓名，不替作者推测 ORCID 或机构。"
         )
         loop = ToolLoop(

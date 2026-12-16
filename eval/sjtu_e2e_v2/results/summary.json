@@ -1,0 +1,164 @@
+{
+  "yukai": {
+    "session_id": "ses_yukai5whv",
+    "phase": "COMPLETED",
+    "state": "completed",
+    "provider_mode": "openalex_only",
+    "trajectory_audit": {
+      "ok": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    "report_audit": {
+      "report_md_exists": true,
+      "report_html_exists": true,
+      "matrix_ok": true,
+      "cited_evidence_count": 78,
+      "issue_count": 0,
+      "warning_count": 0
+    },
+    "grounding_faithfulness": {
+      "total_evidence": 78,
+      "verified_evidence": 70,
+      "verified_rate": 0.8974,
+      "fulltext_evidence": 70,
+      "fulltext_rate": 0.8974,
+      "quote_present_rate": 1.0,
+      "locator_completeness_rate": 1.0,
+      "hash_bound_rate": 1.0
+    },
+    "restraint_and_dedup": {
+      "unique_citing_papers_total": 74,
+      "unique_citing_papers_verified": 66,
+      "unique_citing_papers_positive": 12,
+      "contradictory_relation_count": 0,
+      "positive_without_fulltext_count": 0
+    },
+    "prestige_and_roles": {
+      "assessed_evidence_count": 78,
+      "corresponding_author_captured_count": 35,
+      "prestige_verified_count": 10,
+      "coauthor_caveat_coverage_rate": 1.0
+    },
+    "ecosystem": {
+      "works_analyzed": 5,
+      "github_total_stars": 29604,
+      "hf_total_model_downloads": 0,
+      "community_discussion_count": 3
+    },
+    "efficiency": {
+      "llm_calls": 201,
+      "llm_tokens": 15793535,
+      "tool_calls": 601,
+      "elapsed_s": 3103.453
+    }
+  },
+  "chenlu": {
+    "session_id": "ses_chenlu5whv",
+    "phase": "COMPLETED",
+    "state": "completed",
+    "provider_mode": "openalex_only",
+    "trajectory_audit": {
+      "ok": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    "report_audit": {
+      "report_md_exists": true,
+      "report_html_exists": true,
+      "matrix_ok": true,
+      "cited_evidence_count": 65,
+      "issue_count": 0,
+      "warning_count": 0
+    },
+    "grounding_faithfulness": {
+      "total_evidence": 65,
+      "verified_evidence": 58,
+      "verified_rate": 0.8923,
+      "fulltext_evidence": 58,
+      "fulltext_rate": 0.8923,
+      "quote_present_rate": 1.0,
+      "locator_completeness_rate": 1.0,
+      "hash_bound_rate": 1.0
+    },
+    "restraint_and_dedup": {
+      "unique_citing_papers_total": 56,
+      "unique_citing_papers_verified": 49,
+      "unique_citing_papers_positive": 4,
+      "contradictory_relation_count": 0,
+      "positive_without_fulltext_count": 0
+    },
+    "prestige_and_roles": {
+      "assessed_evidence_count": 65,
+      "corresponding_author_captured_count": 40,
+      "prestige_verified_count": 1,
+      "coauthor_caveat_coverage_rate": 1.0
+    },
+    "ecosystem": {
+      "works_analyzed": 5,
+      "github_total_stars": 7,
+      "hf_total_model_downloads": 0,
+      "community_discussion_count": 8
+    },
+    "efficiency": {
+      "llm_calls": 159,
+      "llm_tokens": 10173487,
+      "tool_calls": 468,
+      "elapsed_s": 2896.594
+    }
+  },
+  "wangrui": {
+    "session_id": "ses_wangrui5whv",
+    "phase": "COMPLETED",
+    "state": "completed",
+    "provider_mode": "openalex_only",
+    "trajectory_audit": {
+      "ok": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    "report_audit": {
+      "report_md_exists": true,
+      "report_html_exists": true,
+      "matrix_ok": true,
+      "cited_evidence_count": 56,
+      "issue_count": 0,
+      "warning_count": 0
+    },
+    "grounding_faithfulness": {
+      "total_evidence": 56,
+      "verified_evidence": 49,
+      "verified_rate": 0.875,
+      "fulltext_evidence": 49,
+      "fulltext_rate": 0.875,
+      "quote_present_rate": 1.0,
+      "locator_completeness_rate": 1.0,
+      "hash_bound_rate": 1.0
+    },
+    "restraint_and_dedup": {
+      "unique_citing_papers_total": 49,
+      "unique_citing_papers_verified": 42,
+      "unique_citing_papers_positive": 6,
+      "contradictory_relation_count": 0,
+      "positive_without_fulltext_count": 0
+    },
+    "prestige_and_roles": {
+      "assessed_evidence_count": 56,
+      "corresponding_author_captured_count": 36,
+      "prestige_verified_count": 3,
+      "coauthor_caveat_coverage_rate": 1.0
+    },
+    "ecosystem": {
+      "works_analyzed": 5,
+      "github_total_stars": 53368,
+      "hf_total_model_downloads": 0,
+      "community_discussion_count": 5
+    },
+    "efficiency": {
+      "llm_calls": 139,
+      "llm_tokens": 9717434,
+      "tool_calls": 443,
+      "elapsed_s": 2552.062
+    }
+  }
+}
