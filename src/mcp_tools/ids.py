@@ -261,3 +261,44 @@ def host_of(url: str | None) -> str:
     except ValueError:
         return ""
     return (parsed.hostname or "").lower()
+
+
+class PaperGroups:
+    """Group identifiers, explicit version aliases and matching preprint titles."""
+
+    def __init__(self) -> None:
+        self.aliases: dict[str, str] = {}
+        self.titles: dict[str, list[tuple[str, bool, int, str]]] = {}
+
+    def key(self, paper: dict[str, Any]) -> str:
+        raw = [paper.get("paper_id")]
+        raw.extend(v.get("paper_id") for v in paper.get("versions") or [] if isinstance(v, dict))
+        ext = paper.get("external_ids") or {}
+        raw.extend(f"{k}:{ext[k]}" for k in ("doi", "arxiv", "openalex") if ext.get(k))
+        ids = []
+        for value in raw:
+            if not value:
+                continue
+            try:
+                pid = canonical_paper_id(str(value))
+            except InvalidArgument:
+                pid = str(value).strip()
+            ids.append(pid.replace("doi:10.48550/arxiv.", "arxiv:"))
+        title = normalize_title(paper.get("title"))
+        year = int(paper["year"]) if str(paper.get("year")).isdigit() else 0
+        authors = paper.get("authors") or []
+        author = normalize_title(authors[0].get("name")) if authors and isinstance(authors[0], dict) else ""
+        preprint = any(pid.startswith("arxiv:") for pid in ids)
+        group = next((self.aliases[i] for i in ids if i in self.aliases), None)
+        if not group and title:
+            for gid, pre, yr, first in self.titles.get(title, []):
+                if (pre != preprint and (not yr or not year or abs(yr - year) <= 3)
+                        and (not first or not author or first == author)):
+                    group = gid
+                    break
+        group = group or (ids[0] if ids else f"title:{title}|{year}")
+        for pid in ids:
+            self.aliases[pid] = group
+        if title:
+            self.titles.setdefault(title, []).append((group, preprint, year, author))
+        return group

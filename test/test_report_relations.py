@@ -1,6 +1,6 @@
 """Relation/subsection fit and relation-conflict checks in ``report_rules``.
 
-D2 (role/relation mismatch) only produces warnings; D3 (contradictory
+Positive sections reject non-positive evidence; D3 (contradictory
 relations on one evidence record) is a hard error.
 """
 
@@ -76,14 +76,15 @@ def _positive_warnings(warnings: tuple[str, ...], label: str) -> list[str]:
     ]
 
 
-def test_positive_block_with_background_only_evidence_warns() -> None:
+def test_positive_block_rejects_background_only_evidence() -> None:
     evidence = _evidence({"E0001": ["method_use"], "E0002": ["background"]})
 
     result = validate_report(
         _report(positive_ref="[E0002]"), evidence, session_id=SESSION_ID
     )
 
-    assert result.ok is True
+    assert not result.ok
+    assert any(i.reason == "positive_requires_verified_fulltext_relation" for i in result.issues)
     assert _positive_warnings(result.warnings, "3.1.2")
     assert all("3.1.3" not in warning for warning in result.warnings)
 
@@ -191,7 +192,8 @@ def test_deep_positive_heading_maps_to_second_level_role() -> None:
 
     result = validate_report(report, evidence, session_id=SESSION_ID)
 
-    assert result.ok is True
+    assert not result.ok
+    assert any(i.reason == "positive_requires_verified_fulltext_relation" for i in result.issues)
     assert _positive_warnings(result.warnings, "3.1.2")
 
 
@@ -303,7 +305,7 @@ def test_background_block_accepts_mixed_relations() -> None:
     assert all("3.1.3" not in warning for warning in result.warnings)
 
 
-def test_empty_relations_in_positive_block_do_not_warn() -> None:
+def test_positive_block_rejects_empty_relations() -> None:
     evidence = _evidence({"E0001": ["method_use"], "E0002": []})
     blocks = """#### 3.1.2 实质性正向
 
@@ -318,7 +320,8 @@ def test_empty_relations_in_positive_block_do_not_warn() -> None:
 
     result = validate_report(report, evidence, session_id=SESSION_ID)
 
-    assert result.ok is True
+    assert not result.ok
+    assert any(i.reason == "positive_requires_verified_fulltext_relation" for i in result.issues)
     assert all(
         "background/data_reuse only" not in warning for warning in result.warnings
     )

@@ -8,9 +8,17 @@
   "scope": {
     "year_from": 2015,
     "year_to": 2026,
+    "citation_year_from": null,
+    "citation_year_to": null,
     "max_works": 1,
     "max_citations_per_work": 10,
-    "max_fulltexts": 5,
+    "max_fulltexts": 30,
+    "fulltexts_per_work": 5,
+    "max_fulltext_downloads": 60,
+    "fulltext_concurrency": 3,
+    "fulltext_timeout_s": 45,
+    "reuse_fulltext_cache": true,
+    "fulltext_backfill": true,
     "triage_top_k": 10
   },
   "budget": {

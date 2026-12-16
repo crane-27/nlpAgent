@@ -286,6 +286,8 @@ class ProviderBase:
         breaker: Any | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Any:
+        if self.name == "openalex" and not getattr(self.runtime.config, "openalex_enabled", True):
+            raise UpstreamError("OpenAlex disabled in provider settings")
         async def attempt() -> Any:
             for limiter in limiters:
                 if limiter is not None:

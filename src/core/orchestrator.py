@@ -107,6 +107,7 @@ class PhaseContext:
         clients may not. Event counts are the source of truth for status.
         """
         llm_calls = 0
+        triage_calls = 0
         tool_calls = 0
         llm_tokens = 0
         s2_requests = 0
@@ -115,6 +116,8 @@ class PhaseContext:
         for event in self.store.read_events():
             if event.get("type") == "llm_call":
                 llm_calls += 1
+                if event.get("role") in {"work_selection", "fulltext_supplement"}:
+                    triage_calls += 1
                 usage = event.get("usage")
                 if isinstance(usage, dict):
                     total = usage.get("total_tokens")
@@ -154,6 +157,7 @@ class PhaseContext:
                     elif provider == "openalex":
                         openalex_usd += cost_usd
         self.budget.llm_calls = llm_calls
+        self.budget.triage_llm_calls = triage_calls
         self.budget.tool_calls = tool_calls
         self.budget.llm_tokens = llm_tokens
         self.budget.s2_requests = s2_requests
@@ -309,6 +313,8 @@ class Orchestrator:
                         "CITEAGENT_LOCAL_PDF_DIR": self.config.local_pdf_dir,
                         "CITEAGENT_SESSION_ID": sid,
                         "CITEAGENT_S2_ENABLED": "1" if self.config.s2_enabled else "0",
+                        "CITEAGENT_OPENALEX_ENABLED": "1" if self.config.providers.openalex.enabled else "0",
+                        "CITEAGENT_GROBID_CONTEXT_EXTRACTION": "1" if self.config.providers.grobid.context_extraction else "0",
                         "CITEAGENT_GROBID_URL": self.config.grobid_url,
                         "CITEAGENT_UNPAYWALL_ENABLED": (
                             "1" if self.config.providers.unpaywall.enabled else "0"

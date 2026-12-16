@@ -88,17 +88,33 @@ class ScholarInput(StrictModel):
 class Scope(StrictModel):
     year_from: int = 2015
     year_to: int = 2026
+    citation_year_from: int | None = Field(default=None, ge=1000, le=3000)
+    citation_year_to: int | None = Field(default=None, ge=1000, le=3000)
     max_works: int = Field(default=5, ge=1, le=20)
     max_citations_per_work: int = Field(default=50, ge=1, le=100)
-    max_fulltexts: int = Field(default=20, ge=0, le=200)
+    max_fulltexts: int = Field(default=30, ge=0, le=200)
+    fulltexts_per_work: int = Field(default=5, ge=1, le=100)
+    max_fulltext_downloads: int = Field(default=60, ge=0, le=2000)
+    fulltext_timeout_s: int = Field(default=45, ge=1, le=600)
+    fulltext_concurrency: int = Field(default=3, ge=1, le=8)
+    reuse_fulltext_cache: bool = True
+    fulltext_backfill: bool = True
     triage_top_k: int = Field(default=20, ge=1, le=100)
     work_author_role_policy: Literal["plan_c", "include_corresponding", "any"] = "plan_c"
     include_ecosystem: bool = False
     enable_independence_audit: bool = False
     enable_critic_review: bool = False
 
+    @field_validator("citation_year_from", "citation_year_to", mode="before")
+    @classmethod
+    def _blank_year(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
     @model_validator(mode="after")
     def _check_years(self) -> "Scope":
+        if (self.citation_year_from is not None and self.citation_year_to is not None
+                and self.citation_year_from > self.citation_year_to):
+            raise ValueError("被引检索起始年份不能晚于截止年份")
         if self.year_from > self.year_to:
             raise ValueError("scope.year_from must be <= scope.year_to")
         return self
@@ -164,6 +180,9 @@ class Progress(StrictModel):
     citations_returned: int = 0
     fulltexts_done: int = 0
     fulltexts_total: int = 0
+    fulltext_cache_hits: int = 0
+    fulltext_download_attempts: int = 0
+    fulltext_failures: int = 0
     evidence_count: int = 0
 
 

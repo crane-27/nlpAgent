@@ -15,6 +15,7 @@ from ..core.phases import (
     _notable_citing_author,
     _primary_citing_author,
 )
+from ..mcp_tools.ids import PaperGroups
 from ..mcp_tools.report_rules import POSITIVE_RELATIONS
 from .settings_store import SettingsStore
 
@@ -182,7 +183,7 @@ def compute_session_usage(
 def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Highlight autonomous agent decisions & key transitions from events.jsonl."""
     decisions: list[dict[str, Any]] = []
-    search_counts_by_paper: dict[str, int] = {}
+    search_windows: dict[tuple[str, str], int] = {}
 
     for ev in events:
         if not isinstance(ev, Mapping):
@@ -213,6 +214,20 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                         "detail": str(ev.get("message") or "达到预算上限，安全停止"),
                     }
                 )
+        elif ev_type == "fulltext_allocation":
+            decisions.append({"seq": seq, "ts": ts, "kind": ev_type,
+                              "title": "补读后累计" if ev.get("round") == "supplement" else "首轮全文获取",
+                              "detail": f"已取得 {ev['acquired']} 篇，缓存 {ev['fulltext_cache_hits']} 篇，"
+                                        f"新增尝试 {ev['fulltext_download_attempts']} 篇，失败 {ev['fulltext_failures']} 篇，"
+                                        f"未尝试 {ev['fulltext_not_attempted']} 篇"})
+        elif ev_type == "fulltext_supplement":
+            decisions.append({"seq": seq, "ts": ts, "kind": ev_type,
+                              "title": "计划补读" if ev.get("paper_ids") else "结束补读",
+                              "detail": ev.get("reason") or ""})
+        elif ev_type == "work_selection":
+            decisions.append({"seq": seq, "ts": ts, "kind": "work_selection",
+                              "title": "代表作筛选" if ev.get("method") == "agent" else "按被引量选取代表作",
+                              "detail": ev.get("reason") or "在符合年份与署名条件的候选中按被引量排序"})
         elif ev_type == "independence_audit":
             decisions.append(
                 {
@@ -241,7 +256,7 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                         "seq": seq,
                         "ts": ts,
                         "kind": "fulltext_fallback",
-                        "title": "全文受阻记录降级",
+                        "title": "本次全文获取失败",
                         "detail": f"{ev.get('paper_id') or ''}: {ev.get('message') or ''}".strip(": "),
                     }
                 )
@@ -261,6 +276,8 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
             args = req.get("arguments") if isinstance(req.get("arguments"), Mapping) else {}
             ok = bool(ev.get("ok"))
 
+            if not ok and tool != "write_report":
+                continue
             if tool == "verify_scholar_prestige":
                 name = str(args.get("name") or args.get("author_id") or "引用作者")
                 decisions.append(
@@ -269,7 +286,7 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                         "ts": ts,
                         "kind": "prestige_verification",
                         "title": f"主动核验学者头衔：{name}",
-                        "detail": "调用 Wikidata / ORCID / Wikipedia 核实诺奖、图灵奖、院士或 Fellow 身份",
+                        "detail": "已查询身份与荣誉信息，具体匹配结果和来源以核验记录为准",
                     }
                 )
             elif tool == "analyze_open_source_impact":
@@ -280,14 +297,17 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                         "ts": ts,
                         "kind": "ecosystem_analysis",
                         "title": "补充开源与社区生态分析",
-                        "detail": f"检索 {title} 的 GitHub、HuggingFace 与 Hacker News 影响力",
+                        "detail": f"检索 {title} 的公开生态线索，具体来源与覆盖见工具记录",
                     }
                 )
             elif tool == "search_within_paper":
                 pid = str(args.get("paper_id") or "")
-                ctx_chars = int(args.get("context_chars") or 300)
-                search_counts_by_paper[pid] = search_counts_by_paper.get(pid, 0) + 1
-                if ctx_chars >= 600 or search_counts_by_paper[pid] >= 2:
+                ctx_chars = int(args.get("context_chars", 300))
+                key = (pid, str(args.get("query") or "").strip().lower())
+                previous = search_windows.get(key)
+                summary = ev.get("response_summary") or {}
+                search_windows[key] = max(ctx_chars, previous or 0)
+                if previous is not None and ctx_chars > previous and summary.get("snippets", 0):
                     decisions.append(
                         {
                             "seq": seq,
@@ -302,19 +322,20 @@ def extract_decisions(events: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                     {
                         "seq": seq,
                         "ts": ts,
-                        "kind": "early_stop",
-                        "title": "材料不足及时止损（metadata_only）",
-                        "detail": f"{args.get('citing_paper_id') or ''} 缺正文，克制记为 unknown + needs_review",
+                        "kind": "metadata_only",
+                        "title": "仅记录元数据，引用用途待核",
+                        "detail": f"{args.get('citing_paper_id') or ''} 未核实正文用途",
                     }
                 )
             elif tool == "write_report" and not ok:
+                code = (ev.get("response_summary") or {}).get("error_code")
                 decisions.append(
                     {
                         "seq": seq,
                         "ts": ts,
-                        "kind": "matrix_self_check",
-                        "title": "报告矩阵拦截并触发自修正",
-                        "detail": "初稿存在未核查证据越界或引用不规范，已拦截并要求重写",
+                        "kind": "matrix_self_check" if code == "INVALID_ARGUMENT" else "report_failed",
+                        "title": "报告写入未通过",
+                        "detail": str(code or "详见工具错误记录"),
                     }
                 )
 
@@ -395,6 +416,7 @@ def build_citation_graph(
         )
 
     # Group evidence by (target_paper_id, citing_paper_id) so one citing paper is one node per work
+    groups = PaperGroups()
     grouped: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for item in evidence:
         if not isinstance(item, Mapping):
@@ -403,6 +425,9 @@ def build_citation_graph(
         citing_block = item.get("citing") if isinstance(item.get("citing"), Mapping) else {}
         tid = str(item.get("target_paper_id") or target_block.get("paper_id") or "")
         cid = str(item.get("citing_paper_id") or citing_block.get("paper_id") or item.get("evidence_id") or "")
+        cid = groups.key({**citing_block, "paper_id": cid,
+                          "title": item.get("citing_title") or citing_block.get("title"),
+                          "year": item.get("year") or citing_block.get("year")})
         grouped.setdefault((tid, cid), []).append(item)
 
     citing_counter = 0
@@ -450,6 +475,8 @@ def build_citation_graph(
             if ev.get("evidence_id"):
                 eids.append(str(ev["evidence_id"]))
             for r in ev.get("relations") or []:
+                if r in POSITIVE_RELATIONS and (ev.get("status") != "verified" or ev.get("verification") != "fulltext"):
+                    continue
                 if str(r) not in all_rels:
                     all_rels.append(str(r))
             ver = str(ev.get("verification") or "")
@@ -459,6 +486,8 @@ def build_citation_graph(
             if isinstance(assess, Mapping):
                 if independence_info is None and isinstance(assess.get("independence"), Mapping):
                     independence_info = dict(assess["independence"])
+                if ev.get("status") == "needs_review":
+                    continue
                 if assess.get("is_high_impact_proxy") or assess.get("is_high_impact"):
                     is_high_impact = True
                 h_list, _ = _extract_prestige_honors(dict(assess))
@@ -467,12 +496,13 @@ def build_citation_graph(
                         honors.append(h)
                 authors = assess.get("authors")
                 if isinstance(authors, list):
-                    for a in authors:
-                        if isinstance(a, Mapping):
-                            for h in a.get("verified_honors") or []:
-                                hs = str(h).strip()
-                                if hs and hs not in honors:
-                                    honors.append(hs)
+                    owners = [v for v in assess.get("prestige_verifications") or []
+                              if isinstance(v, dict) and v.get("name")
+                              and _extract_prestige_honors({"prestige_verification": v})[0]]
+                    if owners:
+                        notable_name = "、".join(v["name"] for v in owners)
+                        notable_role = "、".join(str(v.get("role") or "") for v in owners)
+                        notable_h = None
                     if not notable_name:
                         notable = _notable_citing_author(authors) or _primary_citing_author(authors)
                         if notable:
@@ -625,6 +655,7 @@ def build_impact_timeline(
             )
 
     # 1. Academic citing milestones (deduplicated per target_work + citing_paper)
+    groups = PaperGroups()
     grouped: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for item in evidence:
         if not isinstance(item, Mapping):
@@ -633,6 +664,9 @@ def build_impact_timeline(
         citing_block = item.get("citing") if isinstance(item.get("citing"), Mapping) else {}
         tid = str(item.get("target_paper_id") or target_block.get("paper_id") or "")
         cid = str(item.get("citing_paper_id") or citing_block.get("paper_id") or item.get("evidence_id") or "")
+        cid = groups.key({**citing_block, "paper_id": cid,
+                          "title": item.get("citing_title") or citing_block.get("title"),
+                          "year": item.get("year") or citing_block.get("year")})
         grouped.setdefault((tid, cid), []).append(item)
 
     ev_idx = 0
@@ -673,9 +707,11 @@ def build_impact_timeline(
         for ev in items:
             if ev.get("evidence_id"):
                 eids.append(str(ev["evidence_id"]))
-            if not claim_text and ev.get("claim"):
-                claim_text = str(ev.get("claim") or "").strip()
+            if not claim_text:
+                claim_text = str(ev.get("claim_zh") or ev.get("claim") or "").strip()
             for r in ev.get("relations") or []:
+                if r in POSITIVE_RELATIONS and (ev.get("status") != "verified" or ev.get("verification") != "fulltext"):
+                    continue
                 if str(r) not in all_rels:
                     all_rels.append(str(r))
             ver = str(ev.get("verification") or "")
@@ -685,6 +721,8 @@ def build_impact_timeline(
             if isinstance(assess, Mapping):
                 if independence_info is None and isinstance(assess.get("independence"), Mapping):
                     independence_info = dict(assess["independence"])
+                if ev.get("status") == "needs_review":
+                    continue
                 if assess.get("is_high_impact_proxy") or assess.get("is_high_impact"):
                     is_high_impact = True
                 h_list, _ = _extract_prestige_honors(dict(assess))
@@ -693,12 +731,13 @@ def build_impact_timeline(
                         honors.append(h)
                 authors = assess.get("authors")
                 if isinstance(authors, list):
-                    for a in authors:
-                        if isinstance(a, Mapping):
-                            for h in a.get("verified_honors") or []:
-                                hs = str(h).strip()
-                                if hs and hs not in honors:
-                                    honors.append(hs)
+                    owners = [v for v in assess.get("prestige_verifications") or []
+                              if isinstance(v, dict) and v.get("name")
+                              and _extract_prestige_honors({"prestige_verification": v})[0]]
+                    if owners:
+                        notable_name = "、".join(v["name"] for v in owners)
+                        notable_role = "、".join(str(v.get("role") or "") for v in owners)
+                        notable_h = None
                     if not notable_name:
                         notable = _notable_citing_author(authors) or _primary_citing_author(authors)
                         if notable:
@@ -774,7 +813,7 @@ def build_impact_timeline(
 
         gh = eco.get("github") if isinstance(eco.get("github"), Mapping) else {}
         primary_repo = gh.get("primary_repo") if isinstance(gh.get("primary_repo"), Mapping) else None
-        downstream_repos = gh.get("downstream_repos") if isinstance(gh.get("downstream_repos"), list) else []
+        downstream_repos = gh.get("related_repos") or gh.get("downstream_repos") or []
 
         repo_years: dict[str, int] = {}
         repo_list: list[tuple[Mapping[str, Any], bool]] = []
@@ -913,7 +952,9 @@ def build_impact_timeline(
                 continue
             ev_urls = [str(u) for u in (sig.get("evidence_urls") or []) if isinstance(u, str) and u.strip()]
             sig_years = [repo_years[u] for u in ev_urls if u in repo_years]
-            y = max(sig_years) if sig_years else (latest_academic_year or fallback_year)
+            y = _extract_year(eco.get("retrieved_at")) or (max(sig_years) if sig_years else None)
+            if y is None:
+                continue
             if w_year and y < w_year:
                 y = w_year
             cnt = int(sig.get("count") or len(ev_urls) or 1)
@@ -929,11 +970,11 @@ def build_impact_timeline(
                     "work_id": w_id,
                     "work_label": w_label,
                     "title": _INDUSTRIAL_LABELS_ZH.get(cat, cat),
-                    "subtitle": f"观测到 {cnt} 项工程落地仓库/应用",
+                    "subtitle": f"{cnt} 项关键词或演示线索，尚未核实产业应用",
                     "evidence_urls": ev_urls[:4],
                     "url": ev_urls[0] if ev_urls else "",
-                    "is_positive": True,
-                    "is_high_impact": True,
+                    "is_positive": False,
+                    "is_high_impact": False,
                     "milestone_priority": 65,
                 }
             )
@@ -969,11 +1010,11 @@ def build_impact_timeline(
     has_os = any(e.get("track") == "opensource" for e in events)
     has_ind = any(e.get("track") == "industrial" for e in events)
     if has_academic and has_os and has_ind:
-        stage_zh = "学术 → 开源 → 工业 全链路扩散"
+        stage_zh = "学术、开源与工程线索"
     elif has_academic and has_os:
         stage_zh = "学术 → 开源社区 跨界扩散"
     elif has_os and has_ind:
-        stage_zh = "开源 → 工业工程 活跃扩散"
+        stage_zh = "开源与工程线索"
     elif has_academic:
         stage_zh = "学术同行持续引用演化"
     else:
@@ -1110,9 +1151,9 @@ class SessionRunner:
 RADAR_AXES: tuple[dict[str, str], ...] = (
     {"key": "positive_strength", "label": "实质正向强度", "desc": "实质正向引用占比与独立论文数"},
     {"key": "method_depth", "label": "方法扩展深度", "desc": "方法采用与核心模块扩展占比"},
-    {"key": "peer_prestige", "label": "高声望同行认可", "desc": "核实头衔/高影响学者引用占比"},
+    {"key": "peer_prestige", "label": "高影响作者参与", "desc": "有核实头衔或高指标作者参与的引用占比，不代表个人评价"},
     {"key": "fulltext_rigor", "label": "全文核查严谨度", "desc": "正文全文核查率与逐字短引覆盖"},
-    {"key": "ecosystem_impact", "label": "开源生态转化", "desc": "GitHub / HuggingFace / 工业落地信号"},
+    {"key": "ecosystem_impact", "label": "开源生态转化", "desc": "GitHub / HuggingFace / 工程线索"},
 )
 
 
@@ -1159,6 +1200,7 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
         unique_all: set[str] = set()
         unique_pos: set[str] = set()
         unique_method_ext: set[str] = set()
+        groups = PaperGroups()
         unique_high_impact: set[str] = set()
         unique_ind_ext: set[str] = set()
         ind_audited = 0
@@ -1179,16 +1221,18 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
             if not dedup_key:
                 dedup_key = str(ev.get("evidence_id") or "")
 
+            dedup_key = groups.key({"paper_id": dedup_key, "title": ctitle, "year": cyear})
             unique_all.add(dedup_key)
             rels = [str(r) for r in (ev.get("relations") or []) if r]
             prim_rel = _primary_relation(rels)
             if prim_rel in rel_counts:
                 rel_counts[prim_rel] += 1
 
-            is_pos = bool(set(rels) & POSITIVE_RELATIONS)
+            is_pos = (bool(set(rels) & POSITIVE_RELATIONS) and ev.get("status") == "verified"
+                      and ev.get("verification") == "fulltext")
             if is_pos:
                 unique_pos.add(dedup_key)
-            if set(rels) & {"method_use", "extension"}:
+            if is_pos and set(rels) & {"method_use", "extension"}:
                 unique_method_ext.add(dedup_key)
             if str(ev.get("verification") or "") == "fulltext":
                 fulltext_cnt += 1
@@ -1198,14 +1242,14 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
                 critic_downgraded += 1
 
             assess = ev.get("author_assessment") if isinstance(ev.get("author_assessment"), Mapping) else {}
-            if assess.get("is_high_impact_proxy") or assess.get("is_high_impact"):
+            if is_pos and (assess.get("is_high_impact_proxy") or assess.get("is_high_impact")):
                 unique_high_impact.add(dedup_key)
             h_list, _ = _extract_prestige_honors(dict(assess))
-            for h in h_list:
+            for h in h_list if is_pos else []:
                 honors_set.add(h)
                 unique_high_impact.add(dedup_key)
             ind = assess.get("independence") if isinstance(assess.get("independence"), Mapping) else None
-            if ind and ind.get("category"):
+            if ind and ind.get("category") not in (None, "unknown"):
                 ind_audited += 1
                 if ind.get("category") == "independent_external":
                     unique_ind_ext.add(dedup_key)
@@ -1241,6 +1285,7 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
 
         gh_stars = 0
         hf_downloads = 0
+        hf_available = False
         hn_count = 0
         ind_signals = 0
         for eco in ecosystem:
@@ -1251,7 +1296,10 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
             hn = eco.get("community_discussions") if isinstance(eco.get("community_discussions"), list) else []
             ind_list = eco.get("industrial_adoption_signals") if isinstance(eco.get("industrial_adoption_signals"), list) else []
             gh_stars += int(gh.get("total_stars") or ((gh.get("primary_repo") or {}).get("stars") if isinstance(gh.get("primary_repo"), Mapping) else 0) or 0)
-            hf_downloads += int(hf.get("total_model_downloads") or 0)
+            if hf.get("total_model_downloads") is not None and not any(
+                    "HuggingFace models lookup failed" in w for w in eco.get("warnings") or []):
+                hf_available = True
+                hf_downloads += int(hf["total_model_downloads"])
             hn_count += len(hn)
             ind_signals += len(ind_list)
 
@@ -1289,7 +1337,7 @@ def build_scholar_comparison(sessions: Sequence[Mapping[str, Any]]) -> dict[str,
                 "independent_external_rate": round(ind_rate, 4) if ind_rate is not None else None,
                 "critic_downgraded": critic_downgraded,
                 "github_stars": gh_stars,
-                "hf_downloads": hf_downloads,
+                "hf_downloads": hf_downloads if hf_available else None,
                 "industrial_signals": ind_signals,
                 "relations": rel_counts,
                 "scores": scores,

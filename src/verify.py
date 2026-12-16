@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -113,7 +114,63 @@ def _usage_tokens(usage: Any) -> int:
         return 0
 
 
-def verify_session(path: str | Path) -> dict[str, Any]:
+def _verify_grounding(root: Path, errors: list, warnings: list, stats: dict, cache: Path) -> None:
+    """Re-read local source bytes without opening or modifying the cache database."""
+    from .mcp_tools.evidence import locate_quote
+    from .mcp_tools.parsers import normalize_text
+
+    ledger = root / "evidence.json"
+    manifest = root / "manifest.json"
+    saved = _load_json(manifest) if manifest.is_file() else {}
+    items = _load_json(ledger)["evidence"] if ledger.is_file() else []
+    strict_locator = bool(saved.get("ledger_sha256"))
+    stats.update(fulltext_quotes=0, quotes_rechecked=0, quotes_unavailable=0)
+    for item in items:
+        if item.get("verification") != "fulltext":
+            continue
+        stats["fulltext_quotes"] += 1
+        eid = item.get("evidence_id", "?")
+        digest = (item.get("source") or {}).get("text_sha256") or ""
+        if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+            _error(errors, "INVALID_SOURCE_HASH", eid, path=ledger)
+            continue
+        source = cache / "fulltexts" / (digest[7:] + ".txt")
+        if not source.is_file():
+            stats["quotes_unavailable"] += 1
+            _error(warnings, "SOURCE_UNAVAILABLE", eid, path=source)
+            continue
+        text = source.read_bytes().decode("utf8")
+        if sha256_text(text) != digest:
+            _error(errors, "SOURCE_HASH_MISMATCH", eid, path=source)
+            continue
+        index = source.with_suffix(".index.json")
+        hint = item.get("locator") or {}
+        quote = item.get("quote") or ""
+        try:
+            loc = locate_quote(text, _load_json(index) if index.exists() else {}, quote, hint)
+        except CiteAgentError as exc:
+            _error(errors, "QUOTE_NOT_GROUNDED", f"{eid} {exc.message}", path=ledger)
+            continue
+        if item.get("quote_hash") != sha256_text(normalize_text(quote)):
+            _error(errors, "QUOTE_HASH_MISMATCH", eid, path=ledger)
+            continue
+        if not hint or hint.get("page") != loc.get("page"):
+            _error(errors, "PAGE_MISMATCH", f"{eid} expected {loc.get('page')}", path=ledger)
+            continue
+        if any(hint.get(k) != loc.get(k) for k in ("char_start", "char_end", "section")):
+            _error(errors if strict_locator else warnings, "LOCATOR_MISMATCH", f"{eid} expected {loc}", path=ledger)
+            if strict_locator:
+                continue
+        stats["quotes_rechecked"] += 1
+    if saved:
+        for file, field in (("report.md", "report_sha256"), ("report.html", "report_html_sha256"),
+                            ("evidence.csv", "csv_sha256"), ("evidence.json", "ledger_sha256")):
+            if saved.get(field) and (not (root / file).is_file()
+                    or sha256_text((root / file).read_bytes().decode("utf8")) != saved[field]):
+                _error(errors, "ARTIFACT_HASH_MISMATCH", file, path=root / file)
+
+
+def verify_session(path: str | Path, *, cache_dir: str | Path | None = None) -> dict[str, Any]:
     root = Path(path)
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
@@ -511,6 +568,11 @@ def verify_session(path: str | Path) -> dict[str, Any]:
                     path=status_path,
                 )
 
+    try:
+        _verify_grounding(root, errors, warnings, stats,
+                          Path(cache_dir) if cache_dir else root.parent.parent / "cache")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        _error(errors, "GROUNDING_READ_FAILED", str(exc), path=root)
     return {"ok": not errors, "errors": errors, "warnings": warnings, "stats": stats}
 
 

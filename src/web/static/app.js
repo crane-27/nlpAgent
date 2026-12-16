@@ -26,13 +26,18 @@ const REL_META = {
 };
 
 const DECISION_BADGE = {
+  fulltext_allocation: { text: "全文获取", cls: "" },
+  fulltext_supplement: { text: "补读决策", cls: "prestige" },
   prestige_verification: { text: "头衔核验", cls: "prestige" },
   ecosystem_analysis: { text: "开源生态", cls: "eco" },
   context_expansion: { text: "扩展语境", cls: "" },
   disambiguation: { text: "身份消歧", cls: "prestige" },
   early_stop: { text: "及时止损", cls: "stop" },
-  fulltext_fallback: { text: "全文降级", cls: "stop" },
-  matrix_self_check: { text: "矩阵自修", cls: "prestige" },
+  work_selection: { text: "代表作筛选", cls: "" },
+  metadata_only: { text: "用途待核", cls: "stop" },
+  report_failed: { text: "写入失败", cls: "stop" },
+  fulltext_fallback: { text: "全文获取失败", cls: "stop" },
+  matrix_self_check: { text: "校验未通过", cls: "stop" },
   role_filter: { text: "角色过滤", cls: "stop" },
   independence_audit: { text: "独立去偏", cls: "eco" },
   critic_review: { text: "红蓝审校", cls: "prestige" },
@@ -452,7 +457,90 @@ async function loadSettings() {
   }
 }
 
+const fulltextFields = [
+  ["fulltexts_per_work", "FtPerWork", 5, 1, 100],
+  ["max_fulltext_downloads", "FtDownloads", 60, 0, 2000],
+  ["fulltext_concurrency", "FtConcurrency", 3, 1, 8],
+  ["fulltext_timeout_s", "FtTimeout", 45, 1, 600],
+  ["reuse_fulltext_cache", "FtCache", true],
+  ["fulltext_backfill", "FtBackfill", true],
+];
+
+function readIntField(el, fallback, min = null, max = null) {
+  if (!el) return fallback;
+  const raw = String(el.value ?? "").trim();
+  if (raw === "") return fallback;
+  const num = parseInt(raw, 10);
+  if (!Number.isFinite(num)) return fallback;
+  let clamped = num;
+  if (min !== null) clamped = Math.max(min, clamped);
+  if (max !== null) clamped = Math.min(max, clamped);
+  return clamped;
+}
+
+function showFulltextOptions(prefix, defs) {
+  for (const [key, id, fallback] of fulltextFields) {
+    const field = $(prefix + id);
+    if (!field) continue;
+    if (field.type === "checkbox") field.checked = defs[key] ?? fallback;
+    else field.value = defs[key] ?? fallback;
+  }
+}
+
+function readFulltextOptions(prefix) {
+  return Object.fromEntries(
+    fulltextFields.map(([key, id, fallback, min, max]) => {
+      const field = $(prefix + id);
+      if (!field) return [key, fallback];
+      const value =
+        field.type === "checkbox"
+          ? field.checked
+          : readIntField(field, fallback, min ?? null, max ?? null);
+      return [key, value];
+    })
+  );
+}
+
+function updateFulltextLimitHint(prefix) {
+  const hint = $(prefix + "FtHint");
+  if (!hint) return;
+  const isSettings = prefix === "setDef";
+  const maxWorks = readIntField($(isSettings ? "setDefMaxWorks" : "optMaxWorks"), 2, 1, 20);
+  const maxFt = readIntField($(isSettings ? "setDefMaxFt" : "optMaxFulltexts"), 30, 0, 200);
+  const perWork = readIntField($(prefix + "FtPerWork"), 5, 1, 100);
+  const downloads = readIntField($(prefix + "FtDownloads"), 60, 0, 2000);
+  const cacheOn = $(prefix + "FtCache") ? $(prefix + "FtCache").checked : true;
+  const backfillOn = $(prefix + "FtBackfill") ? $(prefix + "FtBackfill").checked : true;
+  const triageTopK = isSettings ? readIntField($("setDefTriageTopK"), 20, 1, 100) : null;
+
+  let text = "";
+  let warn = false;
+  if (maxFt === 0) {
+    text = "已关闭全文读取（全局上限=0），仅基于元数据与摘要核查";
+    warn = true;
+  } else if (maxFt < perWork) {
+    text = `全局上限（${maxFt}）低于单篇目标（${perWork}），实际将受全局 ${maxFt} 篇封顶`;
+    warn = true;
+  } else if (downloads === 0 && !cacheOn) {
+    text = "新增尝试=0 且已关闭缓存复用，将不会读取任何全文";
+    warn = true;
+  } else if (triageTopK !== null && triageTopK < perWork) {
+    text = `每篇入选核查数（${triageTopK}）低于每作全文目标（${perWork}），建议调高 Top-K`;
+    warn = true;
+  } else {
+    const firstRound = Math.min(maxFt, maxWorks * perWork);
+    const spare = Math.max(0, maxFt - firstRound);
+    const dlLabel = downloads === 0 ? "仅复用缓存" : `新增尝试 ≤${downloads}`;
+    const extraLabel =
+      spare > 0 && backfillOn ? ` · 预留 ${spare} 篇用于按需补读` : "";
+    text = `${maxWorks} 作 × 每作 ${perWork} 篇（首轮 ≤${firstRound}）· 全局封顶 ${maxFt} · ${dlLabel}${extraLabel}`;
+  }
+  hint.textContent = text;
+  hint.classList.toggle("is-warn", warn);
+}
+
 function syncWelcomeDefaults(defs) {
+  showFulltextOptions("opt", defs);
   if (defs.year_from != null) $("optYearFrom").value = defs.year_from;
   if (defs.year_to != null) $("optYearTo").value = defs.year_to;
   if (defs.max_works != null) $("optMaxWorks").value = defs.max_works;
@@ -468,6 +556,7 @@ function syncWelcomeDefaults(defs) {
   if ($("optCriticReview") && typeof defs.enable_critic_review === "boolean") {
     $("optCriticReview").checked = defs.enable_critic_review;
   }
+  updateFulltextLimitHint("opt");
 }
 
 function updateEcoToggleBtn() {
@@ -652,6 +741,8 @@ function populateSettingsForm(s) {
   $("hintHfToken").textContent = hfSec.configured ? `已配置 (${hfSec.masked})` : "未配置";
   $("setHfEndpoint").value = (sec.HF_ENDPOINT && sec.HF_ENDPOINT.value) || "";
 
+  $("setOpenAlexEnabled").checked = prov.openalex?.enabled ?? true;
+  $("setGrobidContexts").checked = prov.grobid?.context_extraction ?? true;
   $("setGrobidUrl").value =
     (prov.grobid && prov.grobid.url) || (sec.GROBID_URL && sec.GROBID_URL.value) || "";
 
@@ -670,8 +761,11 @@ function populateSettingsForm(s) {
   $("setDefYearFrom").value = defs.year_from ?? 2015;
   $("setDefYearTo").value = defs.year_to ?? 2026;
   $("setDefMaxWorks").value = defs.max_works ?? 2;
-  $("setDefMaxCit").value = defs.max_citations_per_work ?? 20;
-  $("setDefMaxFt").value = defs.max_fulltexts ?? 8;
+  $("setDefMaxCit").value = defs.max_citations_per_work ?? 30;
+  if ($("setDefTriageTopK")) $("setDefTriageTopK").value = defs.triage_top_k ?? 20;
+  $("setDefMaxFt").value = defs.max_fulltexts ?? 30;
+  showFulltextOptions("setDef", defs);
+  updateFulltextLimitHint("setDef");
   $("setDefRolePolicy").value = defs.work_author_role_policy || "plan_c";
   $("setDefIncludeEco").checked = defs.include_ecosystem !== false;
   if ($("setDefIndependenceAudit")) {
@@ -766,12 +860,12 @@ async function handleSaveSettings(evt) {
     },
     providers: {
       s2: { enabled: $("setS2Enabled") ? $("setS2Enabled").checked : true },
-      openalex: { mailto },
+      openalex: { mailto, enabled: $("setOpenAlexEnabled").checked },
       unpaywall: { enabled: Boolean(mailto), email: mailto },
       prestige: { enabled: $("setPrestigeEnabled").checked },
       core: { enabled: $("setCoreEnabled").checked },
       ecosystem: { enabled: $("setEcoEnabled").checked },
-      grobid: { url: grobidUrl },
+      grobid: { url: grobidUrl, context_extraction: $("setGrobidContexts").checked },
     },
     impact: {
       author_h_index: $("setImpH").value === "" ? null : parseInt($("setImpH").value, 10),
@@ -787,9 +881,11 @@ async function handleSaveSettings(evt) {
     defaults: {
       year_from: parseInt($("setDefYearFrom").value || "2015", 10),
       year_to: parseInt($("setDefYearTo").value || "2026", 10),
-      max_works: parseInt($("setDefMaxWorks").value || "2", 10),
-      max_citations_per_work: parseInt($("setDefMaxCit").value || "20", 10),
-      max_fulltexts: parseInt($("setDefMaxFt").value || "8", 10),
+      max_works: readIntField($("setDefMaxWorks"), 2, 1, 20),
+      max_citations_per_work: readIntField($("setDefMaxCit"), 30, 1, 100),
+      triage_top_k: readIntField($("setDefTriageTopK"), 20, 1, 100),
+      max_fulltexts: readIntField($("setDefMaxFt"), 30, 0, 200),
+      ...readFulltextOptions("setDef"),
       work_author_role_policy: $("setDefRolePolicy").value,
       include_ecosystem: $("setDefIncludeEco").checked,
       enable_independence_audit: Boolean(
@@ -1268,6 +1364,10 @@ function buildWelcomeOverrides() {
   const focus = $("optFocus").value.trim();
   const watch = $("optWatchlist").value.trim();
 
+  if ($("optHomepage").value.trim()) overrides.scholar.homepage = $("optHomepage").value.trim();
+  const cf = $("optCitationFrom").value, ct = $("optCitationTo").value;
+  if (cf) overrides.scope.citation_year_from = Number(cf);
+  if (ct) overrides.scope.citation_year_to = Number(ct);
   if (orcid) overrides.scholar.orcid = orcid;
   if (aff) overrides.scholar.affiliation = aff;
   if (yFrom) overrides.scope.year_from = parseInt(yFrom, 10);
@@ -1286,7 +1386,10 @@ function buildWelcomeOverrides() {
       .map((s) => s.trim())
       .filter(Boolean);
   }
-  if (maxFt !== "") overrides.scope.max_fulltexts = parseInt(maxFt, 10);
+  Object.assign(overrides.scope, readFulltextOptions("opt"));
+  if (maxFt !== "") {
+    overrides.scope.max_fulltexts = readIntField($("optMaxFulltexts"), 30, 0, 200);
+  }
   return overrides;
 }
 
@@ -1490,10 +1593,18 @@ function renderSessionView(data) {
   if (scholar.orcid) tags.push(`ORCID: ${scholar.orcid}`);
   if (scholar.affiliation) tags.push(`机构: ${scholar.affiliation}`);
   if (scope.year_from || scope.year_to)
-    tags.push(`年份: ${scope.year_from || "?"}–${scope.year_to || "?"}`);
+    tags.push(`代表作年份: ${scope.year_from || "?"}–${scope.year_to || "?"}`);
+  tags.push("被引检索年份 " + (scope.citation_year_from ?? "不限") + " – " + (scope.citation_year_to ?? "不限"));
   if (scope.max_works) tags.push(`代表作: ${scope.max_works}篇`);
   if (scope.work_author_role_policy) tags.push(`角色策略: ${scope.work_author_role_policy}`);
-  if (scope.max_fulltexts != null) tags.push(`全文额度: ${scope.max_fulltexts}`);
+  if (scope.fulltexts_per_work != null && scope.max_fulltexts != null) {
+    tags.push(`全文限额: 每作 ${scope.fulltexts_per_work} 篇 / 全局 ${scope.max_fulltexts} 篇`);
+  } else if (scope.max_fulltexts != null) {
+    tags.push(`全文上限 ${scope.max_fulltexts}`);
+  }
+  if (scope.max_fulltext_downloads != null) {
+    tags.push(`新增尝试上限 ${scope.max_fulltext_downloads} 篇`);
+  }
   if (scope.include_ecosystem) tags.push("开源生态: 开");
   if (scope.enable_independence_audit) tags.push("🛡️ 独立他引去偏");
   if (scope.enable_critic_review) tags.push("⚔️ 红蓝对抗审稿");
@@ -1616,8 +1727,13 @@ function updateLiveStatus(status, phaseLabel, running, decisions, usageSummary =
   const metaParts = [];
   if (prog.works_selected || prog.works_total)
     metaParts.push(`代表作 ${prog.works_selected || prog.works_total}`);
-  if (prog.fulltext_checked || prog.fulltexts_done)
-    metaParts.push(`全文 ${prog.fulltext_checked || prog.fulltexts_done}`);
+  if (prog.fulltexts_total) {
+    if (prog.fulltext_download_attempts != null) {
+      metaParts.push("已取得 " + prog.fulltexts_done + "/" + prog.fulltexts_total +
+        " · 缓存 " + prog.fulltext_cache_hits + " · 新增尝试 " + prog.fulltext_download_attempts +
+        " · 失败 " + prog.fulltext_failures);
+    } else metaParts.push("全文尝试 " + prog.fulltexts_done);
+  }
   if (prog.evidence_count) metaParts.push(`证据 ${prog.evidence_count}`);
   const toolCalls = bdg.tool_calls ?? bdg.tool_calls_used;
   const llmCalls = bdg.llm_calls ?? bdg.llm_calls_used;
@@ -1933,15 +2049,27 @@ function renderReportTab(data) {
   const cov = (data.manifest && data.manifest.coverage) || {};
   const graphStats = (data.graph && data.graph.stats) || {};
   const evList = data.evidence || [];
-  const fulltextCnt = evList.filter((e) => e.verification === "fulltext").length;
+  const fulltextCnt = cov.unique_fulltexts_with_verified_quotes ?? new Set(evList
+    .filter(e => e.verification === "fulltext" && e.status === "verified")
+    .map(e => e.citing_paper_id || e.citing?.paper_id).filter(Boolean)).size;
   const kpis = [
     { num: graphStats.works ?? (data.citations && data.citations.works ? data.citations.works.length : 0), lbl: "代表作篇数" },
     { num: evList.length, lbl: "归档证据条数" },
     { num: cov.unique_citing_papers_positive ?? graphStats.positive_nodes ?? 0, lbl: "实质性正向论文" },
-    { num: fulltextCnt, lbl: "正文全文核查" },
+    { num: fulltextCnt, lbl: "短引已核实论文" },
     { num: graphStats.high_impact_nodes ?? 0, lbl: "高影响/头衔引用" },
     { num: (data.ecosystem || []).length, lbl: "开源生态覆盖" },
   ];
+  if (cov.fulltext_download_attempts != null) {
+    kpis.push(
+      { num: cov.fulltexts_done, lbl: "取得全文（去重）" },
+      { num: cov.fulltext_cache_hits, lbl: "复用缓存" },
+      { num: cov.fulltext_download_attempts, lbl: "新增获取尝试" },
+      { num: cov.fulltext_downloaded, lbl: "新增成功" },
+      { num: cov.fulltext_failures, lbl: "获取失败" },
+      { num: cov.fulltext_not_attempted, lbl: "未尝试" }
+    );
+  }
   $("reportKpiStrip").innerHTML = kpis
     .map(
       (k) => `<div class="kpi-tile"><div class="kpi-num">${escapeHtml(k.num)}</div><div class="kpi-lbl">${escapeHtml(k.lbl)}</div></div>`
@@ -2021,7 +2149,7 @@ function renderGraphTab(data) {
         w.venue ? truncate(w.venue, 28) : null,
         w.citation_count != null ? `被引 ${w.citation_count}` : null,
         w.returned != null ? `已抽样 ${w.returned}` : null,
-        w.fulltext_checked != null ? `全文核查 ${w.fulltext_checked}` : null,
+        w.fulltext_checked != null ? `取得全文 ${w.fulltext_checked}` : null,
       ]
         .filter(Boolean)
         .map((x) => `<span>${escapeHtml(x)}</span>`)
@@ -2624,7 +2752,7 @@ const timelineState = {
 const TL_TRACK_META = [
   { id: "academic", icon: "🎓", title: "学术演化", sub: "代表作发表 · 同行采用与扩展" },
   { id: "opensource", icon: "🧩", title: "开源社区", sub: "GitHub 仓库 · HF 模型 · HN 热议" },
-  { id: "industrial", icon: "⚙️", title: "工业与工程", sub: "推理加速 · 端侧实时 · 插件生态" },
+  { id: "industrial", icon: "⚙️", title: "工程线索", sub: "推理加速 · 端侧实时 · 插件生态" },
 ];
 
 function getFilteredTimelineEvents(tl) {
@@ -2685,9 +2813,9 @@ function renderTimelineCard(ev) {
   if (ev.track === "opensource") {
     const kindTag =
       ev.kind === "github_primary"
-        ? "⭐ 官方主仓库"
+        ? "⭐ 主仓库候选"
         : ev.kind === "github_downstream"
-        ? "🔀 衍生仓库"
+        ? "🔀 相关仓库"
         : ev.kind === "hf_asset"
         ? "🤗 HuggingFace"
         : "🔥 技术社区";
@@ -2708,7 +2836,7 @@ function renderTimelineCard(ev) {
   return `
     <a class="tl-card track-industrial" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
       <div class="tl-card-top">
-        <span class="tl-card-tag">⚙️ 工程落地信号</span>
+        <span class="tl-card-tag">⚙️ 工程线索</span>
         <span class="tl-card-work-tag">↗</span>
       </div>
       <div class="tl-card-title">${escapeHtml(ev.title)}</div>
@@ -2760,7 +2888,7 @@ function renderTimelineView() {
     { num: spanLabel, lbl: `演化时间跨度 (${years.length} 个年份)` },
     { num: posCnt, lbl: "学术正向演化节点" },
     { num: osCnt, lbl: "开源社区扩散资产" },
-    { num: indCnt, lbl: "工业与工程落地信号" },
+    { num: indCnt, lbl: "工程线索" },
   ]
     .map(
       (k) => `<div class="kpi-tile"><div class="kpi-num">${escapeHtml(k.num)}</div><div class="kpi-lbl">${escapeHtml(k.lbl)}</div></div>`
@@ -2786,7 +2914,7 @@ function renderTimelineView() {
         const hOther = Math.round((b.other / maxTotal) * 54);
         const hOs = Math.round((b.os / maxTotal) * 54);
         const hInd = Math.round(((b.ind + b.pub) / maxTotal) * 54);
-        const tip = `${b.year}年：学术正向 ${b.pos} · 背景/参考 ${b.other} · 开源 ${b.os} · 工业/发表 ${b.ind + b.pub}`;
+        const tip = `${b.year}年：学术正向 ${b.pos} · 背景/参考 ${b.other} · 开源 ${b.os} · 工程线索/发表 ${b.ind + b.pub}`;
         return `
           <div class="tl-bar-col" title="${escapeHtml(tip)}">
             <span class="tl-bar-count">${b.total}</span>
@@ -2928,7 +3056,7 @@ function exportTimelineSvg() {
   );
   parts.push(`<rect width="${totalW}" height="${totalH}" rx="16" fill="#ffffff"/>`);
   parts.push(
-    `<text x="${padX}" y="34" font-size="17" font-weight="700" fill="#0f172a">${escXml(tl.scholar_name || "CiteTrace")} · 学术 → 开源 → 工业 影响力演化时间轴</text>`
+    `<text x="${padX}" y="34" font-size="17" font-weight="700" fill="#0f172a">${escXml(tl.scholar_name || "CiteTrace")} · 学术 → 开源 → 工程线索 影响力演化时间轴</text>`
   );
   parts.push(
     `<text x="${padX}" y="54" font-size="12" fill="#64748b">${escXml((tl.summary && tl.summary.diffusion_stage_zh) || "")} · 生成自 CiteTrace</text>`
@@ -2976,7 +3104,7 @@ function exportTimelineSvg() {
             ? (REL_META[ev.relation] && REL_META[ev.relation].label) || "引用"
             : ev.track === "opensource"
             ? "开源生态"
-            : "工程落地";
+            : "工程线索";
         parts.push(`<text x="${cellX + 12}" y="${cy + 17}" font-size="10" font-weight="600" fill="${barColor}">${escXml(tag)}</text>`);
         parts.push(`<text x="${cellX + 12}" y="${cy + 36}" font-size="11.5" font-weight="600" fill="#0f172a">${escXml(truncate(ev.title, 28))}</text>`);
         parts.push(`<text x="${cellX + 12}" y="${cy + 53}" font-size="10" fill="#64748b">${escXml(truncate(ev.subtitle || ev.work_label || "", 32))}</text>`);
@@ -3053,24 +3181,26 @@ function renderIndustrialSignalsHtml(ind) {
     .filter(Boolean)
     .join("");
   if (!cards) return "";
-  return `<div style="margin-top:12px"><strong>工业界与生态采用信号</strong><div class="eco-signals-grid">${cards}</div></div>`;
+  return `<div style="margin-top:12px"><strong>工程关键词与演示线索（未核实实际部署）</strong><div class="eco-signals-grid">${cards}</div></div>`;
 }
 
 function renderEcoCard(eco) {
   const gh = eco.github || {};
   const hf = eco.huggingface || {};
   const primary = gh.primary_repo || {};
-  const downstream = gh.downstream_repos || [];
+  const downstream = gh.related_repos || gh.downstream_repos || [];
   const models = hf.models || [];
   const datasets = hf.datasets || [];
   const spaces = hf.spaces || [];
   const hnItems = eco.community_discussions || (eco.hacker_news && eco.hacker_news.discussions) || [];
   const ind = eco.industrial_adoption_signals || eco.industrial_signals || [];
   const summaryText = eco.summary_zh || eco.summary || "";
-  const hfDownloads = hf.total_model_downloads ?? hf.total_downloads ?? 0;
+  const failed = (prefix) => (eco.warnings || []).some((w) => w.startsWith(prefix));
+  const hfDownloads = failed("HuggingFace models") ? null : hf.total_model_downloads ?? hf.total_downloads;
   const hnPoints = hnItems.reduce((acc, item) => acc + Number(item.points || 0), 0);
 
   const fmtNum = (n) => {
+    if (n == null) return "未知";
     const v = Number(n || 0);
     return Number.isFinite(v) ? v.toLocaleString("en-US") : "0";
   };
@@ -3089,12 +3219,12 @@ function renderEcoCard(eco) {
     .slice(0, 6)
     .map((r) => {
       const roleTag = r._isPrimary
-        ? `<span class="eco-item-badge primary">主仓库</span>`
-        : `<span class="eco-item-badge">下游实现</span>`;
+        ? `<span class="eco-item-badge primary">主仓库候选</span>`
+        : `<span class="eco-item-badge">${r.dependency_url ? "含依赖声明" : "相关仓库"}</span>`;
       const lang = r.language ? `<span class="eco-item-meta-pill">${escapeHtml(r.language)}</span>` : "";
       const lic = r.license ? `<span class="eco-item-meta-pill">${escapeHtml(r.license)}</span>` : "";
       return `
-        <a class="eco-item-card" href="${escapeHtml(r.html_url || "#")}" target="_blank" rel="noopener noreferrer">
+        <a class="eco-item-card" href="${escapeHtml(/^https:[/][/]/i.test(r.dependency_url || "") ? r.dependency_url : r.html_url || "#")}" target="_blank" rel="noopener noreferrer">
           <div class="eco-item-head">
             <span class="eco-item-name">${escapeHtml(r.full_name)}</span>
             ${roleTag}
@@ -3110,7 +3240,8 @@ function renderEcoCard(eco) {
     })
     .join("");
 
-  const hfCardsHtml = [...models.slice(0, 4), ...datasets.slice(0, 2), ...spaces.slice(0, 2)]
+  const hfCardsHtml = [...models.slice(0, 4), ...datasets.slice(0, 2).map(m => ({...m, kind: "dataset"})),
+    ...spaces.slice(0, 2).map(m => ({...m, kind: "space"}))]
     .map((m) => {
       const kind = String(m.kind || "model").toLowerCase();
       const kindLabel = kind === "dataset" ? "Dataset" : kind === "space" ? "Space" : "Model";
@@ -3153,14 +3284,18 @@ function renderEcoCard(eco) {
         <div class="eco-title">${escapeHtml(eco.paper_title || eco.query || "开源生态分析")}</div>
         <span class="mini-tag">${escapeHtml(eco.method_name || (eco.verification_sources || []).join("+") || "ecosystem")}</span>
       </div>
+      ${(eco.warnings || []).length ? "<p>部分接口未取得数据，缺失项不能按零值解读。</p>" : ""}
       ${summaryText ? `<p style="font-size:13px;color:var(--text-secondary);margin:4px 0 10px">${escapeHtml(summaryText)}</p>` : ""}
       <div class="eco-grid">
-        <div class="eco-stat"><div class="kpi-num">${fmtNum(gh.total_stars ?? primary.stars ?? 0)}</div><div class="kpi-lbl">GitHub Stars (${gh.repo_count ?? downstream.length + (primary.full_name ? 1 : 0)} 仓库)</div></div>
-        <div class="eco-stat"><div class="kpi-num">${fmtNum(hfDownloads)}</div><div class="kpi-lbl">HuggingFace 下载量 (${models.length + datasets.length + spaces.length} 资产)</div></div>
-        <div class="eco-stat"><div class="kpi-num">${fmtNum(hnPoints)}</div><div class="kpi-lbl">Hacker News 热度 (${hnItems.length} 讨论)</div></div>
-        <div class="eco-stat"><div class="kpi-num">${ind.length}</div><div class="kpi-lbl">工业界/社区信号</div></div>
+        <div class="eco-stat"><div class="kpi-num">${fmtNum(failed("GitHub search") ? null : gh.total_stars ?? primary.stars)}</div><div class="kpi-lbl">GitHub Stars (${gh.repo_count ?? downstream.length + (primary.full_name ? 1 : 0)} 仓库)</div></div>
+        <div class="eco-stat"><div class="kpi-num">${fmtNum(hfDownloads)}</div><div class="kpi-lbl">HuggingFace 模型下载量 (${models.length + datasets.length + spaces.length} 资产)</div></div>
+        <div class="eco-stat"><div class="kpi-num">${fmtNum(failed("Hacker News") ? null : hnPoints)}</div><div class="kpi-lbl">Hacker News 热度 (${hnItems.length} 讨论)</div></div>
+        <div class="eco-stat"><div class="kpi-num">${ind.length}</div><div class="kpi-lbl">工程线索</div></div>
       </div>
-      ${repoCardsHtml ? `<div class="eco-subsec"><strong>GitHub 代表仓库与下游实现</strong><div class="eco-items-grid">${repoCardsHtml}</div></div>` : ""}
+      ${repoCardsHtml ? `<div class="eco-subsec"><strong>GitHub 相关仓库</strong><div class="eco-items-grid">${repoCardsHtml}</div></div>` : ""}
+      ${downstream.filter(r => /^https:\/\//i.test(r.dependency_url || "")).map(r =>
+        '<a class="source-link-btn" target="_blank" rel="noopener noreferrer" href="' +
+        escapeHtml(r.dependency_url) + '">' + escapeHtml(r.full_name) + " 依赖声明 ↗</a>").join("")}
       ${hfCardsHtml ? `<div class="eco-subsec"><strong>HuggingFace 模型 / 数据集 / Spaces</strong><div class="eco-items-grid">${hfCardsHtml}</div></div>` : ""}
       ${hnCardsHtml ? `<div class="eco-subsec"><strong>Hacker News 技术社区讨论</strong><div class="eco-items-grid">${hnCardsHtml}</div></div>` : ""}
       ${renderIndustrialSignalsHtml(ind)}
@@ -3263,7 +3398,7 @@ function renderEvidenceTable() {
     if (verF !== "all" && ev.verification !== verF) return false;
     if (q) {
       const citing = ev.citing || {};
-      const hay = `${ev.evidence_id} ${ev.citing_title || citing.title || ""} ${ev.claim || ""} ${ev.quote || ""}`.toLowerCase();
+      const hay = `${ev.evidence_id} ${ev.citing_title || citing.title || ""} ${ev.claim_zh || ev.claim || ""} ${ev.quote || ""}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -3284,15 +3419,11 @@ function renderEvidenceTable() {
       const assess = ev.author_assessment || {};
       const authors = Array.isArray(assess.authors) ? assess.authors : [];
       const topAuthor = authors[0] ? authors[0].name || "" : "";
-      const honorList = [];
-      for (const a of authors) {
-        for (const h of a.verified_honors || []) {
-          if (h && !honorList.includes(h)) honorList.push(h);
-        }
-      }
-      const authorCell = [topAuthor, honorList[0] ? `★ ${honorList[0]}` : null]
-        .filter(Boolean)
-        .join(" · ");
+      const honorList = (Array.isArray(assess.prestige_verifications) ? assess.prestige_verifications : [])
+        .filter(p => p.tool_ref && ["high", "medium"].includes(p.identity_match_confidence))
+        .flatMap(p => [...(p.verified_honors || []), ...(p.verified_memberships || [])]
+          .filter(h => h.evidence_url && h.label).map(h => p.name + " · " + h.label));
+      const authorCell = honorList.join(" / ") || topAuthor;
       return `
         <tr data-eid="${escapeHtml(ev.evidence_id)}">
           <td><span class="ev-chip" data-eid="${escapeHtml(ev.evidence_id)}">${escapeHtml(ev.evidence_id)}</span></td>
@@ -3300,7 +3431,7 @@ function renderEvidenceTable() {
           <td>${rels}</td>
           <td><code>${escapeHtml(ev.verification || "")}</code></td>
           <td>${escapeHtml(truncate(authorCell || "-", 34))}</td>
-          <td>${escapeHtml(truncate(ev.claim || "", 72))}</td>
+          <td>${escapeHtml(truncate(ev.claim_zh || ev.claim || "", 72))}</td>
         </tr>`;
     })
     .join("");
@@ -3397,20 +3528,24 @@ function openEvidenceDrawer(eid, { fromCopilot = false } = {}) {
     const locParts = [
       loc.page != null ? `第 ${loc.page} 页` : null,
       loc.section ? `章节: ${loc.section}` : null,
-      loc.paragraph_index != null ? `段落 #${loc.paragraph_index}` : null,
+      (loc.paragraph ?? loc.paragraph_index) != null ? "段落 #" + (loc.paragraph ?? loc.paragraph_index) : null,
     ]
       .filter(Boolean)
       .join(" · ");
 
+    const honorLinks = (Array.isArray(assess.prestige_verifications) ? assess.prestige_verifications : [])
+      .filter(p => p.tool_ref && ["high", "medium"].includes(p.identity_match_confidence))
+      .flatMap(p => [...(p.verified_honors || []), ...(p.verified_memberships || [])]
+        .filter(h => h.label && /^https?:\/\//i.test(h.evidence_url || ""))
+        .map(h => '<a class="source-link-btn" target="_blank" rel="noopener noreferrer" href="' +
+          escapeHtml(h.evidence_url) + '">' + escapeHtml(p.name + " · " + h.label) + " ↗</a>")).join("");
     const authorsHtml = authors
       .slice(0, 6)
       .map((a) => {
-        const honors = (a.verified_honors || []).map((h) => `★ ${h}`).join(" / ");
         const meta = [
           a.role,
           a.h_index != null ? `h=${a.h_index}` : null,
           a.affiliations && a.affiliations[0] ? a.affiliations[0] : null,
-          honors || null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -3433,16 +3568,18 @@ function openEvidenceDrawer(eid, { fromCopilot = false } = {}) {
       : "";
     const criticInfo = ev.critic_review || null;
     const criticHtml = criticInfo
-      ? `<div class="critic-note-box"><strong>⚔️ 红蓝审稿人复核（${escapeHtml(criticInfo.verdict === "downgrade" ? "已保守降级" : "复核通过")}${criticInfo.critic_model ? ` · ${escapeHtml(criticInfo.critic_model)}` : ""}）</strong><div>${escapeHtml(criticInfo.reason_zh || "")}</div>${criticInfo.verdict === "downgrade" && Array.isArray(criticInfo.original_relations) ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">原标注：${escapeHtml(criticInfo.original_relations.join(", "))} → 修正为：${escapeHtml((criticInfo.revised_relations || ev.relations || []).join(", "))}</div>` : ""}</div>`
+      ? `<div class="critic-note-box"><strong>⚔️ 红蓝审稿人复核（${escapeHtml(criticInfo.verdict === "downgrade" ? "已保守降级" : criticInfo.verdict === "uphold" ? "复核通过" : "未完成")}${criticInfo.critic_model ? ` · ${escapeHtml(criticInfo.critic_model)}` : ""}）</strong><div>${escapeHtml(criticInfo.reason_zh || "")}</div>${criticInfo.verdict === "downgrade" && Array.isArray(criticInfo.original_relations) ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">原标注：${escapeHtml(criticInfo.original_relations.join(", "))} → 修正为：${escapeHtml((criticInfo.revised_relations || ev.relations || []).join(", "))}</div>` : ""}</div>`
       : "";
 
     body.innerHTML = `
       <div class="drawer-kv"><strong>关系分类</strong> ${relHtml || "-"}</div>
+      ${ev.fulltext_access ? '<div class="drawer-kv"><strong>全文获取</strong> ' + ({acquired: "已取得", failed: "尝试失败", not_attempted: "未尝试"}[ev.fulltext_access] || "未知") + '</div>' : ""}
       <div class="drawer-kv"><strong>核查级别</strong> <code>${escapeHtml(ev.verification || "-")}</code> · 状态 <code>${escapeHtml(ev.status || "-")}</code></div>
+      ${honorLinks}
       ${indHtml}
       <div class="drawer-kv"><strong>引用论文</strong> ${escapeHtml(ev.citing_title || citing.title || ev.citing_paper_id || "-")}${citing.year || ev.year ? ` (${escapeHtml(citing.year || ev.year)})` : ""}</div>
       <div class="drawer-kv"><strong>被引用代表作</strong> ${escapeHtml(ev.target_title || target.title || ev.target_paper_id || "-")}</div>
-      <div class="drawer-kv"><strong>核查主张</strong><div style="margin-top:4px">${escapeHtml(ev.claim || "-")}</div></div>
+      <div class="drawer-kv"><strong>核查主张</strong><div style="margin-top:4px">${escapeHtml(ev.claim_zh || ev.claim || "-")}</div></div>
       ${ev.quote ? `<div class="drawer-kv"><strong>原文短引与语境高亮（Verbatim Quote）</strong><div class="ev-quote-box">“${highlightQuoteContext(ev.quote, ev.target_title || target.title)}”</div></div>` : ""}
       ${locParts ? `<div class="drawer-kv"><strong>定位锚点</strong> ${escapeHtml(locParts)}</div>` : ""}
       ${authorsHtml ? `<div class="drawer-kv"><strong>引用作者与头衔核验</strong><ul class="eco-list">${authorsHtml}</ul></div>` : ""}
@@ -3958,7 +4095,37 @@ function bindEvents() {
     const adv = $("composerAdvanced");
     adv.classList.toggle("hidden");
     $("btnToggleAdvanced").classList.toggle("active", !adv.classList.contains("hidden"));
+    if (!adv.classList.contains("hidden")) updateFulltextLimitHint("opt");
   });
+  for (const id of [
+    "optMaxWorks",
+    "optMaxFulltexts",
+    "optFtPerWork",
+    "optFtDownloads",
+    "optFtCache",
+    "optFtBackfill",
+  ]) {
+    const el = $(id);
+    if (el) {
+      el.addEventListener("input", () => updateFulltextLimitHint("opt"));
+      el.addEventListener("change", () => updateFulltextLimitHint("opt"));
+    }
+  }
+  for (const id of [
+    "setDefMaxWorks",
+    "setDefTriageTopK",
+    "setDefMaxFt",
+    "setDefFtPerWork",
+    "setDefFtDownloads",
+    "setDefFtCache",
+    "setDefFtBackfill",
+  ]) {
+    const el = $(id);
+    if (el) {
+      el.addEventListener("input", () => updateFulltextLimitHint("setDef"));
+      el.addEventListener("change", () => updateFulltextLimitHint("setDef"));
+    }
+  }
   $("btnToggleEco").addEventListener("click", () => {
     state.ecoActive = !state.ecoActive;
     updateEcoToggleBtn();

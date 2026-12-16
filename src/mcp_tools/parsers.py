@@ -40,8 +40,13 @@ class ParseResult:
     pages: list[dict[str, int]] = field(default_factory=list)
     sections: list[dict[str, Any]] = field(default_factory=list)
 
+    citation_spans: list[dict[str, Any]] = field(default_factory=list)
+
     def index(self) -> dict[str, Any]:
-        return {"pages": list(self.pages), "sections": list(self.sections)}
+        index = {"pages": list(self.pages), "sections": list(self.sections)}
+        if self.citation_spans:
+            index["citation_spans"] = list(self.citation_spans)
+        return index
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +240,10 @@ def locator_at(
             locator["section"] = section.get("title")
             break
 
+    targets = [target for span in index.get("citation_spans") or []
+               if span["start"] < end and start < span["end"] for target in span["targets"]]
+    if targets:
+        locator["citation_targets"] = list(dict.fromkeys(targets))
     prefix = text[:start]
     paragraph = len(re.findall(r"\n[ \t]*\n", prefix)) + 1
     locator["paragraph"] = paragraph
@@ -404,6 +413,7 @@ class GrobidParser:
         # GROBID does not expose a stable parser version in the TEI payload;
         # report the service contract version rather than inventing one.
         self.parser_version = "tei"
+        self._contexts = getattr(getattr(runtime, "config", None), "grobid_context_extraction", True)
 
     def available(self) -> bool:
         return bool(self._base_url)
@@ -427,8 +437,8 @@ class GrobidParser:
                     url,
                     files={"input": ("paper.pdf", data, "application/pdf")},
                     data={
-                        "consolidateCitations": "1",
-                        "includeRawCitations": "1",
+                        "consolidateCitations": "1" if self._contexts else "0",
+                        "includeRawCitations": "1" if self._contexts else "0",
                     },
                     headers={"Accept": "application/xml"},
                 )
@@ -477,6 +487,19 @@ class GrobidParser:
             chunks.append(text)
             cursor += len(text)
 
+        spans = []
+
+        def collect_refs(element: Any, start: int) -> int:
+            # Traverse mixed TEI content in the same order as itertext().
+            pos = start + len(element.text or "")
+            for node in element:
+                pos = collect_refs(node, pos) + len(node.tail or "")
+            if self._local_name(element.tag) == "ref" and element.get("type") == "bibr":
+                targets = (element.get("target") or "").split()
+                if targets and pos > start:
+                    spans.append({"start": start, "end": pos, "targets": targets})
+            return pos
+
         def walk(element: Any) -> None:
             nonlocal page_number, page_start
             for child in element:
@@ -489,7 +512,10 @@ class GrobidParser:
                     page_number += 1
                     page_start = cursor
                 elif tag in {"p", "head", "item", "note", "title", "figure", "figdesc"}:
-                    append("".join(child.itertext()))
+                    raw = "".join(child.itertext())
+                    append(raw)
+                    if self._contexts and raw.strip():
+                        collect_refs(child, cursor - len(raw.rstrip()))
                 else:
                     walk(child)
 
@@ -510,6 +536,7 @@ class GrobidParser:
             parser_version=self.parser_version,
             pages=pages,
             sections=extract_sections(text),
+            citation_spans=spans,
         )
 
     async def parse(self, data: bytes) -> ParseResult:
@@ -567,7 +594,10 @@ def select_parsers(requested: str, runtime: Any) -> list[Parser]:
     if requested and requested != "auto":
         parser = available.get(requested)
         return [parser] if parser is not None else []
-    return [available["pymupdf"], available["pdftotext"], grobid]
+    parsers = [available["pymupdf"], available["pdftotext"]]
+    if getattr(getattr(runtime, "config", None), "grobid_context_extraction", True):
+        parsers.append(grobid)
+    return parsers
 
 
 def explicit_pdf_parser(requested: str) -> bool:

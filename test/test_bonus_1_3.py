@@ -211,7 +211,8 @@ async def test_ecosystem_analyzer_aggregates_github_hf_and_hn(tmp_path: Path) ->
         assert data["github"]["primary_repo"]["stars"] == 12500
         # Unrelated 99999-star repo must be filtered out
         assert data["github"]["matched_repo_count"] == 2
-        assert data["github"]["downstream_repo_count"] == 1
+        assert data["github"]["downstream_repo_count"] == 0
+        assert len(data["github"]["related_repos"]) == 1
         assert data["github"]["total_stars"] == 12920
         assert data["huggingface"]["models_count"] == 2
         assert data["huggingface"]["total_model_downloads"] == 862000
@@ -357,7 +358,8 @@ async def test_ecosystem_pipeline_writes_ecosystem_json_and_renders_html(
                             {
                                 "name": "Alice",
                                 "identity_match_confidence": "high",
-                                "verified_honors": [{"label": "ACL Fellow"}],
+                                "tool_ref": "tool_logs/1.json",
+                                "verified_honors": [{"label": "ACL Fellow", "evidence_url": "https://www.wikidata.org/wiki/Q1"}],
                                 "evidence_urls": ["https://www.wikidata.org/wiki/Q1"],
                             }
                         ],

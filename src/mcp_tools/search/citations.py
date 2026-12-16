@@ -7,7 +7,7 @@ from typing import Any, Iterable, Mapping
 
 from ..contracts import ProviderUsage
 from ..envelope import ToolResult
-from ..ids import canonical_paper_id, normalize_title
+from ..ids import PaperGroups, canonical_paper_id, normalize_title
 from ..providers.base import merge_usage
 from ..schemas import ListCitationsInput
 
@@ -173,12 +173,22 @@ class CitationServiceImpl:
             seen_cursors.add(cursor_key)
             cursor = cursor_key
 
+        if payload.year_from is not None or payload.year_to is not None:
+            # Some providers (or cached pages) may return out-of-range records.
+            raw = [c for c in raw if str(year := (c.get("citing_paper") or {}).get("year")).isdigit()
+                   and (payload.year_from is None or int(year) >= payload.year_from)
+                   and (payload.year_to is None or int(year) <= payload.year_to)]
+
         unique: dict[str, dict[str, Any]] = {}
         order: list[str] = []
+        groups = PaperGroups()
         for citation in raw:
-            key = _citation_key(citation)
+            key = groups.key(citation.get("citing_paper") or {})
             if key in unique:
-                _merge_citation(unique[key], citation)
+                if _citation_key(unique[key]) == _citation_key(citation):
+                    _merge_citation(unique[key], citation)
+                else:
+                    unique[key].setdefault("alternate_paper_ids", []).append(_citation_key(citation))
             else:
                 unique[key] = citation
                 order.append(key)

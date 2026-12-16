@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from dataclasses import dataclass, field
@@ -11,7 +12,7 @@ from typing import Any, Iterable
 from .budget import BudgetTracker
 from ..config import AppConfig
 from .conversation import Conversation
-from .errors import CiteAgentError, InternalError, InvalidArgument
+from .errors import CiteAgentError, InternalError, InvalidArgument, RequestTimeout
 from .llm import LLMClient, LLMResult, response_to_dict, response_usage_tokens
 from ..utils.mcp_client import MCPCallResult, MCPClient
 from .session import BlobRef, SessionStore
@@ -211,6 +212,9 @@ class ToolLoop:
         budget: BudgetTracker,
         config: AppConfig,
         triage: bool = False,
+        fulltext_ids: set[str] | None = None,
+        evidence_pairs: set[tuple[str, str]] | None = None,
+        scholar_homepage: str | None = None,
     ) -> None:
         self.llm = llm
         self.mcp = mcp
@@ -218,6 +222,10 @@ class ToolLoop:
         self.budget = budget
         self.config = config
         self.triage = triage
+        self.fulltext_ids = fulltext_ids
+        self.fulltext_hashes: dict[str, str] = {}
+        self.evidence_pairs = evidence_pairs
+        self.scholar_homepage = scholar_homepage
 
     async def run(
         self,
@@ -362,13 +370,58 @@ class ToolLoop:
             seq, payload, _ = self._log_error_tool_call(request, error)
             return seq, payload, payload
 
+        if name == "search_scholars":
+            if self.scholar_homepage:
+                parsed["homepage"] = self.scholar_homepage
+            else:
+                parsed.pop("homepage", None)
         request["arguments"] = parsed
         self.budget.check_tool_call()
+        if self.fulltext_ids is not None:
+            if name == "verify_scholar_prestige" and parsed.get("author_id"):
+                parsed.pop("orcid", None)
+                parsed.pop("affiliation", None)
+            from ..mcp_tools.ids import canonical_paper_id
+            try:
+                if name in {"get_fulltext", "search_within_paper"}:
+                    if canonical_paper_id(parsed.get("paper_id") or "") not in self.fulltext_ids:
+                        raise InvalidArgument("本篇不在全文额度内，请按元数据记录用途未知")
+                    if self.fulltext_hashes:
+                        digest = self.fulltext_hashes[canonical_paper_id(parsed["paper_id"])]
+                        parsed["source_sha256"] = digest
+                        parsed.pop("version", None)
+                        parsed.pop("refresh", None)
+                if name == "record_evidence":
+                    pair = tuple(canonical_paper_id(parsed.get(k) or "")
+                                 for k in ("target_paper_id", "citing_paper_id"))
+                    if self.evidence_pairs is not None and pair not in self.evidence_pairs:
+                        raise InvalidArgument("引用关系不在本次入选候选中")
+                    if parsed.get("verification") == "fulltext" and pair[1] not in self.fulltext_ids:
+                        raise InvalidArgument("全文证据超出本次全文额度")
+                    if (parsed.get("verification") == "fulltext" and self.fulltext_hashes
+                            and parsed.get("source_sha256") != self.fulltext_hashes.get(pair[1])):
+                        raise InvalidArgument("请使用本次实际取得的全文哈希")
+            except CiteAgentError as exc:
+                self.budget.record_tool_call()
+                seq, payload, _ = self._log_error_tool_call(request, exc)
+                return seq, payload, payload
+        started = time.monotonic()
         try:
-            result = await self.mcp.call_tool(name, parsed)
+            deadline = parsed.get("timeout_s") if name == "get_fulltext" else None
+            if type(deadline) is int and 1 <= deadline <= 600:
+                try:
+                    async with asyncio.timeout(deadline):
+                        if isinstance(self.mcp, MCPClient):
+                            result = await self.mcp.call_tool(name, parsed, timeout_s=deadline)
+                        else:
+                            result = await self.mcp.call_tool(name, parsed)
+                except TimeoutError as timeout:
+                    raise RequestTimeout(f"get_fulltext 超过 {deadline} 秒") from timeout
+            else:
+                result = await self.mcp.call_tool(name, parsed)
         except CiteAgentError as exc:
             self.budget.record_tool_call()
-            seq, payload, _ = self._log_tool_failure(request, exc)
+            seq, payload, _ = self._log_tool_failure(request, exc, int((time.monotonic() - started) * 1000))
             return seq, payload, payload
         self.budget.record_tool_call()
         return self._log_tool_success(result, request)
@@ -412,7 +465,7 @@ class ToolLoop:
         payload = self._payload_for_model(result.payload, blob)
         return int(stored["seq"]), payload, result.payload
 
-    def _log_tool_failure(self, request: dict[str, Any], error: CiteAgentError) -> tuple[int, Any, BlobRef]:
+    def _log_tool_failure(self, request: dict[str, Any], error: CiteAgentError, duration_ms: int = 0) -> tuple[int, Any, BlobRef]:
         logged_request = _sanitize_request_for_log(request)
         event_request = redact(logged_request)
         log_payload = {
@@ -427,7 +480,7 @@ class ToolLoop:
             "mcp_request": event_request,
             "mcp_request_sha256": sha256_text(json_dumps(event_request)),
             "ok": False,
-            "duration_ms": 0,
+            "duration_ms": duration_ms,
             "error": error.to_payload()["error"],
             "response_summary": {"error_code": error.code.value},
             "response_ref": f"tool_logs/{next_seq}.json",

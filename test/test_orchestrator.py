@@ -193,7 +193,10 @@ async def test_openalex_only_orchestrator_completes_and_records_provider_mode(
                 tool_calls=[tool_call("call_1", "search_scholars", {"name": "Ada Lovelace"})]
             ),
             build_completion(content='{"action":"select","author_id":"openalex:A1"}'),
-            build_completion(tool_calls=[tool_call("call_2", "record_evidence", {})]),
+            build_completion(tool_calls=[tool_call("call_2", "record_evidence", {
+                "target_paper_id": "doi:10.1000/target", "citing_paper_id": "doi:10.1000/citing",
+                "verification": "fulltext", "source_sha256": text_sha,
+            })]),
             build_completion(content="evidence recorded"),
             build_completion(
                 tool_calls=[

@@ -11,7 +11,7 @@
 > **面向真实学术影响力的可溯源学者引用调研智能体**  
 > 从学者身份消歧、代表作筛选、后续被引检索、跨版本全文语境核查、高声望引用者头衔核验，到开源生态多维分析、密码学级证据账本、离线交互 HTML/PDF 调研报告与可审计轨迹。
 >
-> **当前版本**：`0.5.0` · **最近更新**：`2026-12-14` · **自动化测试**：`310 passed`（conda `nlp` / Python 3.11） · **运行模式**：`OpenAlex-only`（全流程免 S2 Key）
+> **当前版本**：`0.5.0` · **运行模式**：`OpenAlex-only`（全流程免 S2 Key）
 
 ---
 
@@ -50,7 +50,7 @@
 - **加分项 3（系统评测与对照实验）**：
   - 已完成 `eval/f5tts_grounding_v1` 全文访问消融（20.8% → 100%）与通用工具型智能体对照（声明位置回查率 87.5% → 100%，总 token 节省 34.3%）。
   - 补齐 7 类引用意图多标签评测与表述克制诊断（`src/eval_metrics.py`、`run_intent_eval.py`、`intent_ground_truth.jsonl`）、组员盲审与 Cohen's κ 一致性工具（`review_agreement.py`）以及端到端离线自动记分卡（`python -m src evaluate`）。
-- **自动化测试**：在 conda `nlp` 环境下 **310 passed**（`test/` 含 `test/test_web.py` + `eval/f5tts_grounding_v1/test_evidence_ids.py`）。
+- **自动化测试** 使用 conda `nlp` 环境，项目回归命令为 `python -m pytest test`。
 
 ### 1.2 后续待推进项
 
@@ -213,6 +213,8 @@ CREATED
   "scope": {
     "year_from": 2015,
     "year_to": 2026,
+    "citation_year_from": null,
+    "citation_year_to": null,
     "max_works": 3,
     "max_citations_per_work": 30,
     "max_fulltexts": 10,
@@ -236,6 +238,11 @@ CREATED
 ```
 
 - `scholar.name` 与 `scholar.orcid` 至少提供一个；提供精准 `orcid` 可避免消歧暂停。
+- `scope.year_from` 和 `scope.year_to` 限定代表作的发表年份。`scope.citation_year_from` 和 `scope.citation_year_to` 单独限定后续引用论文的发表年份，包含边界。两端都可留空、设为 `null` 或省略，默认不限。只填一端即单侧限制。设限时排除年份未知的记录。网页高级选项也可分别设置。
+- `scope.fulltexts_per_work` 默认每篇代表作争取 5 篇，先照顾取得全文较少的代表作。同一论文编号跨代表作仅获取一次。`scope.max_fulltexts` 默认 30，限制全局成功取得的不同论文数，包含缓存。设为 0 即关闭全文获取。
+- `scope.max_fulltext_downloads` 默认 60，限制新增获取尝试的论文数，失败也计入。单篇可尝试多个公开版本。设为 0 仅复用已校验缓存。`scope.reuse_fulltext_cache` 默认开启。`scope.fulltext_timeout_s` 默认 45 秒，`scope.fulltext_concurrency` 默认 3。
+- `scope.fulltext_backfill` 默认开启。失败时从已入选队列候补。首轮目标达成后，如有全局余量可继续复用缓存。还有下载余量时，智能体可对缺乏正向证据的代表作再决定一轮补读。已保存的全局上限继续生效。`fulltexts_done` 表示已取得的不同论文数，实际核实正文短引的数量单列。
+- 超过代表作数量上限时，智能体在初筛列表中选择，并记录理由。预算不足或选择无效时按被引量排序回退。`citations.json` 保存实际筛选规则与结果。
 - `scope.work_author_role_policy` 可选 `"plan_c"`（默认：一作或非通讯共同作者）、`"include_corresponding"` 或 `"any"`。
 - `focus`、`watchlist` 与 `scope.include_ecosystem` 均为可选字段。
 
@@ -251,7 +258,7 @@ runs/<session_id>/
   citations.json        # 代表作、被引候选、指标与覆盖统计
   ecosystem.json        # 开源与社区生态分析结果（开启 include_ecosystem 时生成）
   evidence.json         # 证据账本（含逐字短引、定位、哈希与头衔核验）
-  evidence.csv          # 最终化扁平证据表（34 列）
+  evidence.csv          # 最终化扁平证据表（包含全文获取状态、身份依据和来源）
   report.md             # 中文调研报告（Markdown）
   report.html           # 离线交互式 HTML 报告（点击 [E####] 溯源 + 一键打印 PDF）
   manifest.json         # 覆盖统计、唯一论文去重统计、来源清单与报告哈希
@@ -399,7 +406,7 @@ conda run -n nlp python -m eval.f5tts_grounding_v1.review_agreement \
 
 ## 9. 轨迹不变量与离线审计
 
-`src/verify.py` 强制校验以下 17 条不变量：
+`src/verify.py` 会使用本机全文缓存复查短引、页码、参考文献区和文件哈希。自定义缓存路径时，请在运行审计时传入相同配置。缺少缓存的条目单列为无法复查。其他轨迹检查包括以下项目。
 
 1. `events.jsonl` 的 `seq` 从 1 连续递增；`status.seq` 等于最后一条事件 seq。
 2. 每条 `llm_call` / `tool_call` 的 `request_ref` / `response_ref` 精确指向 `llm_logs/<seq>.json` 与 `tool_logs/<seq>.json`。

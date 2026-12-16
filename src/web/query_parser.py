@@ -129,12 +129,29 @@ def parse_prompt_heuristic(
 
     year_from = int(base.get("year_from", 2015))
     year_to = int(base.get("year_to", 2026))
-    yr_range = _YEAR_RANGE_RE.search(text)
+    # Unqualified years describe works. Citation bounds must be explicit.
+    citation_period = re.search(
+        r"(?:被引|施引|引用文献)(?:检索)?(?:时间范围|范围|年份|时间)?[：:\s]*(从|自|截至|至|到)?\s*"
+        r"(\d{4})年?(?:\s*[-–—~至到]\s*(\d{4})年?)?(以来|之后|以前|之前)?", text)
+    citation_from = citation_to = None
+    work_text = text
+    if citation_period:
+        prefix, first, last, suffix = citation_period.groups()
+        work_text = text.replace(citation_period.group(), "")
+        if last:
+            citation_from, citation_to = int(first), int(last)
+        elif prefix in ("截至", "至", "到") or suffix in ("以前", "之前"):
+            citation_to = int(first)
+        elif prefix or suffix:
+            citation_from = int(first)
+        else:
+            citation_from = citation_to = int(first)
+    yr_range = _YEAR_RANGE_RE.search(work_text)
     if yr_range:
         y1, y2 = int(yr_range.group(1)), int(yr_range.group(2))
         year_from, year_to = min(y1, y2), max(y1, y2)
     else:
-        yr_from = _YEAR_FROM_RE.search(text)
+        yr_from = _YEAR_FROM_RE.search(work_text)
         if yr_from:
             yr_token = next((g for g in yr_from.groups() if g), None)
             if yr_token:
@@ -224,20 +241,53 @@ def parse_prompt_heuristic(
     if final_aliases:
         scholar_dict["aliases"] = final_aliases
 
+    def _pick_int(
+        key: str, fallback: int, *, alt_map: Mapping[str, Any] | None = None
+    ) -> int:
+        raw = scope_ov.get(key)
+        if raw in (None, "") and alt_map is not None:
+            raw = alt_map.get(key)
+        if raw in (None, ""):
+            raw = base.get(key, fallback)
+        if raw in (None, ""):
+            return fallback
+        return int(raw)
+
+    def _pick_bool(key: str, fallback: bool) -> bool:
+        raw = scope_ov.get(key)
+        if raw is None:
+            raw = base.get(key, fallback)
+        if raw is None:
+            return fallback
+        return bool(raw)
+
+    fulltexts_per_work = _pick_int("fulltexts_per_work", 5)
+    fulltext_backfill = _pick_bool("fulltext_backfill", True)
+    triage_top_k = _pick_int("triage_top_k", 20)
+    max_citations_per_work = _pick_int("max_citations_per_work", 30)
+    # Prevent a hidden default triage_top_k from silently throttling an explicitly
+    # raised per-work fulltext target or backfill pool.
+    if scope_ov.get("triage_top_k") in (None, ""):
+        min_triage = fulltexts_per_work * 2 if fulltext_backfill else fulltexts_per_work
+        triage_top_k = max(triage_top_k, min(100, min_triage))
+    if scope_ov.get("max_citations_per_work") in (None, ""):
+        max_citations_per_work = max(max_citations_per_work, min(100, triage_top_k))
+
     scope_dict: dict[str, Any] = {
+        "citation_year_from": scope_ov.get("citation_year_from", citation_from),
+        "citation_year_to": scope_ov.get("citation_year_to", citation_to),
         "year_from": int(scope_ov.get("year_from", year_from)),
         "year_to": int(scope_ov.get("year_to", year_to)),
         "max_works": int(scope_ov.get("max_works", max_works)),
-        "max_citations_per_work": int(
-            scope_ov.get("max_citations_per_work", base.get("max_citations_per_work", 20))
-        ),
-        "max_fulltexts": int(
-            scope_ov.get(
-                "max_fulltexts",
-                budget_ov.get("max_fulltexts", base.get("max_fulltexts", 8)),
-            )
-        ),
-        "triage_top_k": int(scope_ov.get("triage_top_k", base.get("triage_top_k", 10))),
+        "max_citations_per_work": max_citations_per_work,
+        "max_fulltexts": _pick_int("max_fulltexts", 30, alt_map=budget_ov),
+        "fulltexts_per_work": fulltexts_per_work,
+        "max_fulltext_downloads": _pick_int("max_fulltext_downloads", 60),
+        "fulltext_concurrency": _pick_int("fulltext_concurrency", 3),
+        "fulltext_timeout_s": _pick_int("fulltext_timeout_s", 45),
+        "reuse_fulltext_cache": _pick_bool("reuse_fulltext_cache", True),
+        "fulltext_backfill": fulltext_backfill,
+        "triage_top_k": triage_top_k,
         "work_author_role_policy": str(
             scope_ov.get("work_author_role_policy", work_role_policy)
         ),
@@ -368,6 +418,8 @@ async def parse_prompt_to_request(
 
             scope_ov = dict(merged_ov.get("scope") or {})
             for key in ("year_from", "year_to", "max_works"):
+                if key.startswith("year_") and re.search(r"被引|施引|引用文献", text):
+                    continue
                 if parsed.get(key) is not None and key not in scope_ov:
                     try:
                         scope_ov[key] = int(parsed[key])

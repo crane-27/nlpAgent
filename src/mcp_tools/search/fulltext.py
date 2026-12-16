@@ -25,6 +25,7 @@ from ...core.errors import (
     ErrorCode,
     FulltextUnavailable,
     InvalidArgument,
+    RequestTimeout,
     NotFound,
     UpstreamError,
 )
@@ -331,14 +332,17 @@ class FulltextService:
     # Public tools
     # ------------------------------------------------------------------
     async def get_fulltext(self, payload: GetFulltextInput) -> ToolResult:
-        paper_id = ids.canonical_paper_id(payload.paper_id)
-        paper = self._get_paper(paper_id)
-        local_source = self._local_source(paper_id, paper)
-        cached_rows = self._cached_rows(paper_id)
-        cached_versions = list(cached_rows)
+        try:
+            async with asyncio.timeout(payload.timeout_s):
+                return await self._get_fulltext(payload)
+        except TimeoutError as exc:
+            raise RequestTimeout(f"fulltext lookup exceeded {payload.timeout_s}s") from exc
 
+    async def _get_fulltext(self, payload: GetFulltextInput) -> ToolResult:
+        paper_id = ids.canonical_paper_id(payload.paper_id)
         # An exact source hash is a reproduction request against the cache.
         if payload.source_sha256:
+            cached_versions = self.runtime.cache.list_fulltext_versions(paper_id)
             row = self.runtime.cache.get_fulltext(
                 paper_id,
                 source_sha256=payload.source_sha256,
@@ -357,6 +361,10 @@ class FulltextService:
                 row, cached_versions, payload, provider="cache", api_usage=[]
             )
 
+        paper = self._get_paper(paper_id)
+        local_source = self._local_source(paper_id, paper)
+        cached_rows = {} if payload.refresh else self._cached_rows(paper_id)
+        cached_versions = list(cached_rows)
         if payload.version:
             target = _normalize_version(payload.version)
             row = cached_rows.get(target)
@@ -859,6 +867,9 @@ class FulltextService:
         payload: GetFulltextInput,
     ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
         timeout = max(1.0, float(self.runtime.config.pdf_timeout_s))
+        if payload.timeout_s:
+            # Leave time for a different public version when a source stalls.
+            timeout = min(timeout, max(1.0, payload.timeout_s * 0.6))
         try:
             return await asyncio.wait_for(
                 self._process_source_inner(paper_id, source, payload),

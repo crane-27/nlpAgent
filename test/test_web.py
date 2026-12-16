@@ -188,6 +188,12 @@ def test_extract_decisions_and_build_citation_graph():
         },
         {
             "seq": 3,
+            "type": "tool_call", "tool": "search_within_paper", "ok": True,
+            "mcp_request": {"arguments": {"paper_id": "OA:W99", "query": "F5-TTS", "context_chars": 300}},
+        },
+        {
+            "seq": 4,
+            "response_summary": {"snippets": 1},
             "ts": "2026-12-14T10:02:00Z",
             "type": "tool_call",
             "tool": "search_within_paper",
@@ -207,6 +213,7 @@ def test_extract_decisions_and_build_citation_graph():
             "ts": "2026-12-14T10:04:00Z",
             "type": "tool_call",
             "tool": "write_report",
+            "response_summary": {"error_code": "INVALID_ARGUMENT"},
             "ok": False,
             "mcp_request": {"arguments": {}},
         },
@@ -242,6 +249,7 @@ def test_extract_decisions_and_build_citation_graph():
                 "target_paper_id": "OA:W1",
                 "citing_paper_id": "OA:W99",
                 "citing_title": "Scaling Speech Synthesis",
+                "status": "verified",
                 "year": 2025,
                 "relations": ["positive_evaluation", "extension"],
                 "verification": "fulltext",
@@ -267,7 +275,7 @@ def test_extract_decisions_and_build_citation_graph():
     }
     citing_node = next(n for n in graph["nodes"] if n["type"] == "citing")
     assert citing_node["primary_relation"] == "positive_evaluation"
-    assert citing_node["verified_honors"] == ["Turing Award"]
+    assert citing_node["verified_honors"] == []  # unbound author fields are not proof
     assert citing_node["evidence_ids"] == ["E0001"]
 
 
@@ -1119,6 +1127,7 @@ def test_build_impact_timeline_three_tracks_and_session_hydration(tmp_path: Path
                 "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
                 "citing_paper_id": "doi:10.1000/follow1",
                 "citing_title": "DiTAR: Diffusion Transformer Autoregressive TTS",
+                "status": "verified",
                 "year": 2025,
                 "relations": ["method_use", "positive_evaluation"],
                 "verification": "fulltext",
@@ -1175,7 +1184,7 @@ def test_build_impact_timeline_three_tracks_and_session_hydration(tmp_path: Path
     assert tl["years"] == [2024, 2025]
     tracks = {e["track"] for e in tl["events"]}
     assert tracks == {"academic", "opensource", "industrial"}
-    assert tl["summary"]["diffusion_stage_zh"] == "学术 → 开源 → 工业 全链路扩散"
+    assert tl["summary"]["diffusion_stage_zh"] == "学术、开源与工程线索"
     assert tl["summary"]["positive_milestones"] == 1
     assert tl["summary"]["opensource_milestones"] == 3
     assert tl["summary"]["industrial_signals"] == 1
@@ -1513,3 +1522,92 @@ def test_grounded_research_copilot_presets_quote_and_history(tmp_path: Path):
 
     clear_copilot_history(sdir)
     assert read_copilot_history(sdir) == []
+
+
+def test_dual_fulltext_limits_parser_and_triage_auto_lift() -> None:
+    # Empty/None overrides must gracefully fall back to defaults without ValidationError
+    parsed_blank = parse_prompt_heuristic(
+        "陈谐",
+        defaults={"max_fulltexts": 30, "fulltexts_per_work": 6, "triage_top_k": 10},
+        overrides={
+            "scope": {
+                "fulltexts_per_work": "",
+                "max_fulltext_downloads": None,
+                "fulltext_concurrency": "",
+                "fulltext_timeout_s": None,
+            }
+        },
+    )
+    sc = parsed_blank["scope"]
+    assert sc["max_fulltexts"] == 30
+    assert sc["fulltexts_per_work"] == 6
+    assert sc["max_fulltext_downloads"] == 60
+    # Auto-lifted from 10 -> 12 (6 * 2 with backfill) so per-work quota isn't throttled
+    assert sc["triage_top_k"] == 12
+
+    # Explicitly raising fulltexts_per_work to 25 lifts both triage_top_k & max_citations_per_work
+    parsed_high = parse_prompt_heuristic(
+        "俞凯",
+        defaults={"triage_top_k": 10, "max_citations_per_work": 20},
+        overrides={"scope": {"fulltexts_per_work": 25, "max_fulltexts": 80}},
+    )
+    assert parsed_high["scope"]["fulltexts_per_work"] == 25
+    assert parsed_high["scope"]["max_fulltexts"] == 80
+    assert parsed_high["scope"]["triage_top_k"] == 50
+    assert parsed_high["scope"]["max_citations_per_work"] == 50
+
+    # Explicit triage_top_k override is still honored verbatim
+    parsed_pinned = parse_prompt_heuristic(
+        "俞凯",
+        overrides={"scope": {"fulltexts_per_work": 10, "triage_top_k": 8}},
+    )
+    assert parsed_pinned["scope"]["triage_top_k"] == 8
+
+
+def test_dual_fulltext_settings_persistence_and_frontend_controls(tmp_path: Path) -> None:
+    store = SettingsStore(base_dir=tmp_path)
+    saved = store.save_settings(
+        {
+            "defaults": {
+                "max_fulltexts": 999,  # clamped to 200
+                "fulltexts_per_work": 12,
+                "max_fulltext_downloads": 120,
+                "triage_top_k": 30,
+                "fulltext_concurrency": 16,  # clamped to 8
+                "fulltext_timeout_s": 90,
+                "reuse_fulltext_cache": False,
+                "fulltext_backfill": True,
+            }
+        }
+    )
+    defs = saved["defaults"]
+    assert defs["max_fulltexts"] == 200
+    assert defs["fulltexts_per_work"] == 12
+    assert defs["max_fulltext_downloads"] == 120
+    assert defs["triage_top_k"] == 30
+    assert defs["fulltext_concurrency"] == 8
+    assert defs["fulltext_timeout_s"] == 90
+    assert defs["reuse_fulltext_cache"] is False
+    assert defs["fulltext_backfill"] is True
+
+    app = build_web_app(base_dir=tmp_path)
+    status_code, _, raw = asyncio.run(asgi_request(app, "GET", "/"))
+    assert status_code == 200
+    html = raw.decode("utf-8")
+    for elem_id in (
+        "optFtPerWork",
+        "optMaxFulltexts",
+        "optFtDownloads",
+        "optFtConcurrency",
+        "optFtTimeout",
+        "optFtCache",
+        "optFtBackfill",
+        "optFtHint",
+        "setDefFtPerWork",
+        "setDefMaxFt",
+        "setDefFtDownloads",
+        "setDefTriageTopK",
+        "setDefFtHint",
+    ):
+        assert f'id="{elem_id}"' in html
+

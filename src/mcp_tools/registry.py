@@ -345,8 +345,12 @@ def register_tools(server: MCPServer, runtime: Runtime) -> None:
         query: str | None = None,
         section: str | None = None,
         max_chars: int = 4000,
+        refresh: bool = False,
+        timeout_s: int | None = None,
     ) -> dict[str, Any]:
         values = {
+            "refresh": refresh,
+            "timeout_s": timeout_s,
             "paper_id": paper_id,
             "version": version,
             "source_sha256": source_sha256,

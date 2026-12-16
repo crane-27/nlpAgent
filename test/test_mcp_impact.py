@@ -627,7 +627,7 @@ def test_backfill_author_assessment_overrides_wrong_structure(tmp_path: Path) ->
 
     evidence = store.read_document("evidence.json")["evidence"]
     assert evidence[0]["author_assessment"] == importance
-    assert evidence[1]["author_assessment"] == {"authors": [{"name": "Keep"}]}
+    assert evidence[1]["author_assessment"] == {}  # no matching candidate, no trusted metrics
     assert evidence[2]["author_assessment"] == importance
 
 

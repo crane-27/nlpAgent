@@ -108,7 +108,7 @@ def test_original_source_and_hash_rules_survive(prompt: str) -> None:
         "quote 必须为空字符串",
         "search_within_paper",
         "get_fulltext",
-        "author_assessment 必须原样传入",
+        "author_assessment 由程序回填",
         "诺贝尔奖",
         "图灵奖",
         "院士",

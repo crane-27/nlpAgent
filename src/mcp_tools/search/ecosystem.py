@@ -16,6 +16,7 @@ with structured ``warnings`` rather than aborting the analysis.
 
 from __future__ import annotations
 
+import base64
 import re
 from typing import Any, Mapping
 from urllib.parse import quote
@@ -30,7 +31,7 @@ from ..schemas import AnalyzeOpenSourceImpactInput
 
 ECOSYSTEM_CAVEAT_ZH = (
     "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，"
-    "反映开源生态与社区活跃度，不能替代论文正文引用核查；衍生仓库与下载归属建议结合人工复核确认。"
+    "反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。"
 )
 
 _GITHUB_REPO_URL_RE = re.compile(
@@ -152,7 +153,7 @@ def _build_summary_zh(
         parts.append(
             f"GitHub 主仓库候选 {primary['full_name']} 获 {primary.get('stars', 0)} Stars / "
             f"{primary.get('forks', 0)} Forks，共检索到 {gh.get('matched_repo_count', 0)} 个相关仓库"
-            f"（含 {gh.get('downstream_repo_count', 0)} 个社区衍生/复用项目）"
+            f"（含 {len(gh.get('related_repos') or [])} 个其他相关项目）"
         )
     elif gh.get("matched_repo_count"):
         parts.append(
@@ -163,8 +164,11 @@ def _build_summary_zh(
     datasets_cnt = hf.get("datasets_count", 0)
     spaces_cnt = hf.get("spaces_count", 0)
     if models_cnt or datasets_cnt or spaces_cnt:
+        models_cnt, datasets_cnt, spaces_cnt = [
+            v if v is not None else "未知" for v in (models_cnt, datasets_cnt, spaces_cnt)]
+        downloads = hf.get("total_model_downloads")
         parts.append(
-            f"HuggingFace 检索到 {models_cnt} 个模型（近期累计下载 {hf.get('total_model_downloads', 0)}）、"
+            f"HuggingFace 检索到 {models_cnt} 个模型（近期累计下载 {downloads if downloads is not None else '未知'}）、"
             f"{datasets_cnt} 个数据集与 {spaces_cnt} 个在线演示 Space"
         )
     if hn:
@@ -172,7 +176,7 @@ def _build_summary_zh(
         parts.append(f"Hacker News 检索到 {len(hn)} 条技术社区讨论（最高 {top_points} 赞）")
     if industrial:
         cats = "、".join(item["category"] for item in industrial)
-        parts.append(f"观测到工程/生态落地信号（{cats}）")
+        parts.append(f"发现工程关键词或演示线索（{cats}）")
     if not parts:
         return f"围绕「{label}」未在公开开源与社区接口中检索到显著匹配记录（受接口限流或命名差异限制）。"
     return f"「{label}」开源与社区生态观测：" + "；".join(parts) + "。"
@@ -239,7 +243,7 @@ class EcosystemImpactAnalyzer:
                 verification_sources.append("github")
                 if isinstance(gh.get("primary_repo"), dict) and gh["primary_repo"].get("html_url"):
                     evidence_urls.append(str(gh["primary_repo"]["html_url"]))
-                for repo in gh.get("downstream_repos") or []:
+                for repo in gh.get("related_repos") or []:
                     if isinstance(repo, dict) and repo.get("html_url"):
                         evidence_urls.append(str(repo["html_url"]))
 
@@ -276,10 +280,18 @@ class EcosystemImpactAnalyzer:
                     if item.get("hn_url"):
                         evidence_urls.append(str(item["hn_url"]))
 
+        for bucket, count, metric in (("models", "models_count", "total_model_downloads"),
+                                      ("datasets", "datasets_count", "total_dataset_downloads"),
+                                      ("spaces", "spaces_count", "total_space_likes")):
+            if "huggingface" not in verification_sources or any(
+                    w.startswith(f"HuggingFace {bucket} lookup failed") for w in warnings):
+                hf_data[count] = hf_data[metric] = None
+        if "github" not in verification_sources:
+            github_data["total_stars"] = github_data["total_forks"] = None
         all_repos: list[dict[str, Any]] = []
         if isinstance(github_data.get("primary_repo"), dict):
             all_repos.append(github_data["primary_repo"])
-        all_repos.extend(github_data.get("downstream_repos") or [])
+        all_repos.extend(github_data.get("related_repos") or [])
         industrial = _detect_industrial_signals(all_repos, hf_data.get("spaces") or [])
 
         label = method_name or paper_title
@@ -290,6 +302,12 @@ class EcosystemImpactAnalyzer:
             hn=hn_items,
             industrial=industrial,
         )
+        for dependency in github_data.get("downstream_repos") or []:
+            evidence_urls.append(dependency["dependency_url"])
+        if github_data.get("downstream_repo_count"):
+            summary_zh += f"其中 {github_data['downstream_repo_count']} 个仓库有可回查的直接依赖声明。"
+        if hf_data["total_model_downloads"] is None:
+            summary_zh += "模型下载量未知。"
         dedup_urls = list(dict.fromkeys(u for u in evidence_urls if u))
         dedup_sources = list(dict.fromkeys(verification_sources))
 
@@ -476,12 +494,44 @@ class EcosystemImpactAnalyzer:
             downstream = sorted_repos[1:]
 
         downstream = sorted(downstream, key=lambda r: (-r["stars"], -r["forks"], r["full_name"]))[:limit]
+        # A title hit is only a lead. Verify explicit upstream references in
+        # dependency manifests, never fetch or execute the referenced code.
+        checked = []
+        primary["selection_basis"] = "supplied_url" if explicit_primary else "search_stars"
+        upstream = re.escape(primary["full_name"])
+        link = re.compile(r"(?:github\.com[/:])" + upstream + r"(?:\.git)?(?=[@#/\s'\"?]|$)", re.I)
+        for repo in downstream[:3]:
+            slug = repo["full_name"]
+            if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
+                continue
+            for filename in ("requirements.txt", "pyproject.toml"):
+                try:
+                    obj = await self._http_json(f"{base}/repos/{slug}/contents/{filename}",
+                                                headers=headers, provider_name="github", usage=usage)
+                    if not isinstance(obj, Mapping) or obj.get("encoding") != "base64":
+                        continue
+                    content = base64.b64decode(obj.get("content") or "").decode("utf8", "replace")
+                except (CiteAgentError, ValueError, TypeError):
+                    continue
+                for line in content.splitlines():
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith("#") or not link.search(stripped.split(" #")[0]):
+                        continue
+                    if filename == "pyproject.toml" and not re.search(r"git\s*=|@\s*git\+", stripped):
+                        continue
+                    repo["dependency_url"] = obj.get("html_url") or repo["html_url"] + "/blob/HEAD/" + filename
+                    repo["dependency_quote"] = stripped[:350]
+                    checked.append(repo)
+                    break
+                if repo.get("dependency_url"):
+                    break
         all_counted = [primary, *downstream]
         return {
             "primary_repo": primary,
-            "downstream_repos": downstream,
+            "related_repos": downstream,
+            "downstream_repos": checked,
             "matched_repo_count": len(matched),
-            "downstream_repo_count": max(0, len(matched) - 1),
+            "downstream_repo_count": len(checked),
             "total_stars": sum(int(r.get("stars") or 0) for r in all_counted),
             "total_forks": sum(int(r.get("forks") or 0) for r in all_counted),
         }

@@ -54,6 +54,8 @@ class RuntimeConfig:
     offline: bool = False
     s2_enabled: bool = False
     s2_api_key: str | None = None
+    openalex_enabled: bool = True
+    grobid_context_extraction: bool = True
     openalex_api_key: str | None = None
     openalex_mailto: str | None = None
     grobid_url: str | None = None
@@ -105,6 +107,8 @@ class RuntimeConfig:
             offline=_env_bool("CITEAGENT_OFFLINE"),
             s2_enabled=s2_enabled,
             s2_api_key=s2_api_key,
+            openalex_enabled=_env_bool("CITEAGENT_OPENALEX_ENABLED", True),
+            grobid_context_extraction=_env_bool("CITEAGENT_GROBID_CONTEXT_EXTRACTION", True),
             openalex_api_key=os.environ.get("OPENALEX_API_KEY") or None,
             openalex_mailto=(
                 os.environ.get("OPENALEX_MAILTO")

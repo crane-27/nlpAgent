@@ -120,6 +120,8 @@ class ListCitationsInput(StrictModel):
 
 
 class GetFulltextInput(StrictModel):
+    refresh: bool = False
+    timeout_s: int | None = Field(default=None, ge=1, le=600)
     paper_id: str = Field(min_length=1, max_length=500)
     version: str | None = Field(default=None, max_length=100)
     source_sha256: str | None = Field(default=None, pattern=SHA256_PATTERN)

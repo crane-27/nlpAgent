@@ -674,7 +674,7 @@ async def test_focus_and_watchlist_boost_triage_and_preserve_prestige(
     assert ordered[0]["watchlist_matched"] is True
     assert ordered[0]["importance"]["watchlist_matches"] == ["Stanford University"]
 
-    # Verify _backfill_author_assessment preserves prestige_verifications
+    # A model-supplied honor is ignored until a matching tool event exists.
     prestige_entry = {
         "name": "Alice PI",
         "identity_match_confidence": "high",
@@ -703,7 +703,17 @@ async def test_focus_and_watchlist_boost_triage_and_preserve_prestige(
     RecordingEvidencePhase()._backfill_author_assessment(ctx)
     updated = store.read_document("evidence.json")["evidence"][0]
     assert updated["author_assessment"]["authors"][0]["name"] == "Alice PI"
-    assert updated["author_assessment"]["prestige_verifications"] == [prestige_entry]
+    assert "prestige_verifications" not in updated["author_assessment"]
+    prestige_entry["author_id"] = "openalex:A2"
+    prestige_entry["verified_honors"][0]["evidence_url"] = prestige_entry["evidence_urls"][0]
+    ref = f"tool_logs/{store.seq + 1}.json"
+    store.append_event_with_blob(
+        {"type": "tool_call", "tool": "verify_scholar_prestige", "ok": True, "response_ref": ref,
+         "mcp_request": {"arguments": {"author_id": "openalex:A2"}}},
+        kind="tool_logs", payload={"payload": {"ok": True, "data": prestige_entry}})
+    RecordingEvidencePhase()._backfill_author_assessment(ctx)
+    updated = store.read_document("evidence.json")["evidence"][0]
+    assert updated["author_assessment"]["prestige_verifications"][0]["tool_ref"] == ref
 
     row = dict(zip(EVIDENCE_CSV_COLUMNS, _evidence_row(updated)))
     assert row["author_honors"] == "ACL Fellow"

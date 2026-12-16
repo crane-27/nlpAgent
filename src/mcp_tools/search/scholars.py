@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Iterable, Mapping
 
 from ...core.errors import CiteAgentError, NotFound
@@ -25,7 +26,7 @@ from .papers import (
     score_title_candidates,
 )
 from .ecosystem import EcosystemImpactAnalyzer
-from .prestige import ScholarPrestigeVerifier
+from .prestige import ScholarPrestigeVerifier, _is_candidate_homepage, _html_to_plain_text
 from .works import filter_and_sort_works, provider_tool_result
 
 _CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
@@ -337,6 +338,18 @@ class ScholarServiceImpl:
         self.providers = providers
 
     async def search_scholars(self, payload: SearchScholarsInput):
+        # Only adopt a single ORCID linked on a page bearing the named scholar.
+        homepage_verified = False
+        if payload.homepage and payload.name and not payload.orcid and _is_candidate_homepage(payload.homepage):
+            try:
+                raw, _ = await self.runtime.http.get_bytes(payload.homepage, timeout_s=8.0, max_bytes=512_000)
+                names = normalize_title(_html_to_plain_text(raw)[:2000])
+                ids = set(re.findall(r"orcid\.org/(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\b", raw.decode("utf8", "ignore"), re.I))
+                if len(ids) == 1 and normalize_title(payload.name) in names:
+                    payload = payload.model_copy(update={"orcid": ids.pop()})
+                    homepage_verified = True
+            except (CiteAgentError, AttributeError, OSError):
+                pass  # Continue with the original name and affiliation.
         response = await self.providers.search_authors(
             name=payload.name,
             orcid=payload.orcid,
@@ -346,6 +359,13 @@ class ScholarServiceImpl:
         )
         data = response.data if isinstance(response.data, Mapping) else {}
         merged = merge_scholar_candidates(data.get("candidates") or [], payload)
+        if homepage_verified:
+            for candidate in merged:
+                if candidate.get("orcid") == payload.orcid:
+                    candidate["homepage"] = payload.homepage
+                    candidate["match"]["reasons"].append("homepage_orcid")
+                    if normalize_title(candidate.get("name")) != normalize_title(payload.name):
+                        candidate["match"]["confidence"] = "medium"
         if not merged:
             raise NotFound(
                 "no scholar candidates found",

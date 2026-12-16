@@ -102,6 +102,37 @@ def _iso_now() -> str:
     return utc_now()
 
 
+def cached_fulltext_hashes(root: Path, paper_ids: Iterable[str]) -> dict[str, str]:
+    """Read-only shortlist hints. No new database, network calls or schema writes."""
+    db = Path(root).resolve() / "cache.db"
+    hits = {}
+    if not db.is_file():
+        return hits
+    try:
+        conn = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=1)
+        try:
+            for pid in set(paper_ids):
+                rows = conn.execute(
+                    "SELECT text_sha256, text_path FROM fulltexts WHERE paper_id=? "
+                    "ORDER BY (version='published') DESC, fetched_at DESC", (pid,))
+                for digest, relative in rows:
+                    try:
+                        path = (db.parent / relative).resolve()
+                        if not path.is_relative_to(db.parent / "fulltexts"):
+                            continue
+                        text = path.read_bytes().decode("utf-8")
+                        if text.strip() and sha256_text(text) == digest:
+                            hits[pid] = digest
+                            break
+                    except (OSError, UnicodeError):
+                        continue
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        logger.warning("Unable to inspect fulltext cache: %s", exc)
+    return hits
+
+
 class Cache:
     def __init__(
         self,
@@ -393,8 +424,10 @@ class Cache:
         if include_text:
             text_path = self.root / result["text_path"]
             try:
-                result["text"] = text_path.read_text(encoding="utf-8")
-            except FileNotFoundError:
+                result["text"] = text_path.read_bytes().decode("utf-8")
+            except (FileNotFoundError, UnicodeError):
+                return None
+            if sha256_text(result["text"]) != result["text_sha256"]:
                 return None
             index_path = result.get("index_path")
             if index_path:
@@ -428,7 +461,7 @@ class Cache:
     ) -> dict[str, Any]:
         text_sha256 = sha256_text(text)
         text_path = self._fulltext_path(text_sha256)
-        if not text_path.exists():
+        if not text_path.exists() or text_path.read_bytes() != text.encode("utf8"):
             atomic_write_text(text_path, text)
         index_ref: str | None = None
         if index is not None:

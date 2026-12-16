@@ -22,7 +22,7 @@ import re
 from typing import Any, Mapping
 from urllib.parse import quote, urlsplit
 
-from ...core.errors import CiteAgentError
+from ...core.errors import InvalidArgument, CiteAgentError
 from ..contracts import ProviderUsage
 from ..envelope import ToolResult
 from ..ids import canonical_author_id, normalize_title
@@ -468,6 +468,10 @@ class ScholarPrestigeVerifier:
                 usage.extend(resp.usage)
                 data = resp.data if isinstance(resp.data, Mapping) else {}
                 verification_sources.append("openalex")
+                if data.get("name") and name and normalize_title(name) != normalize_title(data["name"]):
+                    raise InvalidArgument("作者 ID 与姓名不一致")
+                if data.get("orcid"):
+                    orcid = strip_orcid(data["orcid"])
                 if not name and data.get("name"):
                     name = str(data["name"])
                 if not orcid and data.get("orcid"):
@@ -486,6 +490,8 @@ class ScholarPrestigeVerifier:
                 if author_id.startswith("openalex:"):
                     oa_code = author_id.split(":", 1)[1]
                     evidence_urls.append(f"https://openalex.org/{oa_code}")
+            except InvalidArgument:
+                raise
             except CiteAgentError as exc:
                 warnings.append(f"OpenAlex author lookup failed: {exc.message}")
 

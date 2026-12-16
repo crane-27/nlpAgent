@@ -240,15 +240,17 @@ def _render_ecosystem_section(ecosystem: Sequence[Mapping[str, Any]]) -> str:
             repo_url = html.escape(str(primary.get("html_url") or ""), quote=True)
             repo_name = html.escape(str(primary.get("full_name")))
             metrics_bits.append(
-                f'<span><strong>GitHub 主仓库:</strong> '
+                f'<span><strong>GitHub 主仓库候选:</strong> '
                 f'<a href="{repo_url}" target="_blank" rel="noopener noreferrer">{repo_name}</a> '
                 f'({int(primary.get("stars") or 0)} ★ / {int(primary.get("forks") or 0)} Forks)</span>'
             )
         if gh.get("downstream_repo_count"):
             metrics_bits.append(
-                f'<span><strong>衍生/复用仓库:</strong> {int(gh.get("downstream_repo_count") or 0)}</span>'
+                f'<span><strong>含直接依赖声明的仓库:</strong> {int(gh.get("downstream_repo_count") or 0)}</span>'
             )
-        if hf.get("models_count") or hf.get("datasets_count") or hf.get("spaces_count"):
+        if hf.get("total_model_downloads") is None:
+            metrics_bits.append("<span>HuggingFace 模型下载量未知</span>")
+        elif hf.get("models_count") or hf.get("datasets_count") or hf.get("spaces_count"):
             metrics_bits.append(
                 f'<span><strong>HuggingFace:</strong> {int(hf.get("models_count") or 0)} 模型 '
                 f'({int(hf.get("total_model_downloads") or 0)} 下载) · '
@@ -270,6 +272,12 @@ def _render_ecosystem_section(ecosystem: Sequence[Mapping[str, Any]]) -> str:
             if isinstance(sig, Mapping)
         )
         caveat = str(item.get("caveat") or "")
+        if item.get("warnings"):
+            caveat += " 部分数据未取得，缺失项不作零值解读。"
+        for repo in gh.get("downstream_repos") or []:
+            if str(repo.get("dependency_url") or "").startswith("https://"):
+                metrics_bits.append(f'<a href="{html.escape(repo["dependency_url"], quote=True)}">依赖声明 · '
+                                    f'{html.escape(repo["full_name"])}</a>')
         cards.append(
             '<div class="eco-card">'
             f'<div class="eco-title">{html.escape(label)}</div>'
@@ -321,11 +329,18 @@ def render_report_html(
     kpis = [
         ("代表作数", coverage.get("works_done", coverage.get("works_total", 0))),
         ("检索引用", coverage.get("citations_returned", 0)),
-        ("全文核查", coverage.get("fulltext_checked", 0)),
-        ("独立正向论文", coverage.get("unique_citing_papers_positive", 0)),
+        ("取得全文（去重）", coverage.get("unique_fulltexts_acquired", coverage.get("fulltext_checked", 0))),
+        ("全文引文已核实（去重）", coverage.get("unique_fulltexts_with_verified_quotes", "—")),
+        ("正向论文（去重）", coverage.get("unique_citing_papers_positive", 0)),
         ("核实证据", coverage.get("evidence_verified", 0)),
         ("未知/待复核", coverage.get("evidence_needs_review", 0)),
     ]
+    if "fulltext_download_attempts" in coverage:
+        kpis.extend([("复用缓存", coverage["fulltext_cache_hits"]),
+                     ("新增尝试", coverage["fulltext_download_attempts"]),
+                     ("新增成功", coverage["fulltext_downloaded"]),
+                     ("获取失败", coverage["fulltext_failures"]),
+                     ("未尝试", coverage["fulltext_not_attempted"])])
     kpi_html = "".join(
         '<div class="kpi-card">'
         f'<div class="kpi-val">{html.escape(str(val))}</div>'
@@ -700,17 +715,24 @@ def render_report_html(
         const assess = item.author_assessment || {{}};
         const prestige = assess.prestige_verifications || assess.prestige_verification || [];
         const prestigeList = Array.isArray(prestige) ? prestige : (prestige ? [prestige] : []);
-        const honorsHtml = prestigeList.map(p => {{
-          const hs = (p.verified_honors || []).concat(p.verified_memberships || []).map(h => h.label).filter(Boolean);
-          return `<div class="ev-field"><strong>身份核验</strong>${{esc(p.name || "")}} (${{esc(p.prestige_tier || "unverified")}}, 置信度:${{esc(p.identity_match_confidence || "none")}})${{hs.length ? " — " + esc(hs.join("; ")) : ""}}</div>`;
+        const honorsHtml = prestigeList.filter(p => p && p.tool_ref &&
+          ["high", "medium"].includes(p.identity_match_confidence)).map(p => {{
+          const hs = (p.verified_honors || []).concat(p.verified_memberships || [])
+            .filter(h => h.label && /^https?:[/][/]/i.test(h.evidence_url || ""))
+            .map(h => '<a target="_blank" rel="noopener noreferrer" href="' + esc(h.evidence_url) +
+              '">' + esc(h.label) + '</a>');
+          return '<div class="ev-field"><strong>身份核验</strong>' + esc(p.name || "") +
+            '（' + esc(p.identity_match_confidence) + '）' + hs.join(" / ") + '</div>';
         }}).join("");
+        const access = ({{acquired:"已取得", failed:"尝试失败", not_attempted:"未尝试"}})[item.fulltext_access];
         const caveat = assess.coauthor_caveat ? `<div class="caveat">${{esc(assess.coauthor_caveat)}}</div>` : "";
         const sourceUrl = item.source_url || src.url || "";
-        const linkHtml = sourceUrl ? `<a href="${{esc(sourceUrl)}}" target="_blank" rel="noopener noreferrer">${{esc(sourceUrl)}}</a>` : "无";
+        const linkHtml = /^https?:[/][/]/i.test(sourceUrl) ? `<a href="${{esc(sourceUrl)}}" target="_blank" rel="noopener noreferrer">${{esc(sourceUrl)}}</a>` : "无";
         body.innerHTML = `
           <div class="ev-field"><strong>结论主张</strong>${{esc(item.claim_zh || "")}}</div>
           <div class="ev-field"><strong>引用关系</strong>${{rels || "无"}}</div>
           <div class="ev-field"><strong>核查状态</strong>${{esc(item.verification || "")}} / ${{esc(item.status || "")}}</div>
+          ${{access ? '<div class="ev-field"><strong>全文获取</strong>' + esc(access) + '</div>' : ""}}
           <div class="ev-field"><strong>引用论文</strong>${{esc(item.citing_title || (item.citing && item.citing.title) || item.citing_paper_id || "")}} (${{esc(item.year || (item.citing && item.citing.year) || "")}})</div>
           <div class="ev-field"><strong>位置信息</strong>页码: ${{esc(loc.page ?? "-")}} · 章节: ${{esc(loc.section ?? "-")}}</div>
           <div class="ev-quote">${{item.quote ? esc(item.quote) : "（无原文短引，metadata_only）"}}</div>

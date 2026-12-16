@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "run":
         return anyio.run(_run_session, args)
     if args.command == "verify":
-        result = verify_session(args.session)
+        result = verify_session(args.session, cache_dir=load_config(args.config).cache_path if args.config else None)
         _print_json(result)
         return 0 if result["ok"] else 1
     if args.command == "disambiguate":

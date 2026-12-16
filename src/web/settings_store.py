@@ -440,9 +440,15 @@ class SettingsStore:
             "year_from": 2015,
             "year_to": 2026,
             "max_works": 2,
-            "max_citations_per_work": 20,
-            "max_fulltexts": 8,
-            "triage_top_k": 10,
+            "max_citations_per_work": 30,
+            "max_fulltexts": 30,
+            "fulltexts_per_work": 5,
+            "max_fulltext_downloads": 60,
+            "fulltext_concurrency": 3,
+            "fulltext_timeout_s": 45,
+            "reuse_fulltext_cache": True,
+            "fulltext_backfill": True,
+            "triage_top_k": 20,
             "work_author_role_policy": "plan_c",
             "include_ecosystem": True,
             "enable_independence_audit": False,
@@ -599,6 +605,8 @@ class SettingsStore:
                         ec[field] = prov_in["ecosystem"][field]
             if isinstance(prov_in.get("grobid"), Mapping):
                 gr = prov_out.setdefault("grobid", {})
+                if "context_extraction" in prov_in["grobid"]:
+                    gr["context_extraction"] = bool(prov_in["grobid"]["context_extraction"])
                 if "url" in prov_in["grobid"] and prov_in["grobid"]["url"] is not None:
                     gr["url"] = str(prov_in["grobid"]["url"]).strip()
 
@@ -654,9 +662,42 @@ class SettingsStore:
         defaults_in = update.get("defaults")
         if isinstance(defaults_in, Mapping):
             merged_defaults = self._load_ui_defaults()
+            bounds: dict[str, tuple[int, int]] = {
+                "year_from": (1950, 2030),
+                "year_to": (1950, 2030),
+                "max_works": (1, 20),
+                "max_citations_per_work": (1, 100),
+                "max_fulltexts": (0, 200),
+                "fulltexts_per_work": (1, 100),
+                "max_fulltext_downloads": (0, 2000),
+                "fulltext_concurrency": (1, 8),
+                "fulltext_timeout_s": (1, 600),
+                "triage_top_k": (1, 100),
+                "max_wall_minutes": (5, 1440),
+                "max_llm_calls": (10, 10000),
+                "max_llm_tokens": (100_000, 1_000_000_000),
+                "max_tool_calls": (10, 20000),
+                "max_triage_llm_calls": (0, 2000),
+                "max_arxiv_requests": (0, 5000),
+            }
             for key, val in defaults_in.items():
-                if key in merged_defaults and val is not None:
+                if key not in merged_defaults or val is None:
+                    continue
+                if key in bounds:
+                    try:
+                        lo, hi = bounds[key]
+                        merged_defaults[key] = max(lo, min(hi, int(val)))
+                    except (TypeError, ValueError):
+                        continue
+                elif isinstance(merged_defaults[key], bool):
+                    merged_defaults[key] = bool(val)
+                else:
                     merged_defaults[key] = val
+            if merged_defaults["year_from"] > merged_defaults["year_to"]:
+                merged_defaults["year_from"], merged_defaults["year_to"] = (
+                    merged_defaults["year_to"],
+                    merged_defaults["year_from"],
+                )
             atomic_write_text(
                 self._ui_defaults_path(),
                 json.dumps(merged_defaults, ensure_ascii=False, indent=2) + "\n",

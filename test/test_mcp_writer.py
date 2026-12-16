@@ -519,11 +519,11 @@ def test_writer_and_finalizer_reject_missing_evidence_status() -> None:
     )
 
 
-def test_section4_honorific_claims_produce_warning() -> None:
+def test_section4_honorific_claims_require_verified_source() -> None:
     report = VALID_REPORT.replace(
         "high impact [E0001]",
         "该引用者是诺贝尔奖得主、Fellow [E0001]",
     )
     result = validate_report(report, _evidence(), session_id=SESSION_ID)
-    assert result.ok is True
-    assert any("honorific" in warning for warning in result.warnings)
+    assert not result.ok
+    assert any(i.reason == "unverified_honorific" for i in result.issues)

@@ -26,10 +26,10 @@ from ..core.errors import (
 )
 from ..core.models import EvidenceStatus, Relation, Verification
 from ..core.session import validate_session_id
-from ..utils import utc_now
+from ..utils import sha256_text, utc_now
 from . import ids, paths
 from .envelope import ToolResult
-from .parsers import normalize_text
+from .parsers import extract_sections, locator_at, normalize_text, normalize_with_map
 from .schemas import GetEvidenceInput, ListEvidenceInput, RecordEvidenceInput
 
 _FULLTEXT_ONLY_RELATIONS = {
@@ -48,6 +48,41 @@ def _relation_values(relations: list[Any]) -> list[str]:
         if value not in values:
             values.append(value)
     return values
+
+
+def locate_quote(text: str, index: dict[str, Any], quote: str, hint: dict[str, Any]) -> dict[str, Any]:
+    """Derive location from the cached text. Hints only select between real matches."""
+    body, offsets = normalize_with_map(text)
+    needle = normalize_text(quote)
+    if not needle or needle not in body:
+        raise QuoteNotFound("quote is not present in the cached fulltext")
+    if not index.get("sections"):
+        index = {**index, "sections": extract_sections(text)}
+    start_hint = hint.get("char_start")
+    pos = body.find(needle)
+    candidates = []
+    while pos >= 0:
+        start, end = offsets[pos], offsets[pos + len(needle) - 1] + 1
+        loc = locator_at(text, index, start, end)
+        if not re.fullmatch(r"(?:\d+\.?\s*)?(?:references|bibliography|参考文献)[:：]?",
+                            str(loc.get("section") or "").strip(), re.I):
+            candidates.append(loc)
+        if candidates and not hint.get("page") and type(start_hint) is not int:
+            break
+        pos = body.find(needle, pos + len(needle))
+    if not candidates:
+        raise InvalidArgument("短引仅位于参考文献区，请检索正文引用编号或记录为用途未知")
+    def rank(loc: dict[str, Any]) -> tuple[bool, int]:
+        return (str(loc.get("page")) != str(hint.get("page")),
+                abs(loc["char_start"] - start_hint) if type(start_hint) is int else loc["char_start"])
+    return min(candidates, key=rank)
+
+
+def paper_link(paper_id: str) -> str | None:
+    kind, _, value = paper_id.partition(":")
+    base = {"doi": "https://doi.org/", "openalex": "https://openalex.org/",
+            "arxiv": "https://arxiv.org/abs/"}.get(kind)
+    return base + value if base else None
 
 
 class EvidenceService:
@@ -252,6 +287,12 @@ class EvidenceService:
         )
         created_at = utc_now()
         source_info.setdefault("retrieved_at", created_at)
+        if not source_info.get("url"):
+            source_info["url"] = paper_link(citing_id)
+        assessment = dict(payload.author_assessment or {})
+        # Only the orchestrator may attach honors from the session tool log.
+        for key in ("prestige_verifications", "prestige_verification", "verified_honors", "verified_memberships"):
+            assessment.pop(key, None)
         evidence = {
             "evidence_id": self._next_evidence_id(ledger["evidence"]),
             "session_id": session_id,
@@ -272,7 +313,7 @@ class EvidenceService:
             "source": source_info,
             "verification": payload.verification.value,
             "status": status.value,
-            "author_assessment": payload.author_assessment,
+            "author_assessment": assessment or None,
             "created_at": created_at,
             "notes": payload.notes,
             # Compatibility fields consumed by the existing finalizer.
@@ -326,14 +367,9 @@ class EvidenceService:
                     },
                 )
             text = row.get("text") or ""
-            if normalize_text(payload.quote) not in normalize_text(text):
-                raise QuoteNotFound(
-                    "quote is not present in the cached fulltext",
-                    details={
-                        "citing_paper_id": citing_id,
-                        "text_sha256": payload.source_sha256,
-                    },
-                )
+            if sha256_text(text) != payload.source_sha256:
+                raise SourceMismatch("cached text does not match its digest")
+            payload.locator = locate_quote(text, row.get("index") or {}, payload.quote, payload.locator)
             quote_hash = self._quote_hash(payload.quote)
             source = {
                 "provider": row.get("provider"),

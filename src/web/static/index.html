@@ -143,10 +143,12 @@
               <div class="adv-grid">
                 <label>ORCID（精准消歧）<input type="text" id="optOrcid" placeholder="0000-0001-7423-617X" /></label>
                 <label>所属机构<input type="text" id="optAffiliation" placeholder="Shanghai Jiao Tong University" /></label>
-                <label>年份起<input type="number" id="optYearFrom" min="1950" max="2030" value="2015" /></label>
-                <label>年份止<input type="number" id="optYearTo" min="1950" max="2030" value="2026" /></label>
+                <label>学者主页<input type="url" id="optHomepage" placeholder="https://…" /></label>
+                <label>代表作年份起<input type="number" id="optYearFrom" min="1950" max="2030" value="2015" /></label>
+                <label>代表作年份止<input type="number" id="optYearTo" min="1950" max="2030" value="2026" /></label>
                 <label>代表作篇数<input type="number" id="optMaxWorks" min="1" max="20" value="2" /></label>
-                <label>全文额度<input type="number" id="optMaxFulltexts" min="0" max="200" value="8" /></label>
+                <label>被引检索年份起<input type="number" id="optCitationFrom" min="1000" max="3000" placeholder="不限" /></label>
+                <label>被引检索年份止<input type="number" id="optCitationTo" min="1000" max="3000" placeholder="不限" /></label>
                 <label>代表作角色策略
                   <select id="optRolePolicy">
                     <option value="plan_c">方案 C（一作 / 非通讯共著）</option>
@@ -154,9 +156,36 @@
                     <option value="any">不限作者位置</option>
                   </select>
                 </label>
+
+                <div class="adv-span3 adv-fulltext-box">
+                  <div class="adv-fulltext-head">
+                    <span class="adv-fulltext-title">📄 全文读取双层限额（单篇代表作 × 全局封顶）</span>
+                    <span class="ft-limit-hint" id="optFtHint">每作首轮 ≤5 篇 · 全局封顶 30 篇</span>
+                  </div>
+                  <div class="adv-fulltext-grid">
+                    <label>每篇代表作目标全文数<input type="number" id="optFtPerWork" min="1" max="100" value="5" /></label>
+                    <label>全局全文上限（含缓存）<input type="number" id="optMaxFulltexts" min="0" max="200" value="30" /></label>
+                    <label>全局新增获取尝试上限<input type="number" id="optFtDownloads" min="0" max="2000" value="60" /></label>
+                  </div>
+                  <div class="adv-fulltext-grid-2">
+                    <label>全文并发数<input type="number" id="optFtConcurrency" min="1" max="8" value="3" /></label>
+                    <label>单篇获取超时（秒）<input type="number" id="optFtTimeout" min="1" max="600" value="45" /></label>
+                  </div>
+                  <div class="adv-toggles-row" style="margin-top:8px;">
+                    <label class="adv-toggle-pill">
+                      <input type="checkbox" id="optFtCache" checked />
+                      <span>♻️ 优先复用全文缓存（不占新增尝试）</span>
+                    </label>
+                    <label class="adv-toggle-pill">
+                      <input type="checkbox" id="optFtBackfill" checked />
+                      <span>🔁 失败自动候补与按需二轮补读</span>
+                    </label>
+                  </div>
+                </div>
+
                 <label>关注方向（逗号分隔）<input type="text" id="optFocus" placeholder="语音合成, 方法采用" /></label>
                 <label class="adv-span2">可选关注引用者/机构名单（逗号分隔）<input type="text" id="optWatchlist" placeholder="ACL Fellow, Stanford University" /></label>
-                <div class="adv-span2 adv-toggles-row">
+                <div class="adv-span3 adv-toggles-row">
                   <label class="adv-toggle-pill">
                     <input type="checkbox" id="optIndependenceAudit" />
                     <span>🛡️ 独立外部他引去偏（区分自引/合作者/独立他引）</span>
@@ -398,7 +427,7 @@
                           <button type="button" class="seg-btn active" data-tl-filter="core">核心里程碑</button>
                           <button type="button" class="seg-btn" data-tl-filter="all">全部事件</button>
                           <button type="button" class="seg-btn" data-tl-filter="academic">仅学术</button>
-                          <button type="button" class="seg-btn" data-tl-filter="eco">开源与工业</button>
+                          <button type="button" class="seg-btn" data-tl-filter="eco">开源与工程线索</button>
                         </div>
                       </div>
                       <div class="timeline-controls-right">
@@ -410,12 +439,12 @@
                     <div class="tl-overview-strip" id="timelineOverviewStrip"></div>
                     <div class="tl-trend-card hidden" id="timelineTrendCard">
                       <div class="tl-trend-head">
-                        <strong>年度影响力扩散节奏（学术 → 开源 → 工业）</strong>
+                        <strong>年度影响力扩散节奏（学术 → 开源 → 工程线索）</strong>
                         <div class="tl-trend-legend">
                           <span><i class="dot dot-pos"></i>学术正向</span>
                           <span><i class="dot dot-bg"></i>背景/参考</span>
                           <span><i class="dot dot-star"></i>开源社区</span>
-                          <span><i class="dot dot-ind"></i>工业落地</span>
+                          <span><i class="dot dot-ind"></i>工程线索</span>
                         </div>
                       </div>
                       <div class="tl-trend-chart" id="timelineTrendChart"></div>
@@ -425,7 +454,7 @@
                       <div class="tl-swimlane-scroll" id="timelineSwimlaneScroll">
                         <div class="tl-swimlane" id="timelineSwimlane"></div>
                       </div>
-                      <div class="graph-hint">点击任意学术里程碑卡片即刻打开右侧原文溯源 · 点击开源/工业卡片直达仓库 · 支持左右滑动查看各年份演化</div>
+                      <div class="graph-hint">点击任意学术里程碑卡片即刻打开右侧原文溯源 · 点击开源/工程线索卡片直达仓库 · 支持左右滑动查看各年份演化</div>
                     </div>
                   </div>
 
@@ -782,6 +811,20 @@
           <div class="source-switches-grid">
             <label class="switch-card">
               <div class="switch-card-text">
+                <strong>OpenAlex 学术检索</strong>
+                <span>用于学者、论文与被引检索。单源模式请保持开启。</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setOpenAlexEnabled" checked />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>GROBID 引文定位</strong>
+                <span>配置服务地址后，自动解析可用 GROBID 兜底并保留 TEI 引文标记。</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setGrobidContexts" checked />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
                 <strong>Semantic Scholar 双源融合</strong>
                 <span>填写 S2 Key 后启用引文上下文与意图</span>
               </div>
@@ -815,13 +858,44 @@
         <div class="settings-section" id="sec-defaults">
           <h3>默认调研范围、角色策略与高影响阈值</h3>
           <div class="field-row">
-            <label class="field"><span>默认起始年份</span><input type="number" id="setDefYearFrom" min="1950" max="2030" /></label>
-            <label class="field"><span>默认截止年份</span><input type="number" id="setDefYearTo" min="1950" max="2030" /></label>
+            <label class="field"><span>代表作默认起始年份</span><input type="number" id="setDefYearFrom" min="1950" max="2030" /></label>
+            <label class="field"><span>代表作默认截止年份</span><input type="number" id="setDefYearTo" min="1950" max="2030" /></label>
           </div>
           <div class="field-row">
             <label class="field"><span>默认代表作数</span><input type="number" id="setDefMaxWorks" min="1" max="20" /></label>
             <label class="field"><span>每篇被引候选数</span><input type="number" id="setDefMaxCit" min="1" max="100" /></label>
-            <label class="field"><span>全文额度</span><input type="number" id="setDefMaxFt" min="0" max="200" /></label>
+            <label class="field"><span>每篇入选核查数（Top-K）</span><input type="number" id="setDefTriageTopK" min="1" max="100" /></label>
+          </div>
+          <div class="settings-subbox">
+            <div class="settings-subbox-head">
+              <strong>全文读取双层限额与调度策略</strong>
+              <span class="ft-limit-hint" id="setDefFtHint">每作首轮 ≤5 篇 · 全局封顶 30 篇</span>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>每篇代表作目标全文数</span><input type="number" id="setDefFtPerWork" min="1" max="100" /></label>
+              <label class="field"><span>全局全文上限（含缓存）</span><input type="number" id="setDefMaxFt" min="0" max="200" /></label>
+              <label class="field"><span>全局新增获取尝试上限（篇）</span><input type="number" id="setDefFtDownloads" min="0" max="2000" /></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>全文并发数</span><input type="number" id="setDefFtConcurrency" min="1" max="8" /></label>
+              <label class="field"><span>单篇获取超时（秒）</span><input type="number" id="setDefFtTimeout" min="1" max="600" /></label>
+            </div>
+            <div class="source-switches-grid" style="margin-top:4px;">
+              <label class="switch-card">
+                <div class="switch-card-text">
+                  <strong>优先复用全文缓存</strong>
+                  <span>命中本地 SHA-256 校验缓存，不计入新增获取尝试上限</span>
+                </div>
+                <input class="switch-input" type="checkbox" id="setDefFtCache" checked />
+              </label>
+              <label class="switch-card">
+                <div class="switch-card-text">
+                  <strong>失败自动候补与按需补读</strong>
+                  <span>单篇下载失败自动递补，首轮缺正向证据时按需二轮补读</span>
+                </div>
+                <input class="switch-input" type="checkbox" id="setDefFtBackfill" checked />
+              </label>
+            </div>
           </div>
           <div class="field-row">
             <label class="field">
