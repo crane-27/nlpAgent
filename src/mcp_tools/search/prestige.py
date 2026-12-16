@@ -34,6 +34,9 @@ COAUTHOR_CAVEAT_ZH = (
     "不能自动等同于该学者的个人显性评价。"
 )
 
+# Wikidata/Wikipedia may be slow or unreachable from some networks; fail fast.
+_WIKI_TIMEOUT_S = 6.0
+
 _LANDMARK_PATTERNS = (
     r"\bnobel\b",
     r"\bturing award\b",
@@ -801,6 +804,7 @@ class ScholarPrestigeVerifier:
         *,
         params: Mapping[str, Any] | None = None,
         headers: Mapping[str, str] | None = None,
+        timeout_s: float | None = None,
         provider_name: str,
         usage: list[ProviderUsage],
     ) -> Any:
@@ -811,7 +815,7 @@ class ScholarPrestigeVerifier:
         if headers:
             merged_headers.update(headers)
         payload, _ = await self.runtime.http.get_json(
-            url, params=params, headers=merged_headers
+            url, params=params, headers=merged_headers, timeout_s=timeout_s
         )
         usage.append(ProviderUsage(provider=provider_name, count=1, cost_usd=0.0))
         return payload
@@ -959,6 +963,7 @@ class ScholarPrestigeVerifier:
                         "format": "json",
                         "srlimit": 3,
                     },
+                    timeout_s=_WIKI_TIMEOUT_S,
                     provider_name="wikidata",
                     usage=usage,
                 )
@@ -987,6 +992,7 @@ class ScholarPrestigeVerifier:
                         "limit": 5,
                         "format": "json",
                     },
+                    timeout_s=_WIKI_TIMEOUT_S,
                     provider_name="wikidata",
                     usage=usage,
                 )
@@ -1013,6 +1019,7 @@ class ScholarPrestigeVerifier:
                     "languages": "en|zh",
                     "format": "json",
                 },
+                timeout_s=_WIKI_TIMEOUT_S,
                 provider_name="wikidata",
                 usage=usage,
             )
@@ -1167,6 +1174,7 @@ class ScholarPrestigeVerifier:
                         "languages": "en|zh",
                         "format": "json",
                     },
+                    timeout_s=_WIKI_TIMEOUT_S,
                     provider_name="wikidata",
                     usage=usage,
                 )
@@ -1209,6 +1217,7 @@ class ScholarPrestigeVerifier:
         try:
             payload = await self._http_json(
                 f"{base}/{encoded_title}",
+                timeout_s=_WIKI_TIMEOUT_S,
                 provider_name="wikipedia",
                 usage=usage,
             )

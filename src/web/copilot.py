@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from ..config import AppConfig
-from ..core.llm import LLMClient
+from ..core.llm import LLMClient, response_usage_tokens
 from ..core.session import atomic_write_text
 from ..utils import utc_now
 
@@ -312,13 +312,22 @@ async def run_session_copilot(
         "preset": preset_key or None,
         "ts": now_ts,
     }
+    response_usage = getattr(call.response, "usage", None)
+    if response_usage is not None and hasattr(response_usage, "model_dump"):
+        usage_payload = response_usage.model_dump(mode="json")
+    elif isinstance(response_usage, Mapping):
+        usage_payload = dict(response_usage)
+    elif response_usage is not None:
+        usage_payload = {"total_tokens": response_usage_tokens(call.response)}
+    else:
+        usage_payload = {}
     assistant_record = {
         "role": "assistant",
         "content": reply_text,
         "model": model_used,
         "cited_eids": cited_valid,
         "unknown_eids": cited_unknown,
-        "usage": call.usage if isinstance(call.usage, dict) else {},
+        "usage": usage_payload,
         "duration_ms": call.duration_ms,
         "ts": utc_now(),
     }

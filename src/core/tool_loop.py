@@ -140,6 +140,67 @@ def _sanitize_request_for_log(request: dict[str, Any]) -> dict[str, Any]:
     return {"name": request["name"], "arguments": sanitized}
 
 
+def log_llm_call(
+    store: SessionStore,
+    result: LLMResult,
+    wire: list[dict[str, Any]],
+    tools: list[dict[str, Any]] | None = None,
+    *,
+    role: str | None = None,
+) -> int:
+    """Record an LLM result as a verifiable ``llm_call`` event plus blob."""
+    response = result.response
+    choice = response.choices[0]
+    message = choice.message
+    reasoning_field, reasoning = _reasoning_field(message)
+    next_seq = store.seq + 1
+    ref = f"llm_logs/{next_seq}.json"
+    reasoning_ref = (
+        f"{ref}#/response/choices/0/message/{reasoning_field}"
+        if reasoning is not None and reasoning_field is not None
+        else None
+    )
+    payload = {
+        "session_id": store.session_id,
+        "model": result.request.get("model"),
+        "headers": result.headers,
+        "request": result.request,
+        "response": response_to_dict(response),
+        "reasoning_mode": result.reasoning_mode,
+        "duration_ms": result.duration_ms,
+    }
+    tool_list = list(tools or [])
+    tool_names = [
+        call.function.name for call in (getattr(message, "tool_calls", None) or []) if call.function
+    ]
+    event = {
+        "type": "llm_call",
+        "model": result.request.get("model"),
+        "duration_ms": result.duration_ms,
+        "usage": (
+            response.usage.model_dump(mode="json")
+            if getattr(response, "usage", None) is not None and hasattr(response.usage, "model_dump")
+            else {"total_tokens": response_usage_tokens(response)}
+        ),
+        "finish_reason": getattr(choice, "finish_reason", None),
+        "tool_calls": tool_names,
+        "reasoning": {
+            "present": reasoning is not None,
+            "chars": len(reasoning) if reasoning is not None else 0,
+            "ref": reasoning_ref,
+        },
+        "request_ref": ref,
+        "response_ref": ref,
+        "log_sha256": None,
+        "message_count": len(wire),
+        "tool_count": len(tool_list),
+    }
+    if role:
+        event["role"] = role
+    stored, _blob = store.append_event_with_blob(event, kind="llm_logs", payload=payload)
+    return int(stored["seq"])
+
+
 class ToolLoop:
     def __init__(
         self,
@@ -252,56 +313,9 @@ class ToolLoop:
         return "reasoning_content" in text or "reasoning content" in text
 
     def _log_llm_call(self, result: LLMResult, wire: list[dict[str, Any]], tools: list[dict[str, Any]]) -> int:
-        response = result.response
-        choice = response.choices[0]
-        message = choice.message
-        reasoning_field, reasoning = _reasoning_field(message)
-        next_seq = self.store.seq + 1
-        ref = f"llm_logs/{next_seq}.json"
-        reasoning_ref = (
-            f"{ref}#/response/choices/0/message/{reasoning_field}"
-            if reasoning is not None and reasoning_field is not None
-            else None
-        )
-        payload = {
-            "session_id": self.store.session_id,
-            "model": result.request.get("model"),
-            "headers": result.headers,
-            "request": result.request,
-            "response": response_to_dict(response),
-            "reasoning_mode": result.reasoning_mode,
-            "duration_ms": result.duration_ms,
-        }
-        tool_names = [
-            call.function.name for call in (getattr(message, "tool_calls", None) or []) if call.function
-        ]
-        event = {
-            "type": "llm_call",
-            "model": result.request.get("model"),
-            "duration_ms": result.duration_ms,
-            "usage": (
-                response.usage.model_dump(mode="json")
-                if getattr(response, "usage", None) is not None and hasattr(response.usage, "model_dump")
-                else {"total_tokens": response_usage_tokens(response)}
-            ),
-            "finish_reason": getattr(choice, "finish_reason", None),
-            "tool_calls": tool_names,
-            "reasoning": {
-                "present": reasoning is not None,
-                "chars": len(reasoning) if reasoning is not None else 0,
-                "ref": reasoning_ref,
-            },
-            "request_ref": ref,
-            "response_ref": ref,
-            "log_sha256": None,
-            "message_count": len(wire),
-            "tool_count": len(tools),
-        }
-        stored, blob = self.store.append_event_with_blob(event, kind="llm_logs", payload=payload)
-        # Patch the hash into the already-written event is undesirable; instead,
-        # a follow-up event would break the main index. The verifier recomputes
-        # the hash from the referenced blob, so the event keeps a null field.
-        return int(stored["seq"])
+        # The verifier recomputes the hash from the referenced blob, so the event
+        # keeps a null log_sha256 field.
+        return log_llm_call(self.store, result, wire, tools)
 
     async def _execute_tool_call(
         self,

@@ -23,7 +23,7 @@ from .models import (
 )
 from .orchestrator import PhaseContext, PhaseOutcome
 from .report_html import render_report_html
-from .tool_loop import ToolLoop, ToolLoopResult
+from .tool_loop import ToolLoop, ToolLoopResult, log_llm_call
 from ..mcp_tools.ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..mcp_tools.report_rules import POSITIVE_RELATIONS, validate_report
 from ..mcp_tools.search.prestige import COAUTHOR_CAVEAT_ZH
@@ -2194,25 +2194,14 @@ class RecordingEvidencePhase:
             '"suggested_relations":["background"],"reason_zh":"简明中文理由"}]}'
         )
         user_prompt = "请逐条审校以下正向引用证据：\n" + json_dumps(review_payload, pretty=True)
+        critic_messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
 
         try:
-            call = await critic_llm.chat(
-                [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                tools=None,
-            )
-            ctx.store.append_event(
-                {
-                    "type": "llm_call",
-                    "model": critic_model or (call.request or {}).get("model"),
-                    "duration_ms": call.duration_ms,
-                    "usage": call.usage,
-                    "finish_reason": "stop",
-                    "role": "skeptic_critic",
-                }
-            )
+            call = await critic_llm.chat(critic_messages, tools=None)
+            log_llm_call(ctx.store, call, critic_messages, tools=[], role="skeptic_critic")
             raw_text = ""
             if getattr(call, "response", None) and getattr(call.response, "choices", None):
                 raw_text = str(call.response.choices[0].message.content or "")

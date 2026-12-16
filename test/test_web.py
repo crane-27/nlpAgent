@@ -1199,6 +1199,7 @@ def test_build_impact_timeline_three_tracks_and_session_hydration(tmp_path: Path
 def test_optional_independence_audit_and_skeptic_critic_agent(tmp_path: Path):
     from src.config import AppConfig
     from src.core.budget import BudgetTracker
+    from src.core.llm import LLMResult
     from src.core.models import Budget, LifecycleState, Phase, ScholarCandidate, ScholarInput, Scope, SessionRequest, SessionStatus
     from src.core.orchestrator import PhaseContext
     from src.core.phases import RecordingEvidencePhase, _enrich_independence_if_enabled
@@ -1240,19 +1241,35 @@ def test_optional_independence_audit_and_skeptic_critic_agent(tmp_path: Path):
                 },
                 ensure_ascii=False,
             )
-            msg = type("Msg", (), {"content": content})()
-            choice = type("Choice", (), {"message": msg})()
-            resp = type("Resp", (), {"choices": [choice]})()
-            return type(
-                "Call",
+            usage_dict = {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150}
+            usage = type("Usage", (), {**usage_dict, "model_dump": lambda self, mode="json": dict(usage_dict)})()
+            msg = type("Msg", (), {"content": content, "tool_calls": None})()
+            choice = type("Choice", (), {"message": msg, "finish_reason": "stop"})()
+            response_dict = {
+                "choices": [
+                    {"message": {"role": "assistant", "content": content}, "finish_reason": "stop"}
+                ],
+                "usage": dict(usage_dict),
+            }
+            resp = type(
+                "Resp",
                 (),
                 {
-                    "response": resp,
-                    "request": {"model": "gemini-4-neon"},
-                    "duration_ms": 120,
-                    "usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
+                    "choices": [choice],
+                    "usage": usage,
+                    "model_dump": lambda self, mode="json": response_dict,
                 },
             )()
+            return LLMResult(
+                response=resp,
+                duration_ms=120,
+                request={"model": "gemini-4-neon"},
+                headers={
+                    "user-agent": "citeAgent/0.1.0",
+                    "x-opencode-session": store.session_id,
+                },
+                reasoning_mode="tool_loop",
+            )
 
     ctx = PhaseContext(
         store=store,
@@ -1336,6 +1353,15 @@ def test_optional_independence_audit_and_skeptic_critic_agent(tmp_path: Path):
     assert ev_by_id["E0002"]["critic_review"]["verdict"] == "downgrade"
     assert updated_doc["critic_summary"]["downgraded_count"] == 1
     assert updated_doc["critic_summary"]["downgraded_ids"] == ["E0002"]
+    llm_events = [e for e in store.read_events() if e.get("type") == "llm_call"]
+    assert len(llm_events) == 1
+    critic_event = llm_events[0]
+    expected_ref = f"llm_logs/{critic_event['seq']}.json"
+    assert critic_event["role"] == "skeptic_critic"
+    assert critic_event["request_ref"] == expected_ref
+    assert critic_event["response_ref"] == expected_ref
+    assert critic_event["usage"]["total_tokens"] == 150
+    assert store.read_blob(expected_ref)["session_id"] == store.session_id
 
 
 def test_compare_scholars_api_radar_and_shared_citing_papers(tmp_path: Path):
@@ -1388,6 +1414,7 @@ def test_compare_scholars_api_radar_and_shared_citing_papers(tmp_path: Path):
 
 def test_grounded_research_copilot_presets_quote_and_history(tmp_path: Path):
     from src.config import AppConfig
+    from src.core.llm import LLMResult
     from src.web.copilot import clear_copilot_history, read_copilot_history, run_session_copilot
 
     sdir = tmp_path / "runs" / "ses_copilot_test"
@@ -1407,17 +1434,15 @@ def test_grounded_research_copilot_presets_quote_and_history(tmp_path: Path):
             )
             msg = type("Msg", (), {"content": reply})()
             choice = type("Choice", (), {"message": msg})()
-            resp = type("Resp", (), {"choices": [choice]})()
-            return type(
-                "Call",
-                (),
-                {
-                    "response": resp,
-                    "request": {"model": "gemini-4-neon"},
-                    "duration_ms": 210,
-                    "usage": {"prompt_tokens": 300, "completion_tokens": 80, "total_tokens": 380},
-                },
-            )()
+            usage = type("Usage", (), {"prompt_tokens": 300, "completion_tokens": 80, "total_tokens": 380})()
+            resp = type("Resp", (), {"choices": [choice], "usage": usage})()
+            return LLMResult(
+                response=resp,
+                duration_ms=210,
+                request={"model": "gemini-4-neon"},
+                headers={},
+                reasoning_mode="tool_loop",
+            )
 
     evidence = [
         {
@@ -1462,6 +1487,7 @@ def test_grounded_research_copilot_presets_quote_and_history(tmp_path: Path):
     assert res["model"] == "gemini-4-neon"
     assert res["reply"]["cited_eids"] == ["E0001", "E0002"]
     assert res["reply"]["unknown_eids"] == ["E9999"]
+    assert res["reply"]["usage"] == {"total_tokens": 380}
     assert "直接采用了该方法并报告性能提升" in captured_messages[0][-1]["content"]
     assert len(read_copilot_history(sdir)) == 2
 
