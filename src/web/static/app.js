@@ -34,6 +34,8 @@ const DECISION_BADGE = {
   fulltext_fallback: { text: "全文降级", cls: "stop" },
   matrix_self_check: { text: "矩阵自修", cls: "prestige" },
   role_filter: { text: "角色过滤", cls: "stop" },
+  independence_audit: { text: "独立去偏", cls: "eco" },
+  critic_review: { text: "红蓝审校", cls: "prestige" },
 };
 
 const EFFORT_STOPS = [
@@ -112,7 +114,9 @@ const state = {
   editingProfiles: [],
   editingActiveId: "default",
   editingSelectedId: "default",
-  editingTaskModels: { research: "", report: "", parser: "" },
+  editingTaskModels: { research: "", report: "", critic: "", parser: "" },
+  compareSelectedIds: [],
+  compareData: null,
   eventSource: null,
   ecoActive: true,
   toastTimer: null,
@@ -283,6 +287,82 @@ function renderModelSelectors() {
     .join("");
   listEl.innerHTML =
     itemsHtml || `<div class="popover-item-sub" style="padding:8px">尚未配置模型</div>`;
+
+  // 4. Side-Chat Copilot Codex-style unified model & reasoning effort picker
+  renderCopilotModelPicker();
+}
+
+function updateCopilotSliderVisual(stopIdx) {
+  const clamped = Math.max(0, Math.min(EFFORT_STOPS.length - 1, stopIdx));
+  const stop = EFFORT_STOPS[clamped];
+  const titleEl = $("copilotEffortTitle");
+  const track = $("copilotSliderTrack");
+  const fill = $("copilotSliderFill");
+  const thumb = $("copilotSliderThumb");
+  if (!track || !fill || !thumb) return;
+  if (titleEl) titleEl.textContent = stop.label;
+  track.setAttribute("aria-valuenow", String(clamped));
+  const pct = clamped / (EFFORT_STOPS.length - 1);
+  const trackW = track.clientWidth || 256;
+  const thumbSize = 26;
+  const pad = 2;
+  const travel = Math.max(0, trackW - thumbSize - pad * 2);
+  const thumbLeft = pad + pct * travel;
+  thumb.style.left = `${thumbLeft.toFixed(1)}px`;
+  fill.style.width = `${(thumbLeft + thumbSize).toFixed(1)}px`;
+  track.querySelectorAll(".codex-stop").forEach((dot) => {
+    const idx = parseInt(dot.dataset.stop || "0", 10);
+    dot.classList.toggle("filled", idx < clamped);
+  });
+}
+
+function renderCopilotModelPicker() {
+  const profiles = (state.models && state.models.profiles) || [];
+  const taskModels = (state.models && state.models.task_models) || {};
+  const active = getActiveModelProfile();
+  if (!copilotState.modelId || !profiles.some((p) => p.id === copilotState.modelId)) {
+    const defId = taskModels.report || (active && active.id) || (profiles[0] && profiles[0].id) || "";
+    copilotState.modelId = defId;
+    const defProf = profiles.find((p) => p.id === defId);
+    copilotState.effort = (defProf && defProf.reasoning_effort) || "";
+  }
+  const chosen = profiles.find((p) => p.id === copilotState.modelId) || active || profiles[0] || null;
+  const display = (chosen && (chosen.name || chosen.model)) || "未配置模型";
+  const effortName = EFFORT_LABELS[copilotState.effort || ""] || "默认";
+
+  if ($("copilotPillModel")) $("copilotPillModel").textContent = truncate(display, 18);
+  if ($("copilotPillEffort")) $("copilotPillEffort").textContent = effortName;
+  if ($("copilotModelSubLabel")) $("copilotModelSubLabel").textContent = truncate(display, 20);
+  updateCopilotSliderVisual(effortToStopIndex(copilotState.effort || ""));
+
+  const listEl = $("copilotModelList");
+  if (listEl) {
+    const html = profiles
+      .map((p) => {
+        const isCur = chosen && p.id === chosen.id;
+        const sub = `${p.model || "未设 Model"} · ${formatHost(p.base_url)}${p.ready ? "" : " · 需填 Key"}`;
+        return `
+          <button type="button" class="popover-item ${isCur ? "active" : ""}" data-copilot-select-model="${escapeHtml(p.id)}">
+            <span class="popover-item-row">
+              <span class="pill-dot ${p.ready ? "ready" : "warn"}"></span>
+              <span>${escapeHtml(p.name || p.model || p.id)}</span>
+            </span>
+            <span class="popover-item-sub">${escapeHtml(sub)}</span>
+          </button>`;
+      })
+      .join("");
+    listEl.innerHTML = html || `<div class="popover-item-sub" style="padding:8px">尚未配置模型</div>`;
+  }
+}
+
+function showCopilotPickerSubView(view) {
+  if ($("copilotViewEffort")) $("copilotViewEffort").classList.toggle("hidden", view !== "effort");
+  if ($("copilotViewModels")) $("copilotViewModels").classList.toggle("hidden", view !== "models");
+  if (view === "effort") {
+    requestAnimationFrame(() =>
+      updateCopilotSliderVisual(effortToStopIndex(copilotState.effort || ""))
+    );
+  }
 }
 
 function showCodexSubView(view) {
@@ -382,6 +462,12 @@ function syncWelcomeDefaults(defs) {
     state.ecoActive = defs.include_ecosystem;
     updateEcoToggleBtn();
   }
+  if ($("optIndependenceAudit") && typeof defs.enable_independence_audit === "boolean") {
+    $("optIndependenceAudit").checked = defs.enable_independence_audit;
+  }
+  if ($("optCriticReview") && typeof defs.enable_critic_review === "boolean") {
+    $("optCriticReview").checked = defs.enable_critic_review;
+  }
 }
 
 function updateEcoToggleBtn() {
@@ -457,6 +543,7 @@ function renderTaskRoutingSelects() {
   const specs = [
     { el: $("setTaskResearch"), key: "research", emptyLabel: "跟随当前选中模型" },
     { el: $("setTaskReport"), key: "report", emptyLabel: "跟随调研主模型" },
+    { el: $("setTaskCritic"), key: "critic", emptyLabel: "跟随报告/主模型" },
     { el: $("setTaskParser"), key: "parser", emptyLabel: "跟随调研主模型" },
   ];
   const validIds = new Set(state.editingProfiles.map((p) => p.id));
@@ -540,6 +627,7 @@ function populateSettingsForm(s) {
   state.editingTaskModels = {
     research: tm.research || "",
     report: tm.report || "",
+    critic: tm.critic || "",
     parser: tm.parser || "",
   };
   loadProfileIntoEditor(state.editingActiveId);
@@ -586,6 +674,12 @@ function populateSettingsForm(s) {
   $("setDefMaxFt").value = defs.max_fulltexts ?? 8;
   $("setDefRolePolicy").value = defs.work_author_role_policy || "plan_c";
   $("setDefIncludeEco").checked = defs.include_ecosystem !== false;
+  if ($("setDefIndependenceAudit")) {
+    $("setDefIndependenceAudit").checked = Boolean(defs.enable_independence_audit);
+  }
+  if ($("setDefCriticReview")) {
+    $("setDefCriticReview").checked = Boolean(defs.enable_critic_review);
+  }
   $("setDefMaxTokensW").value = Math.round((defs.max_llm_tokens ?? 100_000_000) / 10000);
   $("setDefMaxLlm").value = defs.max_llm_calls ?? 1000;
   $("setDefMaxWall").value = defs.max_wall_minutes ?? 360;
@@ -666,6 +760,7 @@ async function handleSaveSettings(evt) {
       task_models: {
         research: ($("setTaskResearch") && $("setTaskResearch").value) || null,
         report: ($("setTaskReport") && $("setTaskReport").value) || null,
+        critic: ($("setTaskCritic") && $("setTaskCritic").value) || null,
         parser: ($("setTaskParser") && $("setTaskParser").value) || null,
       },
     },
@@ -697,6 +792,12 @@ async function handleSaveSettings(evt) {
       max_fulltexts: parseInt($("setDefMaxFt").value || "8", 10),
       work_author_role_policy: $("setDefRolePolicy").value,
       include_ecosystem: $("setDefIncludeEco").checked,
+      enable_independence_audit: Boolean(
+        $("setDefIndependenceAudit") && $("setDefIndependenceAudit").checked
+      ),
+      enable_critic_review: Boolean(
+        $("setDefCriticReview") && $("setDefCriticReview").checked
+      ),
       max_llm_tokens: Math.max(500_000, parseInt($("setDefMaxTokensW").value || "10000", 10) * 10000),
       max_llm_calls: parseInt($("setDefMaxLlm").value || "1000", 10),
       max_wall_minutes: parseInt($("setDefMaxWall").value || "360", 10),
@@ -1123,17 +1224,22 @@ function closeSSE() {
 function showWelcome() {
   closeSSE();
   closeEvidenceDrawer();
+  closeCopilotDrawer();
+  hideReportQuotePill();
   state.activeSessionId = null;
   state.sessionData = null;
   state.liveUsage = null;
   state.quickEcoMode = false;
   $("welcomeView").classList.remove("hidden");
   $("sessionView").classList.add("hidden");
+  if ($("compareView")) $("compareView").classList.add("hidden");
+  if ($("btnOpenCompare")) $("btnOpenCompare").classList.remove("active");
   $("usageCostBar").classList.add("hidden");
   $("topbarTitleGroup").classList.add("hidden");
   $("topbarSep").classList.add("hidden");
   $("topbarSessionTitle").textContent = "";
   $("btnStopRun").classList.add("hidden");
+  if ($("btnOpenCopilot")) $("btnOpenCopilot").classList.add("hidden");
   $("exportWrap").classList.add("hidden");
   $("topbar").classList.remove("bordered");
   renderHistoryList();
@@ -1145,6 +1251,10 @@ function buildWelcomeOverrides() {
     scholar: {},
     scope: {
       include_ecosystem: state.ecoActive,
+      enable_independence_audit: Boolean(
+        $("optIndependenceAudit") && $("optIndependenceAudit").checked
+      ),
+      enable_critic_review: Boolean($("optCriticReview") && $("optCriticReview").checked),
     },
     budget: {},
   };
@@ -1184,7 +1294,15 @@ async function startNewSurvey(promptText, useAdvanced = true) {
   const prompt = String(promptText || "").trim();
   const overrides = useAdvanced
     ? buildWelcomeOverrides()
-    : { scope: { include_ecosystem: state.ecoActive } };
+    : {
+        scope: {
+          include_ecosystem: state.ecoActive,
+          enable_independence_audit: Boolean(
+            $("optIndependenceAudit") && $("optIndependenceAudit").checked
+          ),
+          enable_critic_review: Boolean($("optCriticReview") && $("optCriticReview").checked),
+        },
+      };
 
   if (!prompt && !(overrides.scholar && overrides.scholar.orcid)) {
     showToast("请输入目标学者姓名、ORCID 或调研需求");
@@ -1224,6 +1342,8 @@ async function runQuickEcosystemDemo(paperTitle = "F5-TTS: A Fairytaler that Fak
 
   $("welcomeView").classList.add("hidden");
   $("sessionView").classList.remove("hidden");
+  if ($("compareView")) $("compareView").classList.add("hidden");
+  if ($("btnOpenCompare")) $("btnOpenCompare").classList.remove("active");
   $("topbar").classList.add("bordered");
   $("topbarTitleGroup").classList.remove("hidden");
   $("topbarSep").classList.remove("hidden");
@@ -1346,6 +1466,8 @@ function renderSessionView(data) {
 
   $("welcomeView").classList.add("hidden");
   $("sessionView").classList.remove("hidden");
+  if ($("compareView")) $("compareView").classList.add("hidden");
+  if ($("btnOpenCompare")) $("btnOpenCompare").classList.remove("active");
   $("topbar").classList.add("bordered");
   $("topbarTitleGroup").classList.remove("hidden");
   $("topbarSep").classList.remove("hidden");
@@ -1373,6 +1495,8 @@ function renderSessionView(data) {
   if (scope.work_author_role_policy) tags.push(`角色策略: ${scope.work_author_role_policy}`);
   if (scope.max_fulltexts != null) tags.push(`全文额度: ${scope.max_fulltexts}`);
   if (scope.include_ecosystem) tags.push("开源生态: 开");
+  if (scope.enable_independence_audit) tags.push("🛡️ 独立他引去偏");
+  if (scope.enable_critic_review) tags.push("⚔️ 红蓝对抗审稿");
   const uiMeta = data.ui_meta || {};
   if (uiMeta.model) {
     const eff = uiMeta.reasoning_effort ? ` (${EFFORT_LABELS[uiMeta.reasoning_effort] || uiMeta.reasoning_effort}推理)` : "";
@@ -1403,9 +1527,16 @@ function renderSessionView(data) {
     data.usage_summary || null
   );
 
-  // Show export menu if any artifacts exist
+  // Show export menu & Copilot side-chat trigger if any artifacts exist
   const hasArtifacts = Boolean(data.report_md || (data.evidence && data.evidence.length));
   $("exportWrap").classList.toggle("hidden", !hasArtifacts);
+  if ($("btnOpenCopilot")) {
+    $("btnOpenCopilot").classList.toggle("hidden", !hasArtifacts);
+  }
+  copilotState.messages = Array.isArray(data.copilot_messages) ? data.copilot_messages : [];
+  if (copilotState.open) {
+    renderCopilotMessages();
+  }
 
   // Result workspace
   const showResults = Boolean(
@@ -1424,6 +1555,7 @@ function renderSessionView(data) {
   if (showResults) {
     renderReportTab(data);
     renderGraphTab(data);
+    renderTimelineTab(data);
     renderEcosystemTab(data.ecosystem || [], data);
     renderEvidenceTab(data);
   }
@@ -1984,6 +2116,10 @@ function renderCitationGraph(graph, filter = "all") {
     citings = citings.filter((c) => c.is_positive);
   } else if (filter === "high_impact") {
     citings = citings.filter((c) => c.is_high_impact || (c.verified_honors && c.verified_honors.length));
+  } else if (filter === "independent_external") {
+    citings = citings.filter(
+      (c) => c.independence && c.independence.category === "independent_external"
+    );
   }
 
   if (!scholar && !works.length && !citings.length) {
@@ -2478,6 +2614,388 @@ function exportGraphSvg() {
   showToast("已导出高清矢量图谱 (.svg)");
 }
 
+/* ==================== Tab 3: Impact Evolution Timeline ==================== */
+
+const timelineState = {
+  workId: "all",
+  filter: "core",
+};
+
+const TL_TRACK_META = [
+  { id: "academic", icon: "🎓", title: "学术演化", sub: "代表作发表 · 同行采用与扩展" },
+  { id: "opensource", icon: "🧩", title: "开源社区", sub: "GitHub 仓库 · HF 模型 · HN 热议" },
+  { id: "industrial", icon: "⚙️", title: "工业与工程", sub: "推理加速 · 端侧实时 · 插件生态" },
+];
+
+function getFilteredTimelineEvents(tl) {
+  const all = Array.isArray(tl && tl.events) ? tl.events : [];
+  let list = all;
+  if (timelineState.workId && timelineState.workId !== "all") {
+    list = list.filter((e) => e.work_id === timelineState.workId);
+  }
+  if (timelineState.filter === "academic") {
+    list = list.filter((e) => e.track === "academic");
+  } else if (timelineState.filter === "eco") {
+    list = list.filter((e) => e.track === "opensource" || e.track === "industrial");
+  } else if (timelineState.filter === "core") {
+    const core = list.filter(
+      (e) =>
+        e.kind === "work_published" ||
+        e.track !== "academic" ||
+        e.is_positive ||
+        e.is_high_impact
+    );
+    if (core.length) list = core;
+  }
+  return list;
+}
+
+function renderTimelineCard(ev) {
+  if (ev.kind === "work_published") {
+    return `
+      <div class="tl-card work-origin">
+        <div class="tl-card-top">
+          <span class="tl-card-tag">🏛️ 代表作发表</span>
+          <span class="tl-card-work-tag">${escapeHtml(ev.date_label || ev.year)}</span>
+        </div>
+        <div class="tl-card-title">${escapeHtml(ev.title)}</div>
+        ${ev.subtitle ? `<div class="tl-card-sub">${escapeHtml(ev.subtitle)}</div>` : ""}
+      </div>`;
+  }
+  if (ev.track === "academic") {
+    const relMeta = REL_META[ev.relation] || REL_META.unknown;
+    const firstEid = (ev.evidence_ids && ev.evidence_ids[0]) || "";
+    const honors = Array.isArray(ev.verified_honors) ? ev.verified_honors : [];
+    const eidsHtml = (ev.evidence_ids || [])
+      .slice(0, 3)
+      .map((eid) => `<span class="tl-card-eid">${escapeHtml(eid)}</span>`)
+      .join("");
+    return `
+      <button type="button" class="tl-card rel-${escapeHtml(ev.relation || "unknown")}" data-tl-eid="${escapeHtml(firstEid)}">
+        <div class="tl-card-top">
+          <span class="tl-card-tag">${escapeHtml(relMeta.label)}</span>
+          ${honors.length ? `<span class="tl-card-star">★ ${escapeHtml(truncate(honors[0], 18))}</span>` : ev.is_high_impact ? `<span class="tl-card-star">★ 高影响团队</span>` : ""}
+        </div>
+        <div class="tl-card-title">${escapeHtml(ev.title)}</div>
+        ${ev.subtitle ? `<div class="tl-card-sub">${escapeHtml(truncate(ev.subtitle, 64))}</div>` : ""}
+        ${ev.work_label && timelineState.workId === "all" ? `<div class="tl-card-work-tag">↳ ${escapeHtml(ev.work_label)}</div>` : ""}
+        ${eidsHtml ? `<div class="tl-card-eids">${eidsHtml}</div>` : ""}
+      </button>`;
+  }
+  if (ev.track === "opensource") {
+    const kindTag =
+      ev.kind === "github_primary"
+        ? "⭐ 官方主仓库"
+        : ev.kind === "github_downstream"
+        ? "🔀 衍生仓库"
+        : ev.kind === "hf_asset"
+        ? "🤗 HuggingFace"
+        : "🔥 技术社区";
+    return `
+      <a class="tl-card track-opensource" href="${escapeHtml(ev.url || "#")}" target="_blank" rel="noopener noreferrer">
+        <div class="tl-card-top">
+          <span class="tl-card-tag">${kindTag}</span>
+          <span class="tl-card-work-tag">${escapeHtml(ev.date_label || ev.year)} ↗</span>
+        </div>
+        <div class="tl-card-title">${escapeHtml(ev.title)}</div>
+        ${ev.subtitle ? `<div class="tl-card-sub">${escapeHtml(ev.subtitle)}</div>` : ""}
+        ${ev.work_label && timelineState.workId === "all" ? `<div class="tl-card-work-tag">↳ ${escapeHtml(ev.work_label)}</div>` : ""}
+      </a>`;
+  }
+  // Industrial track
+  const urls = Array.isArray(ev.evidence_urls) ? ev.evidence_urls : [];
+  const href = ev.url || urls[0] || "#";
+  return `
+    <a class="tl-card track-industrial" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+      <div class="tl-card-top">
+        <span class="tl-card-tag">⚙️ 工程落地信号</span>
+        <span class="tl-card-work-tag">↗</span>
+      </div>
+      <div class="tl-card-title">${escapeHtml(ev.title)}</div>
+      ${ev.subtitle ? `<div class="tl-card-sub">${escapeHtml(ev.subtitle)}</div>` : ""}
+      ${ev.work_label && timelineState.workId === "all" ? `<div class="tl-card-work-tag">↳ ${escapeHtml(ev.work_label)}</div>` : ""}
+    </a>`;
+}
+
+function renderTimelineView() {
+  const tl = state.sessionData && state.sessionData.timeline;
+  const swim = $("timelineSwimlane");
+  const overview = $("timelineOverviewStrip");
+  const trendCard = $("timelineTrendCard");
+  const trendChart = $("timelineTrendChart");
+  const stagePill = $("timelineStagePill");
+  if (!swim || !overview) return;
+
+  if (!tl || !Array.isArray(tl.events) || !tl.events.length) {
+    if (stagePill) stagePill.textContent = "等待数据";
+    if (trendCard) trendCard.classList.add("hidden");
+    overview.innerHTML = "";
+    swim.innerHTML = `<div style="padding:36px 16px;text-align:center;color:var(--muted);font-size:13px">当前会话暂无可展示的演化时间轴节点。</div>`;
+    return;
+  }
+
+  const events = getFilteredTimelineEvents(tl);
+  const years = Array.from(new Set(events.map((e) => e.year).filter((y) => Number.isInteger(y)))).sort(
+    (a, b) => a - b
+  );
+  const sum = tl.summary || {};
+
+  if (stagePill) {
+    const spanText =
+      years.length >= 2 ? `${years[0]}–${years[years.length - 1]}` : years[0] ? String(years[0]) : "";
+    stagePill.textContent = `✦ ${sum.diffusion_stage_zh || "演化观测"}${spanText ? ` · ${spanText}` : ""}`;
+  }
+
+  const posCnt = events.filter((e) => e.kind === "citation" && e.is_positive).length;
+  const osCnt = events.filter((e) => e.track === "opensource").length;
+  const indCnt = events.filter((e) => e.track === "industrial").length;
+  const spanLabel =
+    years.length >= 2
+      ? `${years[0]}–${years[years.length - 1]}`
+      : years.length === 1
+      ? String(years[0])
+      : "-";
+
+  overview.innerHTML = [
+    { num: spanLabel, lbl: `演化时间跨度 (${years.length} 个年份)` },
+    { num: posCnt, lbl: "学术正向演化节点" },
+    { num: osCnt, lbl: "开源社区扩散资产" },
+    { num: indCnt, lbl: "工业与工程落地信号" },
+  ]
+    .map(
+      (k) => `<div class="kpi-tile"><div class="kpi-num">${escapeHtml(k.num)}</div><div class="kpi-lbl">${escapeHtml(k.lbl)}</div></div>`
+    )
+    .join("");
+
+  // Yearly stacked trend mini-chart
+  if (trendCard && trendChart && years.length) {
+    trendCard.classList.remove("hidden");
+    const buckets = years.map((y) => {
+      const ye = events.filter((e) => e.year === y);
+      const pos = ye.filter((e) => e.kind === "citation" && e.is_positive).length;
+      const other = ye.filter((e) => e.kind === "citation" && !e.is_positive).length;
+      const os = ye.filter((e) => e.track === "opensource").length;
+      const ind = ye.filter((e) => e.track === "industrial").length;
+      const pub = ye.filter((e) => e.kind === "work_published").length;
+      return { year: y, pos, other, os, ind, pub, total: pos + other + os + ind + pub };
+    });
+    const maxTotal = Math.max(1, ...buckets.map((b) => b.total));
+    trendChart.innerHTML = buckets
+      .map((b) => {
+        const hPos = Math.round((b.pos / maxTotal) * 54);
+        const hOther = Math.round((b.other / maxTotal) * 54);
+        const hOs = Math.round((b.os / maxTotal) * 54);
+        const hInd = Math.round(((b.ind + b.pub) / maxTotal) * 54);
+        const tip = `${b.year}年：学术正向 ${b.pos} · 背景/参考 ${b.other} · 开源 ${b.os} · 工业/发表 ${b.ind + b.pub}`;
+        return `
+          <div class="tl-bar-col" title="${escapeHtml(tip)}">
+            <span class="tl-bar-count">${b.total}</span>
+            <div class="tl-bar-stack">
+              ${hPos ? `<div class="tl-bar-seg" style="height:${hPos}px;background:#10a37f"></div>` : ""}
+              ${hOther ? `<div class="tl-bar-seg" style="height:${hOther}px;background:#9ca3af"></div>` : ""}
+              ${hOs ? `<div class="tl-bar-seg" style="height:${hOs}px;background:#f59e0b"></div>` : ""}
+              ${hInd ? `<div class="tl-bar-seg" style="height:${hInd}px;background:var(--accent)"></div>` : ""}
+            </div>
+            <span class="tl-bar-year">${b.year}</span>
+          </div>`;
+      })
+      .join("");
+  } else if (trendCard) {
+    trendCard.classList.add("hidden");
+  }
+
+  if (!years.length) {
+    swim.innerHTML = `<div style="padding:32px 16px;text-align:center;color:var(--muted);font-size:13px">当前筛选条件下暂无演化事件，请切换上方筛选器查看全部事件。</div>`;
+    return;
+  }
+
+  const colTemplate = `154px repeat(${years.length}, minmax(228px, 1fr))`;
+  const tracksToShow =
+    timelineState.filter === "academic"
+      ? TL_TRACK_META.filter((t) => t.id === "academic")
+      : timelineState.filter === "eco"
+      ? TL_TRACK_META.filter((t) => t.id !== "academic")
+      : TL_TRACK_META;
+
+  const headerRow = `
+    <div class="tl-grid-row tl-year-header-row" style="grid-template-columns:${colTemplate}">
+      <div class="tl-lane-label">
+        <span class="tl-lane-badge">扩散泳道</span>
+        <span class="tl-lane-sub">按年份纵向对齐</span>
+      </div>
+      ${years
+        .map(
+          (y) => `
+        <div class="tl-year-cell-head">
+          <span class="tl-year-pill">${y}</span>
+          <div class="tl-year-rail"></div>
+        </div>`
+        )
+        .join("")}
+    </div>`;
+
+  const laneRows = tracksToShow
+    .map((track) => {
+      const cells = years
+        .map((y) => {
+          const items = events.filter((e) => e.track === track.id && e.year === y);
+          if (!items.length) {
+            return `<div class="tl-cell"><div class="tl-cell-empty">·</div></div>`;
+          }
+          return `<div class="tl-cell">${items.map(renderTimelineCard).join("")}</div>`;
+        })
+        .join("");
+      return `
+        <div class="tl-grid-row" style="grid-template-columns:${colTemplate}">
+          <div class="tl-lane-label">
+            <span class="tl-lane-badge">${track.icon} ${track.title}</span>
+            <span class="tl-lane-sub">${track.sub}</span>
+          </div>
+          ${cells}
+        </div>`;
+    })
+    .join("");
+
+  swim.innerHTML = headerRow + laneRows;
+}
+
+function renderTimelineTab(data) {
+  const tl = data && data.timeline;
+  const sel = $("timelineWorkFilter");
+  if (sel) {
+    const works = (tl && Array.isArray(tl.works) ? tl.works : []) || [];
+    const prev = timelineState.workId;
+    sel.innerHTML = [
+      `<option value="all">全部代表作 (${works.length})</option>`,
+      ...works.map(
+        (w) =>
+          `<option value="${escapeHtml(w.paper_id)}">${escapeHtml(w.short_title || w.title)}${w.year ? ` (${w.year})` : ""}</option>`
+      ),
+    ].join("");
+    if (works.some((w) => w.paper_id === prev)) {
+      sel.value = prev;
+    } else {
+      timelineState.workId = "all";
+      sel.value = "all";
+    }
+  }
+  renderTimelineView();
+}
+
+function exportTimelineSvg() {
+  const tl = state.sessionData && state.sessionData.timeline;
+  if (!tl || !Array.isArray(tl.events) || !tl.events.length) {
+    showToast("当前暂无可导出的演化时间轴");
+    return;
+  }
+  const events = getFilteredTimelineEvents(tl);
+  const years = Array.from(new Set(events.map((e) => e.year).filter((y) => Number.isInteger(y)))).sort(
+    (a, b) => a - b
+  );
+  if (!years.length) {
+    showToast("当前筛选结果为空，无法导出");
+    return;
+  }
+  const laneW = 148;
+  const colW = 240;
+  const padX = 24;
+  const headerH = 88;
+  const cardH = 66;
+  const cardGap = 10;
+  const lanePadY = 16;
+
+  const tracks = TL_TRACK_META.map((t) => {
+    const maxCards = Math.max(
+      1,
+      ...years.map((y) => events.filter((e) => e.track === t.id && e.year === y).length)
+    );
+    const height = Math.max(96, lanePadY * 2 + maxCards * cardH + (maxCards - 1) * cardGap);
+    return { ...t, height };
+  });
+
+  const totalW = padX * 2 + laneW + years.length * colW;
+  const totalH = headerH + tracks.reduce((acc, t) => acc + t.height, 0) + 32;
+  const escXml = (v) =>
+    String(v ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const parts = [];
+  parts.push(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">`
+  );
+  parts.push(`<rect width="${totalW}" height="${totalH}" rx="16" fill="#ffffff"/>`);
+  parts.push(
+    `<text x="${padX}" y="34" font-size="17" font-weight="700" fill="#0f172a">${escXml(tl.scholar_name || "CiteTrace")} · 学术 → 开源 → 工业 影响力演化时间轴</text>`
+  );
+  parts.push(
+    `<text x="${padX}" y="54" font-size="12" fill="#64748b">${escXml((tl.summary && tl.summary.diffusion_stage_zh) || "")} · 生成自 CiteTrace</text>`
+  );
+
+  // Year headers
+  years.forEach((y, i) => {
+    const x = padX + laneW + i * colW;
+    parts.push(`<rect x="${x + 10}" y="62" width="64" height="22" rx="11" fill="#f8fafc" stroke="#cbd5e1"/>`);
+    parts.push(`<text x="${x + 42}" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${y}</text>`);
+    if (i > 0) {
+      parts.push(`<line x1="${x}" y1="${headerH}" x2="${x}" y2="${totalH - 16}" stroke="#e2e8f0" stroke-dasharray="4 4"/>`);
+    }
+  });
+  parts.push(`<line x1="${padX}" y1="${headerH}" x2="${totalW - padX}" y2="${headerH}" stroke="#cbd5e1" stroke-width="1.5"/>`);
+
+  const accentFor = (ev) => {
+    if (ev.kind === "work_published" || ev.track === "industrial") return "#a61c24";
+    if (ev.track === "opensource") return "#f59e0b";
+    return (REL_META[ev.relation] && REL_META[ev.relation].color) || "#64748b";
+  };
+
+  let curY = headerH;
+  tracks.forEach((t, tIdx) => {
+    if (tIdx > 0) {
+      parts.push(`<line x1="${padX}" y1="${curY}" x2="${totalW - padX}" y2="${curY}" stroke="#e2e8f0" stroke-dasharray="4 4"/>`);
+    }
+    parts.push(`<text x="${padX + 4}" y="${curY + 32}" font-size="13" font-weight="700" fill="#0f172a">${escXml(t.icon + " " + t.title)}</text>`);
+    parts.push(`<text x="${padX + 4}" y="${curY + 50}" font-size="10.5" fill="#64748b">${escXml(t.sub)}</text>`);
+
+    years.forEach((y, cIdx) => {
+      const items = events.filter((e) => e.track === t.id && e.year === y);
+      const cellX = padX + laneW + cIdx * colW + 10;
+      items.forEach((ev, eIdx) => {
+        const cy = curY + lanePadY + eIdx * (cardH + cardGap);
+        const w = colW - 20;
+        const barColor = accentFor(ev);
+        const bg = ev.kind === "work_published" ? "#fef2f2" : "#f8fafc";
+        parts.push(`<rect x="${cellX}" y="${cy}" width="${w}" height="${cardH}" rx="10" fill="${bg}" stroke="#e2e8f0"/>`);
+        parts.push(`<rect x="${cellX}" y="${cy}" width="4" height="${cardH}" rx="2" fill="${barColor}"/>`);
+        const tag =
+          ev.kind === "work_published"
+            ? "代表作发表"
+            : ev.track === "academic"
+            ? (REL_META[ev.relation] && REL_META[ev.relation].label) || "引用"
+            : ev.track === "opensource"
+            ? "开源生态"
+            : "工程落地";
+        parts.push(`<text x="${cellX + 12}" y="${cy + 17}" font-size="10" font-weight="600" fill="${barColor}">${escXml(tag)}</text>`);
+        parts.push(`<text x="${cellX + 12}" y="${cy + 36}" font-size="11.5" font-weight="600" fill="#0f172a">${escXml(truncate(ev.title, 28))}</text>`);
+        parts.push(`<text x="${cellX + 12}" y="${cy + 53}" font-size="10" fill="#64748b">${escXml(truncate(ev.subtitle || ev.work_label || "", 32))}</text>`);
+      });
+    });
+    curY += t.height;
+  });
+
+  parts.push("</svg>");
+  const blob = new Blob([parts.join("\n")], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${state.activeSessionId || "citetrace"}_impact_timeline.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("已导出高清矢量演化时间轴 (.svg)");
+}
+
 /* ==================== Tab 3: Open-Source Ecosystem ==================== */
 
 const ECO_SIGNAL_META = {
@@ -2850,10 +3368,19 @@ function resolvePaperLinks(ev) {
   return { pageUrl, pdfUrl };
 }
 
-function openEvidenceDrawer(eid) {
+function openEvidenceDrawer(eid, { fromCopilot = false } = {}) {
   const ev = state.evidenceMap.get(eid);
   $("drawerTitle").textContent = eid;
   const body = $("drawerBody");
+  copilotState.returnFromEvidence = Boolean(fromCopilot);
+  if ($("btnBackToCopilot")) {
+    $("btnBackToCopilot").classList.toggle("hidden", !copilotState.returnFromEvidence);
+  }
+  if ($("copilotDrawer")) {
+    $("copilotDrawer").classList.add("hidden");
+    copilotState.open = false;
+    if ($("btnOpenCopilot")) $("btnOpenCopilot").classList.remove("active");
+  }
 
   if (!ev) {
     body.innerHTML = `<p style="color:var(--muted)">未在当前会话中找到编号为 ${escapeHtml(eid)} 的证据条目。</p>`;
@@ -2900,15 +3427,26 @@ function openEvidenceDrawer(eid) {
           </div>`
         : "";
 
+    const indInfo = assess.independence || null;
+    const indHtml = indInfo
+      ? `<div class="drawer-kv"><strong>他引独立性</strong> <span class="ind-badge ${escapeHtml(indInfo.category || "")}">${escapeHtml(indInfo.label_zh || indInfo.category || "")}</span>${indInfo.reason_zh ? ` <span style="color:var(--muted);font-size:12px">${escapeHtml(indInfo.reason_zh)}</span>` : ""}</div>`
+      : "";
+    const criticInfo = ev.critic_review || null;
+    const criticHtml = criticInfo
+      ? `<div class="critic-note-box"><strong>⚔️ 红蓝审稿人复核（${escapeHtml(criticInfo.verdict === "downgrade" ? "已保守降级" : "复核通过")}${criticInfo.critic_model ? ` · ${escapeHtml(criticInfo.critic_model)}` : ""}）</strong><div>${escapeHtml(criticInfo.reason_zh || "")}</div>${criticInfo.verdict === "downgrade" && Array.isArray(criticInfo.original_relations) ? `<div style="margin-top:4px;font-size:11.5px;color:var(--muted)">原标注：${escapeHtml(criticInfo.original_relations.join(", "))} → 修正为：${escapeHtml((criticInfo.revised_relations || ev.relations || []).join(", "))}</div>` : ""}</div>`
+      : "";
+
     body.innerHTML = `
       <div class="drawer-kv"><strong>关系分类</strong> ${relHtml || "-"}</div>
       <div class="drawer-kv"><strong>核查级别</strong> <code>${escapeHtml(ev.verification || "-")}</code> · 状态 <code>${escapeHtml(ev.status || "-")}</code></div>
+      ${indHtml}
       <div class="drawer-kv"><strong>引用论文</strong> ${escapeHtml(ev.citing_title || citing.title || ev.citing_paper_id || "-")}${citing.year || ev.year ? ` (${escapeHtml(citing.year || ev.year)})` : ""}</div>
       <div class="drawer-kv"><strong>被引用代表作</strong> ${escapeHtml(ev.target_title || target.title || ev.target_paper_id || "-")}</div>
       <div class="drawer-kv"><strong>核查主张</strong><div style="margin-top:4px">${escapeHtml(ev.claim || "-")}</div></div>
       ${ev.quote ? `<div class="drawer-kv"><strong>原文短引与语境高亮（Verbatim Quote）</strong><div class="ev-quote-box">“${highlightQuoteContext(ev.quote, ev.target_title || target.title)}”</div></div>` : ""}
       ${locParts ? `<div class="drawer-kv"><strong>定位锚点</strong> ${escapeHtml(locParts)}</div>` : ""}
       ${authorsHtml ? `<div class="drawer-kv"><strong>引用作者与头衔核验</strong><ul class="eco-list">${authorsHtml}</ul></div>` : ""}
+      ${criticHtml}
       ${assess.coauthor_caveat ? `<div class="caveat-box">⚠ 注意：${escapeHtml(assess.coauthor_caveat)}</div>` : ""}
       ${linksHtml}
     `;
@@ -2920,6 +3458,208 @@ function openEvidenceDrawer(eid) {
 function closeEvidenceDrawer() {
   const pane = $("evidenceDrawer");
   if (pane) pane.classList.add("hidden");
+  copilotState.returnFromEvidence = false;
+  if ($("btnBackToCopilot")) $("btnBackToCopilot").classList.add("hidden");
+}
+
+/* ==================== Grounded Research Copilot Side Chat ==================== */
+
+const copilotState = {
+  open: false,
+  busy: false,
+  quotedText: "",
+  messages: [],
+  returnFromEvidence: false,
+  modelId: "",
+  effort: "",
+};
+
+function hideReportQuotePill() {
+  const pill = $("reportQuoteBtn");
+  if (pill) pill.classList.add("hidden");
+}
+
+function setCopilotQuote(text) {
+  copilotState.quotedText = String(text || "").trim().slice(0, 800);
+  const bar = $("copilotQuoteBar");
+  const txt = $("copilotQuoteText");
+  if (!bar || !txt) return;
+  if (copilotState.quotedText) {
+    txt.textContent = copilotState.quotedText;
+    bar.classList.remove("hidden");
+  } else {
+    txt.textContent = "";
+    bar.classList.add("hidden");
+  }
+}
+
+function openCopilotDrawer({ quotedText = null } = {}) {
+  const pane = $("copilotDrawer");
+  if (!pane) return;
+  closeEvidenceDrawer();
+  pane.classList.remove("hidden");
+  copilotState.open = true;
+  if ($("btnOpenCopilot")) $("btnOpenCopilot").classList.add("active");
+  if (quotedText !== null) {
+    setCopilotQuote(quotedText);
+  }
+  renderCopilotMessages();
+  requestAnimationFrame(() => {
+    const inp = $("copilotInput");
+    if (inp) inp.focus();
+  });
+}
+
+function closeCopilotDrawer() {
+  const pane = $("copilotDrawer");
+  if (pane) pane.classList.add("hidden");
+  copilotState.open = false;
+  if ($("btnOpenCopilot")) $("btnOpenCopilot").classList.remove("active");
+}
+
+function renderCopilotMessages() {
+  const host = $("copilotMessages");
+  if (!host) return;
+  const msgs = copilotState.messages || [];
+
+  if (!msgs.length && !copilotState.busy) {
+    host.innerHTML = `
+      <div class="copilot-empty">
+        <div class="copilot-empty-head">
+          <div class="copilot-empty-title">有什么想进一步了解的？</div>
+          <div class="copilot-empty-desc">
+            划选左侧报告任意文本即可引用追问，回答中的 <code>[E####]</code> 可一键对照原文。
+          </div>
+        </div>
+        <div class="copilot-suggestions">
+          <button type="button" class="copilot-starter-row" data-copilot-preset="grant_summary">
+            <span>提炼 250 字基金 / 评奖影响陈述</span>
+            <span class="copilot-starter-arrow">↗</span>
+          </button>
+          <button type="button" class="copilot-starter-row" data-copilot-preset="homepage_highlights">
+            <span>生成英文主页 Impact Highlights</span>
+            <span class="copilot-starter-arrow">↗</span>
+          </button>
+          <button type="button" class="copilot-starter-row" data-copilot-preset="research_gaps">
+            <span>汇总同行局限性与后续研究选题</span>
+            <span class="copilot-starter-arrow">↗</span>
+          </button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const bubbles = msgs.map((m, idx) => {
+    if (m.role === "user") {
+      const qHtml = m.quoted_text
+        ? `<div class="copilot-msg-quote">引用：${escapeHtml(truncate(m.quoted_text, 160))}</div>`
+        : "";
+      return `
+        <div class="copilot-msg user">
+          <div class="copilot-msg-bubble">
+            ${qHtml}
+            <div>${escapeHtml(m.content || "")}</div>
+          </div>
+        </div>`;
+    }
+    const citedCount = Array.isArray(m.cited_eids) ? m.cited_eids.length : 0;
+    const metaBits = [
+      m.model ? m.model : null,
+      citedCount ? `已核验 ${citedCount} 条证据` : null,
+      m.duration_ms ? `${(m.duration_ms / 1000).toFixed(1)}s` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return `
+      <div class="copilot-msg assistant">
+        <div class="copilot-msg-bubble">${renderMarkdown(m.content || "")}</div>
+        <div class="copilot-msg-meta">
+          <span>${escapeHtml(metaBits || "已基于证据账本生成")}</span>
+          <button type="button" class="copilot-copy-btn" data-copy-copilot="${idx}">复制</button>
+        </div>
+      </div>`;
+  });
+
+  if (copilotState.busy) {
+    bubbles.push(`
+      <div class="copilot-msg assistant">
+        <div class="copilot-msg-bubble" style="color:var(--muted)">
+          正在对照本次证据账本与原文短引生成严谨回答…
+        </div>
+      </div>`);
+  }
+
+  host.innerHTML = bubbles.join("");
+  host.scrollTop = host.scrollHeight;
+}
+
+async function sendCopilotTurn({ question = "", preset = null } = {}) {
+  if (!state.activeSessionId || copilotState.busy) return;
+  const cleanQ = String(question || "").trim();
+  const cleanPreset = preset ? String(preset).trim() : null;
+  if (!cleanQ && !cleanPreset) return;
+
+  const quoted = copilotState.quotedText || "";
+  const presetLabels = {
+    grant_summary: "🏆 生成基金 / 评奖用 250 字影响陈述",
+    homepage_highlights: "🌍 生成英文个人主页 Impact Highlights",
+    research_gaps: "💡 提炼同行指出的局限性与未来研究选题",
+  };
+  const optimisticUser = {
+    role: "user",
+    content: cleanQ || presetLabels[cleanPreset] || cleanPreset,
+    quoted_text: quoted || null,
+  };
+  copilotState.messages = [...copilotState.messages, optimisticUser];
+  copilotState.busy = true;
+  if ($("copilotInput")) $("copilotInput").value = "";
+  setCopilotQuote("");
+  if ($("btnSendCopilot")) $("btnSendCopilot").disabled = true;
+  renderCopilotMessages();
+
+  try {
+    const res = await apiFetch(
+      `/api/sessions/${encodeURIComponent(state.activeSessionId)}/copilot`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          question: cleanQ,
+          quoted_text: quoted || null,
+          preset: cleanPreset,
+          model_id: copilotState.modelId || null,
+          reasoning_effort: copilotState.effort || null,
+        }),
+      }
+    );
+    copilotState.messages = Array.isArray(res.messages) ? res.messages : copilotState.messages;
+    if (state.sessionData) {
+      state.sessionData.copilot_messages = copilotState.messages;
+    }
+  } catch (err) {
+    // Roll back optimistic user bubble on error and show clean message
+    copilotState.messages = copilotState.messages.slice(0, -1);
+    showToast(err.message);
+  } finally {
+    copilotState.busy = false;
+    if ($("btnSendCopilot")) $("btnSendCopilot").disabled = false;
+    renderCopilotMessages();
+  }
+}
+
+async function clearCopilotChat() {
+  if (!state.activeSessionId) return;
+  try {
+    await apiFetch(
+      `/api/sessions/${encodeURIComponent(state.activeSessionId)}/copilot`,
+      { method: "DELETE" }
+    );
+    copilotState.messages = [];
+    if (state.sessionData) state.sessionData.copilot_messages = [];
+    setCopilotQuote("");
+    renderCopilotMessages();
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 /* ==================== Tabs & Actions ==================== */
@@ -3202,6 +3942,7 @@ function bindEvents() {
   for (const [id, key] of [
     ["setTaskResearch", "research"],
     ["setTaskReport", "report"],
+    ["setTaskCritic", "critic"],
     ["setTaskParser", "parser"],
   ]) {
     const sel = $(id);
@@ -3300,6 +4041,34 @@ function bindEvents() {
   });
   $("btnExportGraphSvg").addEventListener("click", exportGraphSvg);
 
+  // Impact Evolution Timeline controls & card click-through to Side-Chat Evidence Pane
+  if ($("timelineWorkFilter")) {
+    $("timelineWorkFilter").addEventListener("change", () => {
+      timelineState.workId = $("timelineWorkFilter").value || "all";
+      renderTimelineView();
+    });
+  }
+  document.querySelectorAll("[data-tl-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      timelineState.filter = btn.dataset.tlFilter || "core";
+      document.querySelectorAll("[data-tl-filter]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      renderTimelineView();
+    });
+  });
+  if ($("btnExportTimelineSvg")) {
+    $("btnExportTimelineSvg").addEventListener("click", exportTimelineSvg);
+  }
+  if ($("timelineSwimlane")) {
+    $("timelineSwimlane").addEventListener("click", (e) => {
+      const card = e.target.closest("[data-tl-eid]");
+      if (card && card.dataset.tlEid) {
+        openEvidenceDrawer(card.dataset.tlEid);
+      }
+    });
+  }
+
   const gStage = $("graphStage");
   let gPanning = false;
   let gMoved = false;
@@ -3383,8 +4152,197 @@ function bindEvents() {
     if (row && row.dataset.eid) openEvidenceDrawer(row.dataset.eid);
   });
 
-  // Evidence Side-Pane close
+  // Evidence Side-Pane close & return-to-copilot back button
   $("btnCloseDrawer").addEventListener("click", closeEvidenceDrawer);
+  if ($("btnBackToCopilot")) {
+    $("btnBackToCopilot").addEventListener("click", () => openCopilotDrawer());
+  }
+
+  // Grounded Research Copilot Side-Chat interactions
+  if ($("btnOpenCopilot")) {
+    $("btnOpenCopilot").addEventListener("click", () => {
+      if (copilotState.open) closeCopilotDrawer();
+      else openCopilotDrawer();
+    });
+  }
+  if ($("btnCloseCopilot")) {
+    $("btnCloseCopilot").addEventListener("click", closeCopilotDrawer);
+  }
+  if ($("btnClearCopilot")) {
+    $("btnClearCopilot").addEventListener("click", clearCopilotChat);
+  }
+  if ($("btnClearCopilotQuote")) {
+    $("btnClearCopilotQuote").addEventListener("click", () => setCopilotQuote(""));
+  }
+  if ($("copilotForm")) {
+    $("copilotForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendCopilotTurn({ question: $("copilotInput").value });
+    });
+  }
+  // Copilot Codex-style unified model & tactile reasoning slider popover
+  if ($("btnCopilotPicker") && $("copilotPopover")) {
+    $("btnCopilotPicker").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = $("copilotPopover");
+      const willOpen = pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !willOpen);
+      if (willOpen) {
+        renderCopilotModelPicker();
+        showCopilotPickerSubView("effort");
+      }
+    });
+    $("copilotPopover").addEventListener("click", (e) => e.stopPropagation());
+    $("btnCopilotShowModels").addEventListener("click", () => showCopilotPickerSubView("models"));
+    $("btnCopilotBack").addEventListener("click", () => showCopilotPickerSubView("effort"));
+    $("btnCopilotFast").addEventListener("click", () => {
+      copilotState.effort = "low";
+      renderCopilotModelPicker();
+    });
+    $("btnCopilotReset").addEventListener("click", () => {
+      copilotState.effort = "";
+      renderCopilotModelPicker();
+    });
+    $("btnCopilotManageModels").addEventListener("click", () => {
+      $("copilotPopover").classList.add("hidden");
+      openSettingsModal("sec-llm");
+    });
+    $("copilotModelList").addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-copilot-select-model]");
+      if (!pick) return;
+      copilotState.modelId = pick.dataset.copilotSelectModel;
+      const prof = ((state.models && state.models.profiles) || []).find(
+        (p) => p.id === copilotState.modelId
+      );
+      copilotState.effort = (prof && prof.reasoning_effort) || "";
+      renderCopilotModelPicker();
+      showCopilotPickerSubView("effort");
+    });
+
+    const copSlider = $("copilotSliderTrack");
+    if (copSlider) {
+      let copDragging = false;
+      let copLastIdx = -1;
+      const copStopFromX = (clientX) => {
+        const rect = copSlider.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left - 15) / Math.max(1, rect.width - 30)));
+        return Math.round(ratio * (EFFORT_STOPS.length - 1));
+      };
+      copSlider.addEventListener("pointerdown", (e) => {
+        copDragging = true;
+        copSlider.classList.add("dragging");
+        copSlider.setPointerCapture(e.pointerId);
+        copLastIdx = copStopFromX(e.clientX);
+        updateCopilotSliderVisual(copLastIdx);
+      });
+      copSlider.addEventListener("pointermove", (e) => {
+        if (!copDragging) return;
+        const idx = copStopFromX(e.clientX);
+        if (idx !== copLastIdx) {
+          copLastIdx = idx;
+          updateCopilotSliderVisual(idx);
+        }
+      });
+      const finishCopDrag = (e) => {
+        if (!copDragging) return;
+        copDragging = false;
+        copSlider.classList.remove("dragging");
+        const idx = copStopFromX(e.clientX);
+        copilotState.effort = EFFORT_STOPS[idx] ? EFFORT_STOPS[idx].value : "";
+        renderCopilotModelPicker();
+      };
+      copSlider.addEventListener("pointerup", finishCopDrag);
+      copSlider.addEventListener("pointercancel", finishCopDrag);
+    }
+  }
+  if ($("copilotInput")) {
+    $("copilotInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        $("copilotForm").requestSubmit();
+      }
+    });
+  }
+  document.querySelectorAll(".copilot-preset-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!copilotState.open) openCopilotDrawer();
+      sendCopilotTurn({ preset: btn.dataset.copilotPreset });
+    });
+  });
+  if ($("copilotMessages")) {
+    $("copilotMessages").addEventListener("click", (e) => {
+      const chip = e.target.closest(".ev-chip");
+      if (chip && chip.dataset.eid) {
+        openEvidenceDrawer(chip.dataset.eid, { fromCopilot: true });
+        return;
+      }
+      const starter = e.target.closest("[data-copilot-preset]");
+      if (starter) {
+        sendCopilotTurn({ preset: starter.dataset.copilotPreset });
+        return;
+      }
+      const copyBtn = e.target.closest("[data-copy-copilot]");
+      if (copyBtn) {
+        const idx = parseInt(copyBtn.dataset.copyCopilot || "-1", 10);
+        const msg = copilotState.messages[idx];
+        if (msg && msg.content && navigator.clipboard) {
+          navigator.clipboard.writeText(msg.content).then(
+            () => {
+              copyBtn.textContent = "已复制";
+              setTimeout(() => (copyBtn.textContent = "复制"), 1500);
+            },
+            () => showToast("复制失败，请手动选中复制")
+          );
+        }
+      }
+    });
+  }
+
+  // ChatGPT/Gemini-style text selection "💬 引用追问" floating pill inside the report
+  let pendingSelectedText = "";
+  const reportEl = $("reportArticle");
+  const quotePill = $("reportQuoteBtn");
+  if (reportEl && quotePill) {
+    reportEl.addEventListener("mouseup", () => {
+      setTimeout(() => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !state.activeSessionId) {
+          hideReportQuotePill();
+          return;
+        }
+        const text = sel.toString().trim();
+        if (text.length < 4 || !reportEl.contains(sel.anchorNode)) {
+          hideReportQuotePill();
+          return;
+        }
+        const range = sel.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width && !rect.height) {
+          hideReportQuotePill();
+          return;
+        }
+        pendingSelectedText = text.slice(0, 600);
+        quotePill.style.left = `${Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2))}px`;
+        quotePill.style.top = `${Math.max(46, rect.top - 8)}px`;
+        quotePill.classList.remove("hidden");
+      }, 10);
+    });
+    quotePill.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    quotePill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const snippet = pendingSelectedText;
+      hideReportQuotePill();
+      const sel = window.getSelection();
+      if (sel) sel.removeAllRanges();
+      openCopilotDrawer({ quotedText: snippet });
+    });
+    document.addEventListener("mousedown", (e) => {
+      if (e.target !== quotePill) hideReportQuotePill();
+    });
+  }
 
   // Stop & Export menu
   $("btnStopRun").addEventListener("click", handleCancelRun);
@@ -3399,6 +4357,7 @@ function bindEvents() {
   document.addEventListener("click", () => {
     $("exportMenu").classList.add("hidden");
     $("codexPopover").classList.add("hidden");
+    if ($("copilotPopover")) $("copilotPopover").classList.add("hidden");
     $("projectAssignMenu").classList.add("hidden");
     const pm = $("petMenu");
     if (pm) pm.classList.add("hidden");
@@ -3443,6 +4402,23 @@ function bindEvents() {
     });
   });
 
+  // Multi-Scholar Comparison & Radar Dashboard
+  if ($("btnOpenCompare")) {
+    $("btnOpenCompare").addEventListener("click", openCompareView);
+  }
+  if ($("btnRunCompare")) {
+    $("btnRunCompare").addEventListener("click", runScholarCompare);
+  }
+  if ($("btnExportRadarSvg")) {
+    $("btnExportRadarSvg").addEventListener("click", exportRadarSvg);
+  }
+  if ($("compareSessionChips")) {
+    $("compareSessionChips").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-cmp-sid]");
+      if (chip) toggleCompareSession(chip.dataset.cmpSid);
+    });
+  }
+
   // Escape closes modals/drawers
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -3454,6 +4430,403 @@ function bindEvents() {
       $("projectAssignMenu").classList.add("hidden");
     }
   });
+}
+
+/* ==================== Multi-Scholar Compare Mode & 5-Axis Radar Chart ==================== */
+
+const COMPARE_PALETTE = [
+  { stroke: "#A61C24", fill: "rgba(166, 28, 36, 0.20)", soft: "#FEE2E2" },
+  { stroke: "#2563EB", fill: "rgba(37, 99, 235, 0.18)", soft: "#DBEAFE" },
+  { stroke: "#0D9488", fill: "rgba(13, 148, 136, 0.18)", soft: "#CCFBF1" },
+  { stroke: "#D97706", fill: "rgba(217, 119, 6, 0.18)", soft: "#FEF3C7" },
+];
+
+function renderComparePicker() {
+  const wrap = $("compareSessionChips");
+  const countEl = $("compareSelectedCount");
+  if (!wrap) return;
+  const eligible = (state.sessions || []).filter(
+    (s) => s.evidence_count > 0 || s.phase === "COMPLETED"
+  );
+  const pool = eligible.length >= 2 ? eligible : state.sessions || [];
+  if (!pool.length) {
+    wrap.innerHTML = `<span style="font-size:12.5px;color:var(--muted)">暂无可对比的历史调研会话，请先完成至少 2 位学者的调研。</span>`;
+    if (countEl) countEl.textContent = "已选 0 / 4";
+    return;
+  }
+  // Auto-preselect first 2 distinct scholars if nothing selected yet
+  if (!state.compareSelectedIds.length && pool.length >= 2) {
+    state.compareSelectedIds = [pool[0].session_id, pool[1].session_id];
+  }
+  const validIds = new Set(pool.map((s) => s.session_id));
+  state.compareSelectedIds = state.compareSelectedIds.filter((id) => validIds.has(id));
+
+  if (countEl) {
+    countEl.textContent = `已选 ${state.compareSelectedIds.length} / 4`;
+  }
+  wrap.innerHTML = pool
+    .slice(0, 18)
+    .map((s) => {
+      const idx = state.compareSelectedIds.indexOf(s.session_id);
+      const selected = idx >= 0;
+      const color = selected ? COMPARE_PALETTE[idx % COMPARE_PALETTE.length].stroke : "";
+      const meta = s.evidence_count ? `${s.evidence_count}条证据` : s.phase_label || "";
+      return `
+        <button type="button" class="compare-chip ${selected ? "selected" : ""}" data-cmp-sid="${escapeHtml(s.session_id)}" style="${color ? `--chip-color:${color}` : ""}">
+          <span class="compare-chip-dot"></span>
+          <span>${escapeHtml(s.title || s.scholar_name || s.session_id)}</span>
+          ${meta ? `<span style="font-size:11px;color:var(--muted)">${escapeHtml(meta)}</span>` : ""}
+        </button>`;
+    })
+    .join("");
+}
+
+function toggleCompareSession(sid) {
+  const idx = state.compareSelectedIds.indexOf(sid);
+  if (idx >= 0) {
+    state.compareSelectedIds.splice(idx, 1);
+  } else {
+    if (state.compareSelectedIds.length >= 4) {
+      showToast("最多同时对比 4 位学者");
+      return;
+    }
+    state.compareSelectedIds.push(sid);
+  }
+  renderComparePicker();
+}
+
+function openCompareView() {
+  closeSSE();
+  closeEvidenceDrawer();
+  closeCopilotDrawer();
+  hideReportQuotePill();
+  state.activeSessionId = null;
+  state.quickEcoMode = false;
+  $("welcomeView").classList.add("hidden");
+  $("sessionView").classList.add("hidden");
+  $("compareView").classList.remove("hidden");
+  if ($("btnOpenCompare")) $("btnOpenCompare").classList.add("active");
+  $("topbar").classList.add("bordered");
+  $("topbarTitleGroup").classList.remove("hidden");
+  $("topbarSep").classList.remove("hidden");
+  $("topbarSessionTitle").textContent = "多学者横向对比看板";
+  $("btnStopRun").classList.add("hidden");
+  if ($("btnOpenCopilot")) $("btnOpenCopilot").classList.add("hidden");
+  $("exportWrap").classList.add("hidden");
+  renderHistoryList();
+  renderComparePicker();
+  if (state.compareSelectedIds.length >= 2) {
+    runScholarCompare();
+  }
+}
+
+async function runScholarCompare() {
+  if (state.compareSelectedIds.length < 2) {
+    showToast("请先勾选至少 2 条历史调研会话");
+    return;
+  }
+  const btn = $("btnRunCompare");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "生成中…";
+  }
+  try {
+    const res = await apiFetch("/api/compare", {
+      method: "POST",
+      body: JSON.stringify({ session_ids: state.compareSelectedIds }),
+    });
+    state.compareData = res.comparison;
+    renderComparisonDashboard(res.comparison);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "生成对比看板";
+    }
+  }
+}
+
+function renderRadarSvg(axes, scholars) {
+  const stage = $("radarStage");
+  const legend = $("radarLegend");
+  if (!stage) return;
+
+  const W = 500;
+  const H = 410;
+  const cx = W / 2;
+  const cy = H / 2 + 12;
+  const R = 136;
+  const n = axes.length || 5;
+  const angleFor = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pt = (i, ratio) => {
+    const a = angleFor(i);
+    return [cx + Math.cos(a) * R * ratio, cy + Math.sin(a) * R * ratio];
+  };
+
+  const parts = [];
+  parts.push(
+    `<svg id="compareRadarSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif">`
+  );
+
+  // Gradients & subtle glow filters
+  parts.push(`<defs>`);
+  scholars.forEach((sc, idx) => {
+    const pal = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+    parts.push(
+      `<radialGradient id="radarGrad_${idx}" cx="50%" cy="50%" r="65%">` +
+        `<stop offset="0%" stop-color="${pal.stroke}" stop-opacity="0.30"/>` +
+        `<stop offset="100%" stop-color="${pal.stroke}" stop-opacity="0.10"/>` +
+        `</radialGradient>`
+    );
+  });
+  parts.push(
+    `<filter id="radarGlow" x="-20%" y="-20%" width="140%" height="140%">` +
+      `<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-opacity="0.14"/>` +
+      `</filter>`
+  );
+  parts.push(`</defs>`);
+
+  // Concentric pentagon web rings (100 -> 20) with alternating subtle fills
+  const levels = [1.0, 0.8, 0.6, 0.4, 0.2];
+  levels.forEach((lv, lvIdx) => {
+    const coords = Array.from({ length: n }, (_, i) => pt(i, lv).map((v) => v.toFixed(1)).join(",")).join(" ");
+    const ringFill = lvIdx % 2 === 0 ? "var(--sidebar-bg)" : "var(--surface)";
+    parts.push(
+      `<polygon points="${coords}" fill="${ringFill}" fill-opacity="0.65" stroke="var(--border)" stroke-width="${lv === 1 ? 1.4 : 1}" stroke-dasharray="${lv === 1 ? "" : "3 3"}"/>`
+    );
+  });
+
+  // Radial spokes + numeric scale ticks along top axis
+  axes.forEach((ax, i) => {
+    const [ex, ey] = pt(i, 1);
+    parts.push(
+      `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`
+    );
+    // Axis labels placed gracefully around perimeter
+    const [lx, ly] = pt(i, 1.24);
+    const anchor = Math.abs(lx - cx) < 16 ? "middle" : lx > cx ? "start" : "end";
+    const dyAdj = ly < cy - R * 0.7 ? -4 : ly > cy + R * 0.7 ? 12 : 4;
+    parts.push(
+      `<text x="${lx.toFixed(1)}" y="${(ly + dyAdj).toFixed(1)}" text-anchor="${anchor}" font-size="12.5" font-weight="600" fill="var(--text)">${escapeHtml(ax.label)}</text>`
+    );
+  });
+
+  [20, 40, 60, 80, 100].forEach((val) => {
+    const [, ty] = pt(0, val / 100);
+    parts.push(
+      `<text x="${cx + 5}" y="${(ty + 3.5).toFixed(1)}" font-size="9.5" fill="var(--muted)" opacity="0.85">${val}</text>`
+    );
+  });
+
+  // Scholar polygons & glowing interactive vertex dots
+  scholars.forEach((sc, sIdx) => {
+    const pal = COMPARE_PALETTE[sIdx % COMPARE_PALETTE.length];
+    const pts = axes.map((ax, i) => {
+      const val = Math.max(4, Math.min(100, Number((sc.scores && sc.scores[ax.key]) ?? 0)));
+      return pt(i, val / 100);
+    });
+    const polyStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    parts.push(
+      `<polygon points="${polyStr}" fill="url(#radarGrad_${sIdx})" stroke="${pal.stroke}" stroke-width="2.5" stroke-linejoin="round" filter="url(#radarGlow)"/>`
+    );
+    pts.forEach(([vx, vy], i) => {
+      const ax = axes[i];
+      const rawScore = Number((sc.scores && sc.scores[ax.key]) ?? 0);
+      parts.push(
+        `<circle class="radar-vertex" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="5" fill="var(--surface)" stroke="${pal.stroke}" stroke-width="2.6" data-sidx="${sIdx}" data-aidx="${i}" data-score="${rawScore}"/>`
+      );
+    });
+  });
+
+  parts.push(`</svg>`);
+  stage.innerHTML = parts.join("\n");
+
+  if (legend) {
+    legend.innerHTML = scholars
+      .map((sc, idx) => {
+        const pal = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+        return `
+          <span class="radar-legend-item">
+            <span class="radar-swatch" style="background:${pal.stroke}"></span>
+            <span>${escapeHtml(sc.scholar_name)}</span>
+            <span style="color:var(--muted);font-weight:500">综合 ${sc.overall_score}</span>
+          </span>`;
+      })
+      .join("");
+  }
+
+  // Interactive vertex hover tooltip
+  const wrap = $("radarStageWrap");
+  const tip = $("radarTooltip");
+  if (wrap && tip) {
+    stage.onmousemove = (e) => {
+      const dot = e.target.closest(".radar-vertex");
+      if (!dot) {
+        tip.classList.add("hidden");
+        return;
+      }
+      const sIdx = parseInt(dot.dataset.sidx || "0", 10);
+      const aIdx = parseInt(dot.dataset.aidx || "0", 10);
+      const sc = scholars[sIdx];
+      const ax = axes[aIdx];
+      if (!sc || !ax) return;
+      const pal = COMPARE_PALETTE[sIdx % COMPARE_PALETTE.length];
+      tip.innerHTML = `
+        <div style="font-weight:700;color:${pal.stroke};margin-bottom:2px">${escapeHtml(sc.scholar_name)}</div>
+        <div style="font-weight:600">${escapeHtml(ax.label)}：<strong>${dot.dataset.score}</strong> / 100</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${escapeHtml(ax.desc || "")}</div>`;
+      tip.classList.remove("hidden");
+      const rect = wrap.getBoundingClientRect();
+      let left = e.clientX - rect.left + 12;
+      let top = e.clientY - rect.top - 12;
+      if (left + 185 > rect.width) left = Math.max(8, left - 200);
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.max(8, Math.round(top))}px`;
+    };
+    stage.onmouseleave = () => tip.classList.add("hidden");
+  }
+}
+
+function renderComparisonDashboard(comp) {
+  const resultsEl = $("compareResults");
+  if (!comp || !Array.isArray(comp.scholars) || !comp.scholars.length) return;
+  resultsEl.classList.remove("hidden");
+
+  const axes = comp.axes || [];
+  const scholars = comp.scholars || [];
+  renderRadarSvg(axes, scholars);
+
+  // Right summary cards
+  const cardsEl = $("compareScholarCards");
+  if (cardsEl) {
+    cardsEl.innerHTML = scholars
+      .map((sc, idx) => {
+        const pal = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+        const posPct = `${(Number(sc.positive_rate || 0) * 100).toFixed(0)}%`;
+        const ftPct = `${(Number(sc.fulltext_rate || 0) * 100).toFixed(0)}%`;
+        const indTxt =
+          sc.independent_external_rate != null
+            ? `${(Number(sc.independent_external_rate) * 100).toFixed(0)}%`
+            : "未开启";
+        return `
+          <div class="cmp-scholar-item" style="border-left-color:${pal.stroke}">
+            <div class="cmp-scholar-head">
+              <div>
+                <span class="cmp-scholar-name">${escapeHtml(sc.scholar_name)}</span>
+                ${sc.affiliation ? `<span style="font-size:11.5px;color:var(--muted);margin-left:6px">${escapeHtml(truncate(sc.affiliation, 24))}</span>` : ""}
+              </div>
+              <span class="cmp-scholar-score" style="color:${pal.stroke}">综合 ${sc.overall_score}</span>
+            </div>
+            <div class="cmp-metrics-grid">
+              <div><strong>${sc.unique_positive} / ${sc.unique_citing_total}</strong>实质正向 (${posPct})</div>
+              <div><strong>${ftPct}</strong>全文核查率</div>
+              <div><strong>${sc.verified_honors_count} / ${sc.high_impact_count}</strong>核实头衔 / 高影响</div>
+              <div><strong>${Number(sc.github_stars || 0).toLocaleString("en-US")}</strong>GitHub Stars</div>
+              <div><strong>${indTxt}</strong>独立外部他引</div>
+              <div><strong>${sc.works_count} 篇</strong>代表作 (${Number(sc.total_work_citations || 0).toLocaleString("en-US")} 引)</div>
+            </div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // 7-class relation distribution stacked bars
+  const distEl = $("compareDistRows");
+  const relOrder = [
+    "positive_evaluation",
+    "extension",
+    "method_use",
+    "data_reuse",
+    "background",
+    "limitation",
+    "unknown",
+  ];
+  if (distEl) {
+    distEl.innerHTML = scholars
+      .map((sc, idx) => {
+        const pal = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+        const rels = sc.relations || {};
+        const total = Object.values(rels).reduce((a, b) => a + Number(b || 0), 0);
+        const segs =
+          total > 0
+            ? relOrder
+                .filter((r) => rels[r] > 0)
+                .map((r) => {
+                  const pct = ((rels[r] / total) * 100).toFixed(1);
+                  const meta = REL_META[r] || REL_META.unknown;
+                  return `<span class="work-dist-seg" style="width:${pct}%;background:${meta.color}" title="${meta.label}: ${rels[r]} (${pct}%)"></span>`;
+                })
+                .join("")
+            : `<span class="work-dist-seg" style="width:100%;background:var(--border)"></span>`;
+        const legend = relOrder
+          .filter((r) => rels[r] > 0)
+          .map((r) => {
+            const meta = REL_META[r] || REL_META.unknown;
+            return `<span><i class="dot" style="background:${meta.color}"></i> ${meta.label} ${rels[r]}</span>`;
+          })
+          .join("");
+        return `
+          <div class="cmp-dist-row">
+            <div class="cmp-dist-label">
+              <span style="color:${pal.stroke}">${escapeHtml(sc.scholar_name)}</span>
+              <span style="font-size:11.5px;color:var(--muted)">共 ${total} 条归档证据</span>
+            </div>
+            <div class="work-dist-bar" style="height:10px;margin-top:0">${segs}</div>
+            <div class="work-dist-legend" style="margin-top:2px">${legend || "暂无证据条目"}</div>
+          </div>`;
+      })
+      .join("");
+  }
+
+  // Shared Citing Papers discovery
+  const sharedEl = $("compareSharedList");
+  const shared = comp.shared_citing_papers || [];
+  if (sharedEl) {
+    if (!shared.length) {
+      sharedEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:6px 0">当前对比的学者在本次已核查证据中暂未发现共同引用文献（跨不同研究子领域时属于正常现象）。</div>`;
+    } else {
+      sharedEl.innerHTML = shared
+        .map((p) => {
+          const tags = (p.scholars || [])
+            .map((m) => {
+              const relMeta = REL_META[m.relation] || REL_META.unknown;
+              return `<span class="rel-pill">${escapeHtml(m.scholar_name)} · ${escapeHtml(relMeta.label)} [${escapeHtml(m.evidence_id)}]</span>`;
+            })
+            .join("");
+          return `
+            <div class="cmp-shared-card">
+              <div class="cmp-shared-title">${escapeHtml(p.title)}</div>
+              <div style="font-size:11.5px;color:var(--muted)">${escapeHtml([p.year, p.venue].filter(Boolean).join(" · ") || p.paper_id)}</div>
+              <div class="cmp-shared-tags">${tags}</div>
+            </div>`;
+        })
+        .join("");
+    }
+  }
+}
+
+function exportRadarSvg() {
+  const svgEl = document.getElementById("compareRadarSvg");
+  if (!svgEl) {
+    showToast("请先生成对比雷达图");
+    return;
+  }
+  const styles = getComputedStyle(document.documentElement);
+  const vars = ["--surface", "--sidebar-bg", "--text", "--muted", "--border", "--accent"];
+  let xml = new XMLSerializer().serializeToString(svgEl);
+  for (const v of vars) {
+    const val = styles.getPropertyValue(v).trim() || "#666666";
+    xml = xml.split(`var(${v})`).join(val);
+  }
+  const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `citetrace_scholar_radar.svg`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("已导出五维对比雷达图 (.svg)");
 }
 
 /* ==================== Cute Hideable Scholar Owl Pet ==================== */

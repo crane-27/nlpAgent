@@ -73,9 +73,13 @@ class PhaseContext:
     citations: dict[str, Any] = field(default_factory=dict)
     state: dict[str, Any] = field(default_factory=dict)
     phase_llms: dict[Phase, LLMClient] = field(default_factory=dict)
+    extra_llms: dict[str, LLMClient] = field(default_factory=dict)
 
     def llm_for(self, phase: Phase) -> LLMClient:
         return self.phase_llms.get(phase, self.llm)
+
+    def llm_for_role(self, role: str) -> LLMClient:
+        return self.extra_llms.get(role, self.llm)
 
     def set_phase(self, phase: Phase, message: str | None = None) -> None:
         self.status.phase = phase
@@ -189,12 +193,16 @@ class Orchestrator:
         mcp: MCPClient | None = None,
         phase_llm_configs: Mapping[Phase, LLMConfig] | None = None,
         phase_llms: Mapping[Phase, LLMClient] | None = None,
+        extra_llm_configs: Mapping[str, LLMConfig] | None = None,
+        extra_llms: Mapping[str, LLMClient] | None = None,
     ) -> None:
         self.config = config
         self._llm = llm
         self._mcp = mcp
         self._phase_llm_configs: dict[Phase, LLMConfig] = dict(phase_llm_configs or {})
         self._phase_llms: dict[Phase, LLMClient] = dict(phase_llms or {})
+        self._extra_llm_configs: dict[str, LLMConfig] = dict(extra_llm_configs or {})
+        self._extra_llms: dict[str, LLMClient] = dict(extra_llms or {})
         self._handlers: dict[Phase, PhaseHandler] = {}
         self._last_session_id: str | None = None
         self._register_defaults()
@@ -361,6 +369,15 @@ class Orchestrator:
                             session_id=sid,
                         )
                 ctx.phase_llms = resolved_phase_llms
+                resolved_extra_llms: dict[str, LLMClient] = dict(self._extra_llms)
+                for role_key, role_cfg in self._extra_llm_configs.items():
+                    if role_key not in resolved_extra_llms:
+                        resolved_extra_llms[role_key] = LLMClient(
+                            role_cfg,
+                            budget=budget,
+                            session_id=sid,
+                        )
+                ctx.extra_llms = resolved_extra_llms
             except CiteAgentError as exc:
                 return self._fail(ctx, exc)
             except Exception as exc:  # noqa: BLE001 - config/init failures become FAILED

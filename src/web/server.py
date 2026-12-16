@@ -36,11 +36,14 @@ from ..eval_metrics import evaluate_session_dir, format_session_scorecard_md
 from ..mcp_tools.runtime import Runtime, RuntimeConfig
 from ..mcp_tools.schemas import AnalyzeOpenSourceImpactInput
 from ..mcp_tools.search.ecosystem import EcosystemImpactAnalyzer
+from .copilot import clear_copilot_history, read_copilot_history, run_session_copilot
 from .query_parser import parse_prompt_to_request
 from .runner import (
     PHASE_LABELS_ZH,
     SessionRunner,
     build_citation_graph,
+    build_impact_timeline,
+    build_scholar_comparison,
     compute_session_usage,
     extract_decisions,
 )
@@ -163,6 +166,13 @@ def _hydrate_session(session_dir: Path, runner: SessionRunner) -> dict[str, Any]
     graph = build_citation_graph(
         request=req, status=status, citations=citations, evidence=evidence
     )
+    timeline = build_impact_timeline(
+        request=req,
+        status=status,
+        citations=citations,
+        evidence=evidence,
+        ecosystem=ecosystem_works,
+    )
     phase = str(status.get("phase") or "CREATED")
     scorecard = (
         evaluate_session_dir(session_dir)
@@ -188,7 +198,9 @@ def _hydrate_session(session_dir: Path, runner: SessionRunner) -> dict[str, Any]
         "decisions": decisions,
         "usage_summary": usage_summary,
         "graph": graph,
+        "timeline": timeline,
         "scorecard": scorecard,
+        "copilot_messages": read_copilot_history(session_dir),
     }
 
 
@@ -845,6 +857,96 @@ def build_web_app(
         except Exception as exc:  # noqa: BLE001
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
 
+    async def api_session_copilot(request: Request) -> JSONResponse:
+        sid = request.path_params["session_id"]
+        try:
+            session_dir = _resolve_session_dir(sid)
+        except NotFound as exc:
+            return JSONResponse({"ok": False, "error": exc.message}, status_code=404)
+        except InvalidArgument as exc:
+            return JSONResponse({"ok": False, "error": exc.message}, status_code=400)
+
+        if request.method == "DELETE":
+            clear_copilot_history(session_dir)
+            return JSONResponse({"ok": True, "session_id": sid, "messages": []})
+
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"ok": False, "error": "请求体必须为合法 JSON"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"ok": False, "error": "请求体必须为 JSON 对象"}, status_code=400)
+
+        question = str(body.get("question") or "").strip()
+        quoted_text = str(body.get("quoted_text") or "").strip() or None
+        preset = str(body.get("preset") or "").strip() or None
+        model_id = str(body.get("model_id") or "").strip() or None
+        override_effort = "reasoning_effort" in body
+        reasoning_effort = body.get("reasoning_effort") if override_effort else None
+
+        hydrated = _hydrate_session(session_dir, runner)
+        try:
+            if model_id or override_effort:
+                target_id = model_id
+                if not target_id:
+                    tm = settings_store.get_public_models().get("task_models") or {}
+                    target_id = tm.get("report") or None
+                copilot_cfg = settings_store.resolve_app_config(
+                    model_id=target_id,
+                    reasoning_effort=reasoning_effort,
+                    override_effort=override_effort,
+                )
+            else:
+                task_cfgs = settings_store.resolve_task_configs()
+                copilot_cfg = task_cfgs["report"]
+            result = await run_session_copilot(
+                session_dir=session_dir,
+                session_id=sid,
+                config=copilot_cfg,
+                question=question,
+                quoted_text=quoted_text,
+                preset=preset,
+                request=hydrated.get("request") or {},
+                status=hydrated.get("status") or {},
+                citations=hydrated.get("citations") or {},
+                evidence=hydrated.get("evidence") or [],
+                ecosystem=hydrated.get("ecosystem") or [],
+                report_md=str(hydrated.get("report_md") or ""),
+            )
+        except ValueError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        except Exception as exc:  # noqa: BLE001
+            return JSONResponse({"ok": False, "error": f"科研追问调用失败: {exc}"}, status_code=500)
+
+        return JSONResponse({"ok": True, "session_id": sid, **result})
+
+    async def api_compare_sessions(request: Request) -> JSONResponse:
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"ok": False, "error": "请求体必须为合法 JSON"}, status_code=400)
+        raw_ids = (body or {}).get("session_ids") if isinstance(body, dict) else None
+        if not isinstance(raw_ids, list) or len(raw_ids) < 2:
+            return JSONResponse(
+                {"ok": False, "error": "请至少选择 2 条历史调研记录进行横向对比"},
+                status_code=400,
+            )
+        dedup_ids = list(dict.fromkeys(str(x).strip() for x in raw_ids if str(x).strip()))[:4]
+        if len(dedup_ids) < 2:
+            return JSONResponse(
+                {"ok": False, "error": "请至少选择 2 条不同的历史调研记录"},
+                status_code=400,
+            )
+        hydrated_list: list[dict[str, Any]] = []
+        for sid in dedup_ids:
+            try:
+                sdir = _resolve_session_dir(sid)
+            except (NotFound, InvalidArgument) as exc:
+                return JSONResponse({"ok": False, "error": exc.message}, status_code=404)
+            hydrated_list.append(_hydrate_session(sdir, runner))
+        comparison = build_scholar_comparison(hydrated_list)
+        return JSONResponse({"ok": True, "comparison": comparison})
+
     async def api_get_settings(_request: Request) -> JSONResponse:
         return JSONResponse({"ok": True, "settings": settings_store.get_public_settings()})
 
@@ -871,10 +973,12 @@ def build_web_app(
         Route("/api/sessions/{session_id}/archive", api_archive_session, methods=["POST"]),
         Route("/api/sessions/{session_id}/project", api_assign_session_project, methods=["POST"]),
         Route("/api/sessions/{session_id}/export/{kind}", api_export, methods=["GET"]),
+        Route("/api/sessions/{session_id}/copilot", api_session_copilot, methods=["POST", "DELETE"]),
         Route("/api/projects", api_list_projects, methods=["GET"]),
         Route("/api/projects", api_create_project, methods=["POST"]),
         Route("/api/projects/{project_id}", api_rename_project, methods=["PATCH"]),
         Route("/api/projects/{project_id}", api_delete_project, methods=["DELETE"]),
+        Route("/api/compare", api_compare_sessions, methods=["POST"]),
         Route("/api/ecosystem", api_ecosystem, methods=["POST"]),
         Route("/api/models/active", api_activate_model, methods=["POST"]),
         Route("/api/models/test", api_test_model, methods=["POST"]),

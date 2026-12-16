@@ -366,6 +366,7 @@ class EcosystemImpactAnalyzer:
             "language": clean_text(raw.get("language")),
             "license": license_name,
             "topics": [str(t) for t in (raw.get("topics") or []) if t],
+            "created_at": clean_text(raw.get("created_at")),
             "updated_at": clean_text(raw.get("pushed_at") or raw.get("updated_at")),
             "is_fork": bool(raw.get("fork")),
         }

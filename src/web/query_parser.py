@@ -162,6 +162,18 @@ def parse_prompt_heuristic(
     elif any(k in text.lower() for k in ("开源", "github", "huggingface", "生态", "ecosystem")):
         include_ecosystem = True
 
+    enable_independence_audit = bool(base.get("enable_independence_audit", False))
+    if any(k in text.lower() for k in ("关闭去偏", "不做去偏", "不排除自引")):
+        enable_independence_audit = False
+    elif any(k in text.lower() for k in ("独立他引", "排除自引", "去偏", "独立外部")):
+        enable_independence_audit = True
+
+    enable_critic_review = bool(base.get("enable_critic_review", False))
+    if any(k in text.lower() for k in ("关闭审稿", "不要审稿", "关闭红蓝")):
+        enable_critic_review = False
+    elif any(k in text.lower() for k in ("红蓝对抗", "审稿人", "对抗审校", "交叉审校", "critic")):
+        enable_critic_review = True
+
     work_role_policy = str(base.get("work_author_role_policy", "plan_c"))
     if any(k in text for k in ("含通讯作者", "包含通讯作者", "包括通讯作者")):
         work_role_policy = "include_corresponding"
@@ -230,6 +242,12 @@ def parse_prompt_heuristic(
             scope_ov.get("work_author_role_policy", work_role_policy)
         ),
         "include_ecosystem": bool(scope_ov.get("include_ecosystem", include_ecosystem)),
+        "enable_independence_audit": bool(
+            scope_ov.get("enable_independence_audit", enable_independence_audit)
+        ),
+        "enable_critic_review": bool(
+            scope_ov.get("enable_critic_review", enable_critic_review)
+        ),
     }
     if scope_dict["year_from"] > scope_dict["year_to"]:
         scope_dict["year_from"], scope_dict["year_to"] = (

@@ -1094,3 +1094,396 @@ def test_resolving_scholar_surfaces_openalex_rate_limit_instead_of_no_candidates
     assert outcome.error.code.value == "RATE_LIMITED"
     assert "OpenAlex 触发限流" in outcome.error.message
     assert "OpenAlex API Key" in outcome.error.message
+
+
+def test_build_impact_timeline_three_tracks_and_session_hydration(tmp_path: Path):
+    from src.web.runner import build_impact_timeline
+
+    tl = build_impact_timeline(
+        request={"scholar": {"name": "Xie Chen"}},
+        status={"selected_scholar": {"name": "Xie Chen"}},
+        citations={
+            "works": [
+                {
+                    "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+                    "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech",
+                    "year": 2024,
+                    "venue": "ACL 2025",
+                    "citation_count": 320,
+                }
+            ]
+        },
+        evidence=[
+            {
+                "evidence_id": "E0001",
+                "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+                "citing_paper_id": "doi:10.1000/follow1",
+                "citing_title": "DiTAR: Diffusion Transformer Autoregressive TTS",
+                "year": 2025,
+                "relations": ["method_use", "positive_evaluation"],
+                "verification": "fulltext",
+                "author_assessment": {
+                    "is_high_impact_proxy": True,
+                    "authors": [{"name": "Kai Yu", "role": "corresponding", "h_index": 66, "verified_honors": ["IEEE Fellow"]}],
+                },
+            }
+        ],
+        ecosystem=[
+            {
+                "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+                "paper_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech",
+                "method_name": "F5-TTS",
+                "github": {
+                    "primary_repo": {
+                        "full_name": "SWivid/F5-TTS",
+                        "html_url": "https://github.com/SWivid/F5-TTS",
+                        "stars": 15757,
+                        "forks": 2312,
+                        "created_at": "2024-10-08T00:00:00Z",
+                    },
+                    "downstream_repos": [
+                        {
+                            "full_name": "abus-aikorea/voice-pro",
+                            "html_url": "https://github.com/abus-aikorea/voice-pro",
+                            "stars": 13551,
+                            "forks": 1933,
+                            "created_at": "2025-02-15T00:00:00Z",
+                        }
+                    ],
+                },
+                "huggingface": {
+                    "models": [
+                        {
+                            "id": "SWivid/F5-TTS",
+                            "url": "https://huggingface.co/SWivid/F5-TTS",
+                            "downloads": 50000,
+                            "likes": 820,
+                            "last_modified": "2025-06-01T00:00:00Z",
+                        }
+                    ]
+                },
+                "industrial_adoption_signals": [
+                    {
+                        "category": "edge_or_realtime",
+                        "count": 1,
+                        "evidence_urls": ["https://github.com/abus-aikorea/voice-pro"],
+                    }
+                ],
+            }
+        ],
+    )
+    assert tl["years"] == [2024, 2025]
+    tracks = {e["track"] for e in tl["events"]}
+    assert tracks == {"academic", "opensource", "industrial"}
+    assert tl["summary"]["diffusion_stage_zh"] == "学术 → 开源 → 工业 全链路扩散"
+    assert tl["summary"]["positive_milestones"] == 1
+    assert tl["summary"]["opensource_milestones"] == 3
+    assert tl["summary"]["industrial_signals"] == 1
+
+    # Verify /api/sessions/{id} includes timeline payload cleanly
+    app = build_web_app(base_dir=tmp_path, auto_run=False)
+    status, _, raw = asyncio.run(
+        asgi_request(
+            app,
+            "POST",
+            "/api/sessions",
+            json_body={"prompt": "调研上海交通大学陈谐老师", "use_llm_parser": False},
+        )
+    )
+    assert status == 201
+    created = json.loads(raw)
+    assert "timeline" in created
+    assert isinstance(created["timeline"]["events"], list)
+
+
+def test_optional_independence_audit_and_skeptic_critic_agent(tmp_path: Path):
+    from src.config import AppConfig
+    from src.core.budget import BudgetTracker
+    from src.core.models import Budget, LifecycleState, Phase, ScholarCandidate, ScholarInput, Scope, SessionRequest, SessionStatus
+    from src.core.orchestrator import PhaseContext
+    from src.core.phases import RecordingEvidencePhase, _enrich_independence_if_enabled
+    from src.core.session import SessionStore
+
+    store = SessionStore.create(tmp_path / "runs")
+    req = SessionRequest(
+        scholar=ScholarInput(name="Xie Chen", affiliation="Shanghai Jiao Tong University"),
+        scope=Scope(enable_independence_audit=True, enable_critic_review=True),
+    )
+    status = SessionStatus(session_id=store.session_id, state=LifecycleState.RUNNING, phase=Phase.ENRICHING_IMPACT)
+    selected = ScholarCandidate(
+        author_id="openalex:A100",
+        name="Xie Chen",
+        affiliations=["Shanghai Jiao Tong University"],
+    )
+
+    class StubCriticLLM:
+        def __init__(self) -> None:
+            self.config = type("Cfg", (), {"model": "gemini-4-neon"})()
+
+        async def chat(self, messages, tools=None, **kwargs):
+            content = json.dumps(
+                {
+                    "reviews": [
+                        {
+                            "evidence_id": "E0001",
+                            "verdict": "uphold",
+                            "suggested_relations": ["method_use", "positive_evaluation"],
+                            "reason_zh": "原文明确采用并给出正面评价。",
+                        },
+                        {
+                            "evidence_id": "E0002",
+                            "verdict": "downgrade",
+                            "suggested_relations": ["background"],
+                            "reason_zh": "原文仅在相关工作中顺带列举，未实质采用该方法。",
+                        },
+                    ]
+                },
+                ensure_ascii=False,
+            )
+            msg = type("Msg", (), {"content": content})()
+            choice = type("Choice", (), {"message": msg})()
+            resp = type("Resp", (), {"choices": [choice]})()
+            return type(
+                "Call",
+                (),
+                {
+                    "response": resp,
+                    "request": {"model": "gemini-4-neon"},
+                    "duration_ms": 120,
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
+                },
+            )()
+
+    ctx = PhaseContext(
+        store=store,
+        request=req,
+        status=status,
+        budget=BudgetTracker(Budget()),
+        llm=StubCriticLLM(),  # type: ignore[arg-type]
+        mcp=None,  # type: ignore[arg-type]
+        config=AppConfig(),
+        selected_scholar=selected,
+        citations={
+            "works": [
+                {
+                    "target_paper_id": "doi:10.1000/target",
+                    "target_title": "F5-TTS",
+                    "target_authors": [
+                        {"author_id": "openalex:A100", "name": "Xie Chen", "institutions": ["Shanghai Jiao Tong University"]},
+                        {"author_id": "openalex:A200", "name": "Kai Yu", "institutions": ["Shanghai Jiao Tong University"]},
+                    ],
+                }
+            ]
+        },
+        extra_llms={"critic": StubCriticLLM()},  # type: ignore[dict-item]
+    )
+
+    # 1. Independence debiasing classifies self / coauthor / independent_external
+    pool = [
+        {
+            "citing_paper": {"authors": [{"author_id": "openalex:A100", "name": "Xie Chen"}]},
+            "importance": {},
+        },
+        {
+            "citing_paper": {"authors": [{"author_id": "openalex:A200", "name": "Kai Yu"}]},
+            "importance": {},
+        },
+        {
+            "citing_paper": {"authors": [{"author_id": "openalex:A999", "name": "Jane Doe", "institutions": ["MIT"]}]},
+            "importance": {},
+        },
+    ]
+    _enrich_independence_if_enabled(ctx, pool)
+    assert pool[0]["importance"]["independence"]["category"] == "self_citation"
+    assert pool[1]["importance"]["independence"]["category"] == "coauthor_or_same_inst"
+    assert pool[2]["importance"]["independence"]["category"] == "independent_external"
+    assert ctx.citations["coverage"]["independence_summary"] == {
+        "independent_external": 1,
+        "coauthor_or_same_inst": 1,
+        "self_citation": 1,
+    }
+
+    # 2. Skeptic Critic Agent upholds E0001 and conservatively downgrades E0002 to background
+    store.write_document(
+        "evidence.json",
+        {
+            "evidence": [
+                {
+                    "evidence_id": "E0001",
+                    "status": "verified",
+                    "verification": "fulltext",
+                    "relations": ["method_use", "positive_evaluation"],
+                    "claim_zh": "采用 F5-TTS 并肯定其高效",
+                    "quote": "We adopt F5-TTS and find it remarkably fast and natural.",
+                },
+                {
+                    "evidence_id": "E0002",
+                    "status": "verified",
+                    "verification": "fulltext",
+                    "relations": ["positive_evaluation"],
+                    "claim_zh": "正面评价 F5-TTS",
+                    "quote": "Recent TTS models include VALL-E, MaskGCT, and F5-TTS.",
+                },
+            ]
+        },
+    )
+    asyncio.run(RecordingEvidencePhase()._run_skeptic_critic(ctx))
+    updated_doc = store.read_document("evidence.json")
+    ev_by_id = {e["evidence_id"]: e for e in updated_doc["evidence"]}
+    assert ev_by_id["E0001"]["relations"] == ["method_use", "positive_evaluation"]
+    assert ev_by_id["E0001"]["critic_review"]["verdict"] == "uphold"
+    assert ev_by_id["E0002"]["relations"] == ["background"]
+    assert ev_by_id["E0002"]["critic_review"]["verdict"] == "downgrade"
+    assert updated_doc["critic_summary"]["downgraded_count"] == 1
+    assert updated_doc["critic_summary"]["downgraded_ids"] == ["E0002"]
+
+
+def test_compare_scholars_api_radar_and_shared_citing_papers(tmp_path: Path):
+    app = build_web_app(base_dir=tmp_path, auto_run=False)
+
+    # Create two sessions with a shared citing paper
+    _, _, raw1 = asyncio.run(
+        asgi_request(app, "POST", "/api/sessions", json_body={"prompt": "调研上海交通大学陈谐老师", "use_llm_parser": False})
+    )
+    _, _, raw2 = asyncio.run(
+        asgi_request(app, "POST", "/api/sessions", json_body={"prompt": "调研上海交通大学俞凯老师", "use_llm_parser": False})
+    )
+    sid1 = json.loads(raw1)["session_id"]
+    sid2 = json.loads(raw2)["session_id"]
+
+    shared_ev = {
+        "evidence_id": "E0001",
+        "citing_paper_id": "doi:10.1109/tpami.2025.3643619",
+        "citing_title": "Recent Advances in Discrete Speech Tokens",
+        "year": 2025,
+        "relations": ["method_use", "positive_evaluation"],
+        "verification": "fulltext",
+        "status": "verified",
+        "quote": "We adopt the method directly.",
+        "author_assessment": {
+            "is_high_impact_proxy": True,
+            "independence": {"category": "independent_external", "label_zh": "独立外部他引"},
+        },
+    }
+    (tmp_path / "runs" / sid1 / "evidence.json").write_text(
+        json.dumps({"evidence": [shared_ev]}, ensure_ascii=False), encoding="utf-8"
+    )
+    (tmp_path / "runs" / sid2 / "evidence.json").write_text(
+        json.dumps({"evidence": [{**shared_ev, "relations": ["extension"]}]}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    status, _, raw_cmp = asyncio.run(
+        asgi_request(app, "POST", "/api/compare", json_body={"session_ids": [sid1, sid2]})
+    )
+    assert status == 200
+    comp = json.loads(raw_cmp)["comparison"]
+    assert len(comp["axes"]) == 5
+    assert len(comp["scholars"]) == 2
+    assert all(0 <= v <= 100 for sc in comp["scholars"] for v in sc["scores"].values())
+    assert len(comp["shared_citing_papers"]) == 1
+    assert comp["shared_citing_papers"][0]["paper_id"] == "doi:10.1109/tpami.2025.3643619"
+    assert len(comp["shared_citing_papers"][0]["scholars"]) == 2
+
+
+def test_grounded_research_copilot_presets_quote_and_history(tmp_path: Path):
+    from src.config import AppConfig
+    from src.web.copilot import clear_copilot_history, read_copilot_history, run_session_copilot
+
+    sdir = tmp_path / "runs" / "ses_copilot_test"
+    sdir.mkdir(parents=True, exist_ok=True)
+
+    captured_messages: list[list[dict[str, str]]] = []
+
+    class StubCopilotLLM:
+        def __init__(self) -> None:
+            self.config = type("Cfg", (), {"model": "gemini-4-neon"})()
+
+        async def chat(self, messages, tools=None, **kwargs):
+            captured_messages.append(messages)
+            reply = (
+                "该方法在后续顶会工作中获得了实质采用与明确肯定 [E0001]，"
+                "另有文献仅指出高噪局限 [E0002]。此外未核查项如 [E9999] 不应编造。"
+            )
+            msg = type("Msg", (), {"content": reply})()
+            choice = type("Choice", (), {"message": msg})()
+            resp = type("Resp", (), {"choices": [choice]})()
+            return type(
+                "Call",
+                (),
+                {
+                    "response": resp,
+                    "request": {"model": "gemini-4-neon"},
+                    "duration_ms": 210,
+                    "usage": {"prompt_tokens": 300, "completion_tokens": 80, "total_tokens": 380},
+                },
+            )()
+
+    evidence = [
+        {
+            "evidence_id": "E0001",
+            "citing_title": "DiTAR",
+            "year": 2025,
+            "relations": ["method_use", "positive_evaluation"],
+            "verification": "fulltext",
+            "status": "verified",
+            "claim": "采用 F5-TTS 并肯定其高效",
+            "quote": "We adopt F5-TTS directly and observe strong naturalness.",
+        },
+        {
+            "evidence_id": "E0002",
+            "citing_title": "NoisySpeech",
+            "year": 2025,
+            "relations": ["limitation"],
+            "verification": "fulltext",
+            "status": "verified",
+            "claim": "指出高噪环境下的性能下降",
+            "quote": "Performance degrades under heavy background noise.",
+        },
+    ]
+
+    res = asyncio.run(
+        run_session_copilot(
+            session_dir=sdir,
+            session_id="ses_copilot_test",
+            config=AppConfig(),
+            question="请结合引用片段展开说说具体性能提升",
+            quoted_text="直接采用了该方法并报告性能提升",
+            preset=None,
+            request={"scholar": {"name": "Xie Chen"}},
+            status={"selected_scholar": {"name": "Xie Chen"}},
+            citations={"works": [{"target_paper_id": "doi:10.1/t", "target_title": "F5-TTS", "year": 2024}]},
+            evidence=evidence,
+            ecosystem=[],
+            report_md="# 报告正文",
+            llm_client=StubCopilotLLM(),  # type: ignore[arg-type]
+        )
+    )
+    assert res["model"] == "gemini-4-neon"
+    assert res["reply"]["cited_eids"] == ["E0001", "E0002"]
+    assert res["reply"]["unknown_eids"] == ["E9999"]
+    assert "直接采用了该方法并报告性能提升" in captured_messages[0][-1]["content"]
+    assert len(read_copilot_history(sdir)) == 2
+
+    # Second turn via one-click preset retains multi-turn history
+    res2 = asyncio.run(
+        run_session_copilot(
+            session_dir=sdir,
+            session_id="ses_copilot_test",
+            config=AppConfig(),
+            question="",
+            preset="grant_summary",
+            request={"scholar": {"name": "Xie Chen"}},
+            status={"selected_scholar": {"name": "Xie Chen"}},
+            citations={"works": []},
+            evidence=evidence,
+            ecosystem=[],
+            report_md="# 报告正文",
+            llm_client=StubCopilotLLM(),  # type: ignore[arg-type]
+        )
+    )
+    assert len(res2["messages"]) == 4
+    assert len(captured_messages[1]) == 4  # system + prior user + prior assistant + new user
+
+    clear_copilot_history(sdir)
+    assert read_copilot_history(sdir) == []

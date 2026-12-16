@@ -94,6 +94,8 @@ class Scope(StrictModel):
     triage_top_k: int = Field(default=20, ge=1, le=100)
     work_author_role_policy: Literal["plan_c", "include_corresponding", "any"] = "plan_c"
     include_ecosystem: bool = False
+    enable_independence_audit: bool = False
+    enable_critic_review: bool = False
 
     @model_validator(mode="after")
     def _check_years(self) -> "Scope":

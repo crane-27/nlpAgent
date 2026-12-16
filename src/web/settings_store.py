@@ -19,7 +19,7 @@ from ..core.session import atomic_write_text
 
 SECRETS_FILE = ".citeagent.secrets.json"
 MODELS_FILE = ".citeagent.models.json"
-TASK_MODEL_ROLES = ("research", "report", "parser")
+TASK_MODEL_ROLES = ("research", "report", "critic", "parser")
 VALID_EFFORTS = {None, "", "low", "medium", "high", "xhigh"}
 _PROFILE_ID_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
@@ -281,6 +281,13 @@ class SettingsStore:
             else research_cfg
         )
 
+        critic_pid = task_models.get("critic")
+        critic_cfg = (
+            self.resolve_app_config(model_id=critic_pid)
+            if critic_pid
+            else report_cfg
+        )
+
         parser_pid = task_models.get("parser")
         parser_cfg = (
             self.resolve_app_config(model_id=parser_pid)
@@ -291,6 +298,7 @@ class SettingsStore:
         return {
             "research": research_cfg,
             "report": report_cfg,
+            "critic": critic_cfg,
             "parser": parser_cfg,
         }
 
@@ -437,6 +445,8 @@ class SettingsStore:
             "triage_top_k": 10,
             "work_author_role_policy": "plan_c",
             "include_ecosystem": True,
+            "enable_independence_audit": False,
+            "enable_critic_review": False,
             "max_wall_minutes": 360,
             "max_llm_calls": 1000,
             "max_llm_tokens": 100_000_000,

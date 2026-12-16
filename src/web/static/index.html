@@ -38,6 +38,14 @@
         <input type="text" id="historySearch" placeholder="搜索历史学者或会话..." autocomplete="off" />
       </div>
 
+      <div class="sidebar-nav-section">
+        <button type="button" class="sidebar-nav-item" id="btnOpenCompare" title="对比多位学者的五维影响力雷达图与交叉共引">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 21 8.5 17.5 19.5 6.5 19.5 3 8.5 12 2"/><circle cx="12" cy="12" r="2.2"/></svg>
+          <span>多学者横向对比</span>
+          <span class="sidebar-nav-badge">雷达图</span>
+        </button>
+      </div>
+
       <div class="sidebar-projects-head">
         <span>项目文件夹</span>
         <button type="button" class="mini-action-btn" id="btnCreateProject" title="新建项目文件夹">+ 新建</button>
@@ -98,6 +106,7 @@
             <span id="topbarModelName">未配置模型</span>
           </button>
           <button type="button" class="ghost-btn hidden" id="btnStopRun">停止调研</button>
+          <button type="button" class="ghost-btn copilot-trigger-btn hidden" id="btnOpenCopilot" title="打开右侧科研追问与材料转化侧边栏">💬 科研追问</button>
           <div class="export-menu-wrap hidden" id="exportWrap">
             <button type="button" class="ghost-btn" id="btnExportToggle">导出 ▾</button>
             <div class="dropdown-menu hidden" id="exportMenu">
@@ -147,6 +156,16 @@
                 </label>
                 <label>关注方向（逗号分隔）<input type="text" id="optFocus" placeholder="语音合成, 方法采用" /></label>
                 <label class="adv-span2">可选关注引用者/机构名单（逗号分隔）<input type="text" id="optWatchlist" placeholder="ACL Fellow, Stanford University" /></label>
+                <div class="adv-span2 adv-toggles-row">
+                  <label class="adv-toggle-pill">
+                    <input type="checkbox" id="optIndependenceAudit" />
+                    <span>🛡️ 独立外部他引去偏（区分自引/合作者/独立他引）</span>
+                  </label>
+                  <label class="adv-toggle-pill">
+                    <input type="checkbox" id="optCriticReview" />
+                    <span>⚔️ 红蓝对抗审稿人 Agent（复核防过度拔高）</span>
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -309,6 +328,7 @@
                   <div class="workspace-tabs" role="tablist">
                     <button type="button" class="tab-btn active" data-tab="report">📄 调研报告</button>
                     <button type="button" class="tab-btn" data-tab="graph">📊 总览与关系图谱</button>
+                    <button type="button" class="tab-btn" data-tab="timeline">⏳ 演化时间轴</button>
                     <button type="button" class="tab-btn" data-tab="ecosystem">🌐 开源生态</button>
                     <button type="button" class="tab-btn" data-tab="evidence">🧾 证据表与评测</button>
                   </div>
@@ -331,6 +351,7 @@
                           <option value="all">显示全部引用</option>
                           <option value="positive">仅实质性正向</option>
                           <option value="high_impact">仅高影响力/已核验头衔</option>
+                          <option value="independent_external">仅独立外部他引</option>
                         </select>
                       </div>
                       <div class="graph-controls-right">
@@ -366,7 +387,49 @@
                     <div class="works-overview-grid" id="worksOverviewGrid"></div>
                   </div>
 
-                  <!-- Tab 3: Open-Source Ecosystem -->
+                  <!-- Tab 3: Three-Track Academic -> Open-Source -> Industrial Evolution Timeline -->
+                  <div class="tab-panel" id="tab-timeline">
+                    <div class="timeline-toolbar">
+                      <div class="timeline-controls-left">
+                        <select id="timelineWorkFilter" class="compact-select" aria-label="按代表作筛选">
+                          <option value="all">全部代表作</option>
+                        </select>
+                        <div class="segmented-switch" role="group" aria-label="时间轴过滤">
+                          <button type="button" class="seg-btn active" data-tl-filter="core">核心里程碑</button>
+                          <button type="button" class="seg-btn" data-tl-filter="all">全部事件</button>
+                          <button type="button" class="seg-btn" data-tl-filter="academic">仅学术</button>
+                          <button type="button" class="seg-btn" data-tl-filter="eco">开源与工业</button>
+                        </div>
+                      </div>
+                      <div class="timeline-controls-right">
+                        <span class="tl-stage-pill" id="timelineStagePill"></span>
+                        <button type="button" class="ghost-btn" id="btnExportTimelineSvg" title="导出高清矢量时间轴 SVG 用于论文或 PPT">导出 SVG</button>
+                      </div>
+                    </div>
+
+                    <div class="tl-overview-strip" id="timelineOverviewStrip"></div>
+                    <div class="tl-trend-card hidden" id="timelineTrendCard">
+                      <div class="tl-trend-head">
+                        <strong>年度影响力扩散节奏（学术 → 开源 → 工业）</strong>
+                        <div class="tl-trend-legend">
+                          <span><i class="dot dot-pos"></i>学术正向</span>
+                          <span><i class="dot dot-bg"></i>背景/参考</span>
+                          <span><i class="dot dot-star"></i>开源社区</span>
+                          <span><i class="dot dot-ind"></i>工业落地</span>
+                        </div>
+                      </div>
+                      <div class="tl-trend-chart" id="timelineTrendChart"></div>
+                    </div>
+
+                    <div class="tl-swimlane-shell" id="timelineSwimlaneShell">
+                      <div class="tl-swimlane-scroll" id="timelineSwimlaneScroll">
+                        <div class="tl-swimlane" id="timelineSwimlane"></div>
+                      </div>
+                      <div class="graph-hint">点击任意学术里程碑卡片即刻打开右侧原文溯源 · 点击开源/工业卡片直达仓库 · 支持左右滑动查看各年份演化</div>
+                    </div>
+                  </div>
+
+                  <!-- Tab 4: Open-Source Ecosystem -->
                   <div class="tab-panel" id="tab-ecosystem">
                     <div id="ecosystemContent"></div>
                   </div>
@@ -418,14 +481,161 @@
           <!-- Inline Side-Chat Evidence Provenance Pane (no modal overlay) -->
           <aside class="evidence-sidepane hidden" id="evidenceDrawer" aria-label="原文证据溯源">
             <div class="drawer-head">
-              <div>
-                <div class="drawer-eyebrow">原文证据溯源</div>
-                <h2 id="drawerTitle">E0001</h2>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" class="mini-action-btn hidden" id="btnBackToCopilot" title="返回科研追问侧边栏">← 追问</button>
+                <div>
+                  <div class="drawer-eyebrow">原文证据溯源</div>
+                  <h2 id="drawerTitle">E0001</h2>
+                </div>
               </div>
               <button type="button" class="icon-btn" id="btnCloseDrawer" aria-label="关闭">✕</button>
             </div>
             <div class="drawer-body" id="drawerBody"></div>
           </aside>
+
+          <!-- Inline Codex-style Minimalist Grounded Research Side Chat -->
+          <aside class="copilot-sidepane hidden" id="copilotDrawer" aria-label="科研追问">
+            <div class="copilot-head">
+              <span class="copilot-head-title">科研追问</span>
+              <div class="copilot-head-actions">
+                <button type="button" class="icon-btn" id="btnClearCopilot" title="新对话 / 清空" aria-label="清空对话">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                </button>
+                <button type="button" class="icon-btn" id="btnCloseCopilot" title="关闭" aria-label="关闭追问">✕</button>
+              </div>
+            </div>
+            <div class="copilot-messages" id="copilotMessages"></div>
+            <div class="copilot-footer">
+              <form class="copilot-composer" id="copilotForm">
+                <div class="copilot-quote-bar hidden" id="copilotQuoteBar">
+                  <span class="copilot-quote-ico" aria-hidden="true">↳</span>
+                  <div class="copilot-quote-text" id="copilotQuoteText"></div>
+                  <button type="button" class="copilot-quote-clear" id="btnClearCopilotQuote" aria-label="移除引用">✕</button>
+                </div>
+                <textarea id="copilotInput" rows="2" placeholder="针对报告追问，或划选左侧文本引用…"></textarea>
+                <div class="copilot-composer-bar">
+                  <div class="codex-picker-wrap copilot-picker-wrap" id="copilotPickerWrap">
+                    <button type="button" class="codex-pill-btn copilot-pill-btn" id="btnCopilotPicker" title="切换追问模型与推理强度">
+                      <span class="codex-pill-model" id="copilotPillModel">选择模型</span>
+                      <span class="codex-pill-effort" id="copilotPillEffort">默认</span>
+                    </button>
+
+                    <div class="codex-popover copilot-popover hidden" id="copilotPopover" role="dialog" aria-label="追问模型与推理强度">
+                      <div class="codex-view" id="copilotViewEffort">
+                        <div class="codex-head">
+                          <button type="button" class="codex-icon-btn" id="btnCopilotFast" title="快速模式（低推理）" aria-label="快速模式">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                          </button>
+                          <div class="codex-center">
+                            <div class="codex-effort-title" id="copilotEffortTitle">默认</div>
+                            <button type="button" class="codex-model-link" id="btnCopilotShowModels">
+                              <span id="copilotModelSubLabel">未配置模型</span>
+                              <span class="codex-chevron">›</span>
+                            </button>
+                          </div>
+                          <button type="button" class="codex-icon-btn" id="btnCopilotReset" title="重置为默认推理强度" aria-label="重置推理强度">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                          </button>
+                        </div>
+                        <div class="codex-slider-shell">
+                          <div class="codex-slider-track" id="copilotSliderTrack" role="slider" tabindex="0" aria-label="追问推理强度" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                            <div class="codex-slider-fill" id="copilotSliderFill"></div>
+                            <div class="codex-slider-stops" id="copilotSliderStops">
+                              <span class="codex-stop" data-stop="0" title="默认"></span>
+                              <span class="codex-stop" data-stop="1" title="低"></span>
+                              <span class="codex-stop" data-stop="2" title="中"></span>
+                              <span class="codex-stop" data-stop="3" title="高"></span>
+                              <span class="codex-stop" data-stop="4" title="极高"></span>
+                            </div>
+                            <div class="codex-slider-thumb" id="copilotSliderThumb"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="codex-view hidden" id="copilotViewModels">
+                        <div class="codex-subhead">
+                          <button type="button" class="codex-back-btn" id="btnCopilotBack">‹ 返回</button>
+                          <span class="codex-subhead-title">选择追问模型</span>
+                        </div>
+                        <div class="codex-model-list" id="copilotModelList"></div>
+                        <div class="popover-divider"></div>
+                        <button type="button" class="popover-manage-btn" id="btnCopilotManageModels">⚙ 新增或管理多个模型…</button>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="submit" class="send-btn copilot-send-btn" id="btnSendCopilot" aria-label="发送追问">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <!-- Multi-Scholar Horizontal Comparison & Radar Dashboard -->
+      <main class="compare-view hidden" id="compareView">
+        <div class="compare-scroll">
+          <div class="compare-container">
+            <div class="compare-hero-bar">
+              <div>
+                <h2 class="compare-title">多学者横向影响力对标看板</h2>
+                <p class="compare-sub">零额外 API 费用 · 复用已有调研数据生成 5 维雷达图、引用结构对标与交叉共引论文发现</p>
+              </div>
+              <div class="compare-hero-actions">
+                <button type="button" class="ghost-btn" id="btnExportRadarSvg">导出雷达图 SVG</button>
+                <button type="button" class="primary-btn" id="btnRunCompare">生成对比看板</button>
+              </div>
+            </div>
+
+            <div class="compare-picker-card">
+              <div class="compare-picker-head">
+                <strong>选择要对比的历史调研会话（勾选 2–4 位学者）</strong>
+                <span class="compare-picker-hint" id="compareSelectedCount">已选 0 / 4</span>
+              </div>
+              <div class="compare-session-chips" id="compareSessionChips"></div>
+            </div>
+
+            <div class="compare-results hidden" id="compareResults">
+              <div class="compare-top-grid">
+                <section class="compare-radar-card">
+                  <div class="compare-card-head">
+                    <strong>五维学术与生态影响力雷达图</strong>
+                    <span class="compare-card-sub">0–100 标准化综合分 · 悬停顶点查看明细</span>
+                  </div>
+                  <div class="radar-stage-wrap" id="radarStageWrap">
+                    <div class="radar-stage" id="radarStage"></div>
+                    <div class="radar-tooltip hidden" id="radarTooltip"></div>
+                  </div>
+                  <div class="radar-legend" id="radarLegend"></div>
+                </section>
+
+                <section class="compare-summary-card">
+                  <div class="compare-card-head">
+                    <strong>学者核心指标横向对标</strong>
+                    <span class="compare-card-sub">按综合指数与实质贡献对照</span>
+                  </div>
+                  <div class="compare-scholar-cards" id="compareScholarCards"></div>
+                </section>
+              </div>
+
+              <section class="compare-section-card">
+                <div class="compare-card-head">
+                  <strong>七类引用关系结构对比</strong>
+                  <span class="compare-card-sub">正面评价 / 方法扩展 / 方法采用 / 仅数据复用 / 局限讨论 / 背景提及 / 待核</span>
+                </div>
+                <div class="compare-dist-rows" id="compareDistRows"></div>
+              </section>
+
+              <section class="compare-section-card">
+                <div class="compare-card-head">
+                  <strong>交叉共引论文发现（Shared Citing Papers）</strong>
+                  <span class="compare-card-sub">同时引用了多位被对比学者代表作的桥梁文献</span>
+                </div>
+                <div class="compare-shared-list" id="compareSharedList"></div>
+              </section>
+            </div>
+          </div>
         </div>
       </main>
     </div>
@@ -511,6 +721,10 @@
               <label class="field">
                 <span>调研报告撰写（WRITING_REPORT）</span>
                 <select id="setTaskReport"></select>
+              </label>
+              <label class="field">
+                <span>红蓝对抗审稿人（Critic）</span>
+                <select id="setTaskCritic"></select>
               </label>
               <label class="field">
                 <span>自然语言意图解析（Parser）</span>
@@ -621,6 +835,22 @@
             <label class="toggle-field" style="align-self:end;padding-bottom:8px;">
               <input type="checkbox" id="setDefIncludeEco" />
               <span>新会话默认开启开源生态分析</span>
+            </label>
+          </div>
+          <div class="source-switches-grid" style="margin:2px 0 12px;">
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>默认启用独立外部他引去偏</strong>
+                <span>自动标注自引 / 合作者与同机构 / 独立外部他引</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setDefIndependenceAudit" />
+            </label>
+            <label class="switch-card">
+              <div class="switch-card-text">
+                <strong>默认启用红蓝对抗审稿人 Agent</strong>
+                <span>独立复核正向证据，拦截并保守降级过度拔高</span>
+              </div>
+              <input type="checkbox" class="switch-input" id="setDefCriticReview" />
             </label>
           </div>
           <div class="field-row">
@@ -806,6 +1036,9 @@
       </div>
     </form>
   </div>
+
+  <!-- ChatGPT-style Floating Selection Quote Pill inside Report -->
+  <button type="button" class="report-quote-pill hidden" id="reportQuoteBtn">💬 引用追问</button>
 
   <!-- Subtle In-Page Status Pill -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>

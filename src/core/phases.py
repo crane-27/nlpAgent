@@ -811,6 +811,7 @@ class SelectingWorksPhase:
                     "citation_count": citation_count,
                     "author_position": work.get("author_position"),
                     "is_corresponding": work.get("is_corresponding"),
+                    "target_authors": work.get("authors") or [],
                     "total": 0,
                     "scanned": 0,
                     "returned": 0,
@@ -1253,6 +1254,155 @@ def _impact_pool(
     return ordered[:pool_size]
 
 
+def _collect_target_network(ctx: PhaseContext) -> dict[str, set[str]]:
+    """Build target scholar IDs, names, co-author IDs, and institutions for independence audit."""
+    target_ids: set[str] = set()
+    target_names: set[str] = set()
+    coauthor_ids: set[str] = set()
+    target_insts: set[str] = set()
+
+    selected = ctx.selected_scholar or ctx.status.selected_scholar
+    if selected is not None:
+        cid = _canonical_author_id(selected.author_id)
+        if cid:
+            target_ids.add(cid)
+        nm = normalize_title(selected.name)
+        if nm:
+            target_names.add(nm)
+        for aff in selected.affiliations or []:
+            na = normalize_title(aff)
+            if na and len(na) >= 3:
+                target_insts.add(na)
+
+    req_scholar = getattr(getattr(ctx, "request", None), "scholar", None)
+    if req_scholar is not None:
+        nm = normalize_title(getattr(req_scholar, "name", None))
+        if nm:
+            target_names.add(nm)
+        for alias in getattr(req_scholar, "aliases", None) or []:
+            na = normalize_title(alias)
+            if na:
+                target_names.add(na)
+        aff = normalize_title(getattr(req_scholar, "affiliation", None))
+        if aff and len(aff) >= 3:
+            target_insts.add(aff)
+
+    for work in ctx.citations.get("works") or []:
+        if not isinstance(work, dict):
+            continue
+        for author in work.get("target_authors") or []:
+            if not isinstance(author, dict):
+                continue
+            aid = _canonical_author_id(author.get("author_id"))
+            if aid and aid not in target_ids:
+                coauthor_ids.add(aid)
+            if aid in target_ids:
+                for inst in author.get("institutions") or []:
+                    ni = normalize_title(inst)
+                    if ni and len(ni) >= 3:
+                        target_insts.add(ni)
+
+    return {
+        "target_ids": target_ids,
+        "target_names": target_names,
+        "coauthor_ids": coauthor_ids,
+        "target_insts": target_insts,
+    }
+
+
+def _classify_citation_independence(
+    candidate: dict[str, Any],
+    importance: Mapping[str, Any],
+    network: Mapping[str, set[str]],
+) -> dict[str, Any]:
+    """Classify a citing work into self_citation / coauthor_or_same_inst / independent_external."""
+    citing = _candidate_citing(candidate)
+    raw_authors: list[dict[str, Any]] = []
+    if isinstance(citing.get("authors"), list):
+        raw_authors.extend(a for a in citing["authors"] if isinstance(a, dict))
+    if isinstance(importance.get("authors"), list):
+        raw_authors.extend(a for a in importance["authors"] if isinstance(a, dict))
+
+    target_ids = network.get("target_ids") or set()
+    target_names = network.get("target_names") or set()
+    coauthor_ids = network.get("coauthor_ids") or set()
+    target_insts = network.get("target_insts") or set()
+
+    for a in raw_authors:
+        aid = _canonical_author_id(a.get("author_id"))
+        nm = normalize_title(a.get("name"))
+        if (aid and aid in target_ids) or (nm and nm in target_names):
+            return {
+                "category": "self_citation",
+                "label_zh": "自引",
+                "reason_zh": f"目标学者本人（{a.get('name') or aid}）出现在引用论文作者列表中",
+            }
+
+    for a in raw_authors:
+        aid = _canonical_author_id(a.get("author_id"))
+        if aid and aid in coauthor_ids:
+            return {
+                "category": "coauthor_or_same_inst",
+                "label_zh": "合作者/同机构引用",
+                "reason_zh": f"引用作者包含代表作历史合作者（{a.get('name') or aid}）",
+            }
+
+    if target_insts:
+        for a in raw_authors:
+            insts = list(a.get("institutions") or []) + list(a.get("affiliations") or [])
+            for inst in insts:
+                ni = normalize_title(inst)
+                if not ni or len(ni) < 3:
+                    continue
+                if any(ni == ti or ni in ti or ti in ni for ti in target_insts):
+                    return {
+                        "category": "coauthor_or_same_inst",
+                        "label_zh": "合作者/同机构引用",
+                        "reason_zh": f"引用作者与目标学者存在相同机构（{inst}）",
+                    }
+
+    return {
+        "category": "independent_external",
+        "label_zh": "独立外部他引",
+        "reason_zh": "非自引、无历史共著者且所属机构独立",
+    }
+
+
+def _enrich_independence_if_enabled(ctx: PhaseContext, pool: list[dict[str, Any]]) -> None:
+    scope = getattr(getattr(ctx, "request", None), "scope", None)
+    if not (scope and getattr(scope, "enable_independence_audit", False)):
+        return
+    network = _collect_target_network(ctx)
+    counts = {
+        "independent_external": 0,
+        "coauthor_or_same_inst": 0,
+        "self_citation": 0,
+    }
+    for candidate in pool:
+        imp = candidate.get("importance")
+        if not isinstance(imp, dict):
+            imp = {}
+            candidate["importance"] = imp
+        ind = _classify_citation_independence(candidate, imp, network)
+        imp["independence"] = ind
+        cat = ind["category"]
+        if cat in counts:
+            counts[cat] += 1
+    coverage = ctx.citations.setdefault("coverage", {})
+    coverage["independence_audit_enabled"] = True
+    coverage["independence_summary"] = counts
+    ctx.store.append_event(
+        {
+            "type": "independence_audit",
+            "counts": counts,
+            "message": (
+                f"完成独立他引去偏：独立外部他引 {counts['independent_external']} 篇 · "
+                f"合作/同机构 {counts['coauthor_or_same_inst']} 篇 · 自引 {counts['self_citation']} 篇"
+            ),
+        }
+    )
+
+
 class EnrichingImpactPhase:
     phase = Phase.ENRICHING_IMPACT
     allowed_tools: set[str] = set()
@@ -1315,6 +1465,8 @@ class EnrichingImpactPhase:
 
         for candidate in pool:
             candidate["importance"] = _build_importance(ctx, candidate, metrics_by_id)
+
+        _enrich_independence_if_enabled(ctx, pool)
 
         coverage = ctx.citations.setdefault("coverage", {})
         coverage["impact_enriched"] = sum(
@@ -1973,10 +2125,198 @@ class RecordingEvidencePhase:
             allowed_tools=self.allowed_tools,
         )
         self._backfill_author_assessment(ctx)
+        if getattr(getattr(ctx, "request", None), "scope", None) and getattr(
+            ctx.request.scope, "enable_critic_review", False
+        ):
+            await self._run_skeptic_critic(ctx)
         self._update_evidence_count(ctx)
         ctx.write_citations()
         ctx.save_status()
         return PhaseOutcome.advance(Phase.WRITING_REPORT, "evidence recorded")
+
+    async def _run_skeptic_critic(self, ctx: PhaseContext) -> None:
+        """Optional adversarial reviewer agent auditing positive claims against verbatim quotes."""
+        path = ctx.store.root / "evidence.json"
+        if not path.exists():
+            return
+        try:
+            document = ctx.store.read_document("evidence.json")
+        except CiteAgentError:
+            return
+        evidence = document.get("evidence") if isinstance(document, dict) else None
+        if not isinstance(evidence, list):
+            return
+
+        positive_items = [
+            item
+            for item in evidence
+            if isinstance(item, dict)
+            and str(item.get("status") or "").lower() == EvidenceStatus.VERIFIED.value
+            and (set(str(r) for r in (item.get("relations") or [])) & POSITIVE_RELATIONS)
+        ]
+        if not positive_items:
+            return
+
+        critic_llm = (
+            ctx.extra_llms.get("critic")
+            or ctx.phase_llms.get(Phase.WRITING_REPORT)
+            or ctx.llm
+        )
+        if critic_llm is None or not hasattr(critic_llm, "chat"):
+            return
+
+        critic_model = str(getattr(getattr(critic_llm, "config", None), "model", "") or "")
+        review_payload = [
+            {
+                "evidence_id": item.get("evidence_id"),
+                "target_title": item.get("target_title") or _get_nested(item, "target", "title"),
+                "citing_title": item.get("citing_title") or _get_nested(item, "citing", "title"),
+                "relations": item.get("relations") or [],
+                "verification": item.get("verification"),
+                "claim_zh": item.get("claim_zh") or item.get("claim"),
+                "quote": item.get("quote") or "",
+            }
+            for item in positive_items[:20]
+        ]
+
+        system_prompt = (
+            "你是一名严苛、客观的学术期刊审稿人（Skeptic Critic Agent），负责对主智能体标记为"
+            "「实质性正向（positive_evaluation / method_use / extension）」的引用证据进行红蓝对抗复核。\n"
+            "复核准则：\n"
+            "1. 严格逐字核对 quote 原文是否真的支撑 claim_zh 与所标 relations；\n"
+            "2. 仅作为 Related Work 泛泛列举或普通基线对比 -> 应降级为 ['background']；\n"
+            "3. 仅复用了目标论文的数据集/评测集而未采用其核心方法 -> 应降级为 ['data_reuse']；\n"
+            "4. 仅采用了方法但原文无明确赞扬 -> 若误标 positive_evaluation，应去掉 positive_evaluation，保留 ['method_use']；\n"
+            "5. 原文明确指出不足/性能退化 -> 应降级为 ['limitation']；\n"
+            "6. 若 quote 确实充分支撑原标注，请判定 uphold，切勿吹毛求疵。\n"
+            "请只输出严格 JSON（不要 Markdown 代码块）：\n"
+            '{"reviews":[{"evidence_id":"E0001","verdict":"uphold"|"downgrade",'
+            '"suggested_relations":["background"],"reason_zh":"简明中文理由"}]}'
+        )
+        user_prompt = "请逐条审校以下正向引用证据：\n" + json_dumps(review_payload, pretty=True)
+
+        try:
+            call = await critic_llm.chat(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                tools=None,
+            )
+            ctx.store.append_event(
+                {
+                    "type": "llm_call",
+                    "model": critic_model or (call.request or {}).get("model"),
+                    "duration_ms": call.duration_ms,
+                    "usage": call.usage,
+                    "finish_reason": "stop",
+                    "role": "skeptic_critic",
+                }
+            )
+            raw_text = ""
+            if getattr(call, "response", None) and getattr(call.response, "choices", None):
+                raw_text = str(call.response.choices[0].message.content or "")
+            parsed = parse_json_object(raw_text)
+        except Exception as exc:  # noqa: BLE001 - optional critic must never fail the session
+            ctx.store.append_event(
+                {
+                    "type": "warning",
+                    "code": "CRITIC_REVIEW_SKIPPED",
+                    "message": f"红蓝审稿人复核跳过: {exc}",
+                }
+            )
+            return
+
+        reviews = parsed.get("reviews") if isinstance(parsed, dict) else None
+        if not isinstance(reviews, list):
+            return
+
+        valid_concrete = {
+            "positive_evaluation",
+            "method_use",
+            "extension",
+            "data_reuse",
+            "background",
+            "limitation",
+        }
+        by_id = {
+            str(item.get("evidence_id")): item
+            for item in evidence
+            if isinstance(item, dict) and item.get("evidence_id")
+        }
+        reviewed_cnt = 0
+        downgraded_cnt = 0
+        downgraded_ids: list[str] = []
+
+        for rev in reviews:
+            if not isinstance(rev, dict):
+                continue
+            eid = str(rev.get("evidence_id") or "").strip()
+            item = by_id.get(eid)
+            if item is None:
+                continue
+            verdict = str(rev.get("verdict") or "uphold").strip().lower()
+            reason_zh = str(rev.get("reason_zh") or "").strip()
+            reviewed_cnt += 1
+            orig_rels = [str(r) for r in (item.get("relations") or [])]
+
+            if verdict == "downgrade":
+                raw_sugg = rev.get("suggested_relations")
+                sugg = (
+                    [str(r).strip().lower() for r in raw_sugg if str(r).strip().lower() in valid_concrete]
+                    if isinstance(raw_sugg, list)
+                    else []
+                )
+                # Reject conflicting positive_evaluation + limitation combinations
+                if "positive_evaluation" in sugg and "limitation" in sugg:
+                    sugg = [r for r in sugg if r != "positive_evaluation"]
+                if sugg and set(sugg) != set(orig_rels):
+                    item["relations"] = list(dict.fromkeys(sugg))
+                    item["critic_review"] = {
+                        "verdict": "downgrade",
+                        "original_relations": orig_rels,
+                        "revised_relations": item["relations"],
+                        "reason_zh": reason_zh or "经审稿人复核，原文不足以支撑原正向标注，已保守降级。",
+                        "critic_model": critic_model,
+                    }
+                    downgraded_cnt += 1
+                    downgraded_ids.append(eid)
+                    continue
+
+            item["critic_review"] = {
+                "verdict": "uphold",
+                "original_relations": orig_rels,
+                "reason_zh": reason_zh or "原文充分支撑原正向标注。",
+                "critic_model": critic_model,
+            }
+
+        critic_summary = {
+            "enabled": True,
+            "critic_model": critic_model,
+            "reviewed_positive_count": reviewed_cnt,
+            "downgraded_count": downgraded_cnt,
+            "downgraded_ids": downgraded_ids,
+        }
+        document["critic_summary"] = critic_summary
+        ctx.store.write_document("evidence.json", document)
+        ctx.citations.setdefault("coverage", {})["critic_summary"] = critic_summary
+        ctx.store.append_event(
+            {
+                "type": "critic_review",
+                "critic_model": critic_model,
+                "reviewed_count": reviewed_cnt,
+                "downgraded_count": downgraded_cnt,
+                "downgraded_ids": downgraded_ids,
+                "message": (
+                    f"红蓝对抗审稿人（{critic_model or 'Critic'}）复核 {reviewed_cnt} 条正向证据，"
+                    + (
+                        f"拦截并保守降级 {downgraded_cnt} 条过度拔高引文（{', '.join(downgraded_ids)}）"
+                        if downgraded_cnt
+                        else "全部通过复核，未发现过度拔高"
+                    )
+                ),
+            }
+        )
 
     def _backfill_author_assessment(self, ctx: PhaseContext) -> None:
         """Overwrite each evidence item with the current candidate importance."""
@@ -2112,6 +2452,19 @@ class WritingReportPhase:
             if ecosystem_items
             else ""
         )
+        cov_meta = ctx.citations.get("coverage") if isinstance(ctx.citations.get("coverage"), dict) else {}
+        audit_notes = []
+        if cov_meta.get("independence_audit_enabled") and isinstance(cov_meta.get("independence_summary"), dict):
+            audit_notes.append(
+                "已启用独立外部他引去偏统计（请在第 3 节摘要与第 5 节客观汇报独立外部他引 vs 合作/同机构引用 vs 自引分布）：\n"
+                + json_dumps(cov_meta["independence_summary"], pretty=True)
+            )
+        if isinstance(cov_meta.get("critic_summary"), dict) and cov_meta["critic_summary"].get("enabled"):
+            audit_notes.append(
+                "已启用红蓝对抗审稿人 Agent 交叉复核（请在第 5 节简明说明复核条数与拦截降级情况）：\n"
+                + json_dumps(cov_meta["critic_summary"], pretty=True)
+            )
+        audit_block = ("\n\n" + "\n".join(audit_notes)) if audit_notes else ""
         user_prompt = (
             f"session_id: {ctx.store.session_id}\n"
             "数据源模式与配置：\n"
@@ -2137,6 +2490,7 @@ class WritingReportPhase:
             + "\n代表作与覆盖统计：\n"
             + json_dumps(work_summary, pretty=True)
             + eco_block
+            + audit_block
             + "\n\n可用证据：\n"
             + json_dumps(evidence_summary, pretty=True)
             + "\n\n写作要求提醒：\n"
