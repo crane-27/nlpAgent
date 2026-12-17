@@ -1,6 +1,7 @@
 refs
 cache
 runs
+records
 
 *pycache*
 *pytest*
@@ -11,3 +12,4 @@ config.local.json
 .citeagent.models.json
 .citeagent.projects.json
 *.pdf
+
