@@ -1,0 +1,17 @@
+{
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "max_works": 2,
+    "max_citations_per_work": 4,
+    "max_fulltexts": 3,
+    "triage_top_k": 3
+  },
+  "budget": {
+    "max_wall_minutes": 25,
+    "max_llm_calls": 45,
+    "max_llm_tokens": 4500000,
+    "max_tool_calls": 100,
+    "max_arxiv_requests": 20
+  }
+}

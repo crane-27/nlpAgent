@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "received_at": "2026-12-15T08:34:23.350Z",
+  "identity_mode": "directory",
+  "harness": "single",
+  "scholar": {
+    "name": "交大计算机 陈露",
+    "orcid": null,
+    "affiliation": null,
+    "homepage": null,
+    "aliases": []
+  },
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "target_paper_id": null,
+    "max_works": 2,
+    "max_citations_per_work": 4,
+    "max_fulltexts": 3,
+    "triage_top_k": 3
+  },
+  "budget": {
+    "max_wall_minutes": 25.0,
+    "max_llm_calls": 45,
+    "max_llm_tokens": 4500000,
+    "max_tool_calls": 100,
+    "max_triage_llm_calls": 30,
+    "max_s2_requests": 300,
+    "max_openalex_usd": 0.5,
+    "max_arxiv_requests": 20
+  }
+}
