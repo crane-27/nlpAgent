@@ -36,6 +36,7 @@ _KNOWN_AFFILIATIONS = (
     ("上海交通大学", "Shanghai Jiao Tong University"),
     ("上海交大", "Shanghai Jiao Tong University"),
     ("上交", "Shanghai Jiao Tong University"),
+    ("交大", "Shanghai Jiao Tong University"),
     ("清华大学", "Tsinghua University"),
     ("北京大学", "Peking University"),
     ("复旦大学", "Fudan University"),
@@ -50,6 +51,10 @@ _KNOWN_AFFILIATIONS = (
     ("Stanford University", "Stanford University"),
     ("MIT", "Massachusetts Institute of Technology"),
     ("CMU", "Carnegie Mellon University"),
+)
+
+_COMPUTER_SCIENCE_DEPARTMENT_RE = re.compile(
+    r"\s*计算机(?:科学(?:与(?:技术|工程))?)?(?:学院|学部|系)?"
 )
 
 _FOCUS_RE = re.compile(
@@ -120,10 +125,19 @@ def parse_prompt_heuristic(
     affiliation = None
     affiliation_raw = None
     for raw_key, canonical_aff in _KNOWN_AFFILIATIONS:
-        if raw_key.lower() in text.lower():
-            affiliation = canonical_aff
-            affiliation_raw = raw_key
-            break
+        match = re.search(re.escape(raw_key), text, re.IGNORECASE)
+        if not match:
+            continue
+        if raw_key == "交大" and re.search(
+            r"[\u4e00-\u9fff]$", _FILLER_RE.sub(" ", text[:match.start()])
+        ):
+            # Avoid interpreting a suffix of another university name as SJTU.
+            continue
+        department = _COMPUTER_SCIENCE_DEPARTMENT_RE.match(text, match.end())
+        end = department.end() if department else match.end()
+        affiliation = canonical_aff
+        affiliation_raw = text[match.start():end]
+        break
 
     name = _extract_name_heuristic(text, affiliation_raw)
 
