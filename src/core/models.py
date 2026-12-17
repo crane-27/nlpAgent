@@ -138,6 +138,7 @@ class SessionRequest(StrictModel):
     budget: Budget = Field(default_factory=Budget)
     focus: list[str] = Field(default_factory=list)
     watchlist: list[str] = Field(default_factory=list)
+    evidence_harness: Literal["staged", "generic", "single"] = "staged"
 
     @field_validator("focus", "watchlist", mode="before")
     @classmethod

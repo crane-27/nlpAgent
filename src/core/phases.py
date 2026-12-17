@@ -2412,20 +2412,7 @@ class RecordingEvidencePhase:
             extra_guidance += f"\n本次调研重点关注方向/问题：{json_dumps(focus)}"
         if watchlist:
             extra_guidance += f"\n可选关注引用者/机构名单：{json_dumps(watchlist)}"
-        user_prompt = (
-            f"session_id: {ctx.store.session_id}{extra_guidance}\n"
-            "以下是 triage 后进入核查的候选（target 表示被调研的代表作，citing 表示引用它的论文）：\n"
-            + json_dumps(summary, pretty=True)
-            + "\n\n每条候选已给出 record_sha256 / abstract_sha256 / text_sha256；"
-            "请按 verification 选择对应 hash。\n"
-            "对高指标或命中 watchlist 的引用论文，请主动调用 verify_scholar_prestige 核验作者头衔；"
-            "若正文引文简略请扩大 context_chars 扩读上下文。\n"
-            "仅 fulltext_allowed=true 时可以获取或检索全文，其他候选按摘要或元数据记录，区别获取失败和未尝试。仅处理本批候选。"
-            "参考文献条目不能证明正文用途。仅定位到文末条目时继续检索正文编号，仍无法确认时记为 metadata_only。"
-            "请重点深挖两类高价值证据（知名学者正向引用 + 明确正面评价/方法采用/扩展），确认正向后主动核验作者头衔；"
-            "泛泛背景提及与负向批评简明记录一条供规则过滤统计即可，不浪费步数。"
-            "核验头衔时只使用原始作者 ID 与对应姓名，不替作者推测 ORCID 或机构。"
-        )
+        user_prompt = self._candidate_prompt(ctx, summary, extra_guidance)
         loop = ToolLoop(
             llm=ctx.llm,
             mcp=ctx.mcp,
@@ -2442,6 +2429,22 @@ class RecordingEvidencePhase:
             system_prompt=self.system_prompt,
             user_prompt=user_prompt,
             allowed_tools=self.allowed_tools,
+        )
+
+    def _candidate_prompt(self, ctx: PhaseContext, summary: list[dict], extra_guidance: str) -> str:
+        return (
+            f"session_id: {ctx.store.session_id}{extra_guidance}\n"
+            "以下是 triage 后进入核查的候选（target 表示被调研的代表作，citing 表示引用它的论文）：\n"
+            + json_dumps(summary, pretty=True)
+            + "\n\n每条候选已给出 record_sha256 / abstract_sha256 / text_sha256；"
+            "请按 verification 选择对应 hash。\n"
+            "对高指标或命中 watchlist 的引用论文，请主动调用 verify_scholar_prestige 核验作者头衔；"
+            "若正文引文简略请扩大 context_chars 扩读上下文。\n"
+            "仅 fulltext_allowed=true 时可以获取或检索全文，其他候选按摘要或元数据记录，区别获取失败和未尝试。仅处理本批候选。"
+            "参考文献条目不能证明正文用途。仅定位到文末条目时继续检索正文编号，仍无法确认时记为 metadata_only。"
+            "请重点深挖两类高价值证据（知名学者正向引用 + 明确正面评价/方法采用/扩展），确认正向后主动核验作者头衔；"
+            "泛泛背景提及与负向批评简明记录一条供规则过滤统计即可，不浪费步数。"
+            "核验头衔时只使用原始作者 ID 与对应姓名，不替作者推测 ORCID 或机构。"
         )
 
     async def _run_skeptic_critic(self, ctx: PhaseContext) -> None:

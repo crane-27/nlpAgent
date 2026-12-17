@@ -1,0 +1,25 @@
+evidence_id,target_paper_id,target_title,citing_paper_id,citing_title,year,venue,relations,claim_zh,quote,page,section,verification,status,source_url,source_version,pdf_sha256,text_sha256,source_sha256,parser,parser_version,retrieved_at,author_name,author_is_high_impact,author_signals,author_h_index,author_cited_by_count,paper_cited_by_count,notes,author_role,notable_author,notable_author_role,author_honors,prestige_sources,fulltext_access
+E0001,doi:10.18653/v1/2020.acl-main.295,Relational Graph Attention Network for Aspect-based Sentiment Analysis,doi:10.1109/taslp.2020.3042009,Investigating Typed Syntactic Dependencies for Targeted Sentiment Classification Using Graph Attention Neural Network,2020,IEEE/ACM Transactions on Audio Speech and Language Processing,limitation,"该文在相关工作处把 R-GAT（Wang et al., 2020，即参考文献[44]）列为既有句法方法，并作负面对比：称其自身工作""不同于既有句法方法""，采用独立的结构编码器，而不是像[21]–[23]与[44]那样用句法结构去精炼上下文表示，并据此主张双编码器结构更易迁移、可减少自动句法树带来的误差传播。","we 1) exploit dependency relation
+information, which is proven to be useful by our work
+yet not investigated by
+[21]–[23]; 2) use an independent encoder for structure modeling instead of exploiting syntactic
+structures to reﬁne contextual representations [21]–[23], [44].",3,,fulltext,verified,https://arxiv.org/pdf/2002.09685,submitted,sha256:27f46d0b9d7d8f93a24af3fa422db87d958406114f01460b0145a32dd52eb114,sha256:4b46dac5f11c1a4c914eaaeeeb3d8a3491df3c7bdf6613d9e02f553ff2319aec,sha256:4b46dac5f11c1a4c914eaaeeeb3d8a3491df3c7bdf6613d9e02f553ff2319aec,pymupdf,2.2,2026-12-17T08:50:14.048Z,Xuefeng Bai,,,,,137,正文引用（非文末条目）：[44] 在 Related Work 中与 [21]-[23] 并列被引；该文未将 R-GAT 列入实验基线，仅用于设计差异对比。引用论文通讯作者 Yue Zhang 为高指标学者（h_index=98），已另行核验。,first,Yue Zhang,corresponding,,,acquired
+E0002,doi:10.18653/v1/d17-1155,Instance Weighting for Neural Machine Translation Domain Adaptation,doi:10.1609/aaai.v33i01.33017241,Better Fine-Tuning via Instance Weighting for Text Classification,2019,Proceedings of the AAAI Conference on Artificial Intelligence,background,"IW-Fit 在相关工作综述""NLP 中实例加权""这条线时，把目标论文（Wang et al., 2017b）作为神经机器翻译领域自适应中利用预训练语言模型为域外数据打分的代表性做法进行背景列举，以引出其对微调阶段动态实例加权的改进。","Neural ma-
+chine translation domain adaptation methods utilized a pre-
+trained language model (Wang et al., 2017b), or the sentence
+embedding from a machine translation model (Wang et al.,
+2017a), to score the out-domain data used for jointly train-
+ing with the in-domain data.",2,Related Work,fulltext,verified,https://ojs.aaai.org/index.php/AAAI/article/download/4709/4587,published,sha256:559084998fd47460ce827fda16f293dcd3e188a8cdec3bd25ee5e37186892404,sha256:b0af475e7d21ade20fd8f93fe55ea36951cc2b3e1bd22cc995f228b98bd4882d,sha256:b0af475e7d21ade20fd8f93fe55ea36951cc2b3e1bd22cc995f228b98bd4882d,pymupdf,2.2,2026-12-17T08:50:28.679Z,Zhi Wang,,,22,1703,13,"正文引用（Related Work, page 2）已核实；文末参考文献含完整条目。属列举式背景引用，无方法采用或评价，故未额外核验作者头衔。",first,Wei Bi,corresponding,,,acquired
+E0003,doi:10.18653/v1/d17-1155,Instance Weighting for Neural Machine Translation Domain Adaptation,doi:10.18653/v1/2021.findings-acl.209,WIND: Weighting Instances Differentially for Model-Agnostic Domain Adaptation,2021,Findings of the Association for Computational Linguistics: ACL (Findings of ACL),background,"WIND 在引言综述实例加权方法时，把目标论文（Wang et al., 2017）与 Jiang & Zhai、Gretton、Axelrod 等工作并列为使用人工设计度量计算实例权重的""常规方法""，作为背景对照，进而提出用元学习自动学习权重（摆脱人工设计度量）。","There are many instance weighting (or instance
+selection) methods to tackle this problem. They
+assign a weight to each instance and transform the
+loss function to a weighted-sum formula. Most of
+the conventional methods (Jiang and Zhai, 2007;
+Gretton et al., 2006, 2009; Axelrod et al., 2011;
+Wang et al., 2017; Zhang and Xiong, 2018; Wang
+et al., 2019; Dou et al., 2020) propose different
+
+
+2367
+kinds of manually designed metrics to calculate
+the weights of instances.",1,Introduction,fulltext,verified,https://aclanthology.org/2021.findings-acl.209.pdf,published,sha256:874095f411c820f2532fa07c7fba56b60c21d351a30a8d924409c05a5a07544c,sha256:0c0e1eb6615b83d996049af9cb8247f867671e1d0f97c7e2d7543c39053dd528,sha256:0c0e1eb6615b83d996049af9cb8247f867671e1d0f97c7e2d7543c39053dd528,pymupdf,2.2,2026-12-17T08:50:11.068Z,Xiang Chen,,,47,7999,10,"正文引用（Introduction, page 1）已核实，参考文献列表含该文完整条目；引用中的页码""2367""为 PDF 原始分页文本。仅泛泛背景与方法论归类（不属于方法采用或正面评价），依规则未额外核验作者头衔。",first,Xiaojun Wan,corresponding,,,acquired

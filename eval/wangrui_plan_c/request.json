@@ -1,0 +1,31 @@
+{
+  "scholar": {
+    "name": "王瑞",
+    "orcid": "0000-0001-8007-2503",
+    "affiliation": "Shanghai Jiao Tong University",
+    "homepage": "https://cs.sjtu.edu.cn/cse/PeopleDetail.aspx?id=430",
+    "aliases": ["Rui Wang"]
+  },
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "max_works": 2,
+    "max_citations_per_work": 5,
+    "triage_top_k": 3,
+    "max_fulltexts": 4,
+    "fulltexts_per_work": 2,
+    "max_fulltext_downloads": 6,
+    "fulltext_timeout_s": 45,
+    "reuse_fulltext_cache": false,
+    "fulltext_backfill": false,
+    "work_author_role_policy": "plan_c"
+  },
+  "budget": {
+    "max_wall_minutes": 35,
+    "max_llm_calls": 110,
+    "max_llm_tokens": 3000000,
+    "max_tool_calls": 160,
+    "max_triage_llm_calls": 15,
+    "max_openalex_usd": 1
+  }
+}

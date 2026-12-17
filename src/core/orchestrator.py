@@ -400,6 +400,14 @@ class Orchestrator:
             while True:
                 phase = status.phase
                 handler = self._handlers.get(phase)
+                if request.evidence_harness == "single" and phase == Phase.RESOLVING_SCHOLAR:
+                    from .ablation import SingleConversationPhase
+
+                    handler = SingleConversationPhase()
+                elif request.evidence_harness == "generic" and phase == Phase.RECORDING_EVIDENCE:
+                    from .ablation import GenericEvidencePhase
+
+                    handler = GenericEvidencePhase()
                 if handler is None:
                     return self._fail(ctx, PhaseNotImplemented(phase.value))
 
