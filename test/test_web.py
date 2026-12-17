@@ -96,6 +96,23 @@ def test_parse_prompt_heuristic_chinese_with_orcid_and_scope():
     assert any("语音合成" in f for f in req["focus"])
 
 
+@pytest.mark.parametrize("phrase", ["方案D", "方案 D", "只看一作", "仅第一作者", "OpenAlex first"])
+def test_first_byline_prompt(phrase):
+    req = parse_prompt_heuristic(f"{phrase}，陈露")
+    assert req["scholar"]["name"] == "陈露"
+    assert req["scope"]["work_author_role_policy"] == "plan_d"
+
+
+def test_plan_d_defaults_and_explicit_role_override():
+    defaults = {"work_author_role_policy": "plan_d"}
+    assert parse_prompt_heuristic("陈露")["scope"]["work_author_role_policy"] == "plan_c"
+    assert parse_prompt_heuristic("陈露", defaults=defaults)["scope"]["work_author_role_policy"] == "plan_d"
+    req = parse_prompt_heuristic("陈露，方案 C", defaults=defaults)
+    assert req["scope"]["work_author_role_policy"] == "plan_c"
+    req = parse_prompt_heuristic("陈露，方案 D", overrides={"scope": {"work_author_role_policy": "plan_c"}})
+    assert req["scope"]["work_author_role_policy"] == "plan_c"
+
+
 def test_parse_prompt_heuristic_english_and_overrides():
     req = parse_prompt_heuristic(
         "Survey Kaiming He from MIT since 2019, top 4 works, without ecosystem",

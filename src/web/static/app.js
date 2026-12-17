@@ -539,13 +539,29 @@ function updateFulltextLimitHint(prefix) {
   hint.classList.toggle("is-warn", warn);
 }
 
+function rolePolicyLabel(policy) {
+  return Array.from($("setDefRolePolicy").options).find((option) => option.value === policy)?.text || policy;
+}
+
+function syncStarterRoles() {
+  // The original shortcuts include corresponding authors unless the user selected a policy.
+  const policy = $("optRolePolicy").value ||
+    (state.settings?.defaults?.work_author_role_policy === "plan_d" ? "plan_d" : "include_corresponding");
+  for (const chip of document.querySelectorAll(".starter-chip[data-prompt]")) {
+    chip.dataset.role = policy;
+    chip.querySelector(".starter-title").textContent = chip.dataset.scholar + " · " + rolePolicyLabel(policy);
+  }
+}
+
 function syncWelcomeDefaults(defs) {
   showFulltextOptions("opt", defs);
   if (defs.year_from != null) $("optYearFrom").value = defs.year_from;
   if (defs.year_to != null) $("optYearTo").value = defs.year_to;
   if (defs.max_works != null) $("optMaxWorks").value = defs.max_works;
   if (defs.max_fulltexts != null) $("optMaxFulltexts").value = defs.max_fulltexts;
-  if (defs.work_author_role_policy) $("optRolePolicy").value = defs.work_author_role_policy;
+  const defaultRole = defs.work_author_role_policy || "plan_c";
+  $("optRolePolicy").options[0].text = "按提问，默认 " + rolePolicyLabel(defaultRole);
+  syncStarterRoles();
   if (typeof defs.include_ecosystem === "boolean") {
     state.ecoActive = defs.include_ecosystem;
     updateEcoToggleBtn();
@@ -1393,12 +1409,13 @@ function buildWelcomeOverrides() {
   return overrides;
 }
 
-async function startNewSurvey(promptText, useAdvanced = true) {
+async function startNewSurvey(promptText, starterRole = null) {
   const prompt = String(promptText || "").trim();
-  const overrides = useAdvanced
+  const overrides = !starterRole
     ? buildWelcomeOverrides()
     : {
         scope: {
+          work_author_role_policy: starterRole,
           include_ecosystem: state.ecoActive,
           enable_independence_audit: Boolean(
             $("optIndependenceAudit") && $("optIndependenceAudit").checked
@@ -1596,7 +1613,7 @@ function renderSessionView(data) {
     tags.push(`代表作年份: ${scope.year_from || "?"}–${scope.year_to || "?"}`);
   tags.push("被引检索年份 " + (scope.citation_year_from ?? "不限") + " – " + (scope.citation_year_to ?? "不限"));
   if (scope.max_works) tags.push(`代表作: ${scope.max_works}篇`);
-  if (scope.work_author_role_policy) tags.push(`角色策略: ${scope.work_author_role_policy}`);
+  if (scope.work_author_role_policy) tags.push(`角色策略: ${rolePolicyLabel(scope.work_author_role_policy)}`);
   if (scope.fulltexts_per_work != null && scope.max_fulltexts != null) {
     tags.push(`全文限额: 每作 ${scope.fulltexts_per_work} 篇 / 全局 ${scope.max_fulltexts} 篇`);
   } else if (scope.max_fulltexts != null) {
@@ -4138,17 +4155,19 @@ function bindEvents() {
   });
   $("welcomeForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    startNewSurvey($("welcomeInput").value, true);
+    startNewSurvey($("welcomeInput").value);
   });
 
   // Starter chips
+  $("optRolePolicy").addEventListener("change", syncStarterRoles);
+  syncStarterRoles();
   document.querySelectorAll(".starter-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
       if (chip.dataset.action === "quick-eco") {
         runQuickEcosystemDemo();
       } else if (chip.dataset.prompt) {
         $("welcomeInput").value = chip.dataset.prompt;
-        startNewSurvey(chip.dataset.prompt, false);
+        startNewSurvey(chip.dataset.prompt, chip.dataset.role);
       }
     });
   });

@@ -17,7 +17,7 @@ from src.core.models import (
     SessionRequest,
 )
 from src.core.orchestrator import Orchestrator, PhaseContext
-from src.core.phases import SelectingWorksPhase
+from src.core.phases import SelectingWorksPhase, _selection_section
 from src.verify import verify_session
 
 from helpers import (
@@ -411,10 +411,11 @@ def _selection_context(
     *,
     max_works: int = 5,
     author_id: str = "openalex:A1",
+    role_policy: str = "plan_c",
 ) -> PhaseContext:
     request = SessionRequest(
         scholar=ScholarInput(name="Ada Lovelace"),
-        scope={"max_works": max_works},
+        scope={"max_works": max_works, "work_author_role_policy": role_policy},
         budget=Budget(max_llm_calls=10, max_tool_calls=10),
     )
     return PhaseContext(
@@ -492,6 +493,32 @@ async def test_selecting_works_filters_author_roles(tmp_path: Path) -> None:
     last = next(work for work in chosen if work["target_paper_id"].endswith("/last"))
     assert last["author_position"] == "last"
     assert last["is_corresponding"] is False
+
+
+async def test_plan_d_only_selects_first_byline_before_truncation(tmp_path: Path) -> None:
+    store = prepare_session(tmp_path, "ses_firstonly", phase=Phase.SELECTING_WORKS)
+    works = [
+        _selection_work("doi:10.1000/other", 500, position="middle", corresponding=False),
+        _selection_work("doi:10.1000/pi", 400, position="last", corresponding=True),
+        _selection_work("doi:10.1000/unknown", 300),
+        {**_selection_work("doi:10.1000/truncated", 200), "authors_truncated": True},
+        _selection_work("doi:10.1000/both", 20, position="first", corresponding=True),
+        _selection_work("doi:10.1000/first", 10, position="first", corresponding=False),
+    ]
+    mcp = FakeMCP({"list_author_works": lambda args: {"ok": True, "data": {"works": works}}})
+    ctx = _selection_context(
+        store, AppConfig(runs_dir=str(tmp_path / "runs")), mcp, max_works=2, role_policy="plan_d"
+    )
+    await SelectingWorksPhase().run(ctx)
+
+    result = store.read_document("citations.json")
+    assert result["work_author_role_policy"] == "plan_d"
+    assert result["selection"]["eligible"] == 2
+    assert [w["target_paper_id"] for w in result["works"]] == [
+        "doi:10.1000/both", "doi:10.1000/first"
+    ]
+    assert any(event.get("code") == "WORK_AUTHOR_ROLE_UNKNOWN" for event in store.read_events())
+    assert "共同一作仅计署名第一位" in _selection_section(ctx)
 
 
 async def test_selecting_works_filters_before_max_works_truncation(

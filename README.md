@@ -243,7 +243,7 @@ CREATED
 - `scope.max_fulltext_downloads` 默认 60，限制新增获取尝试的论文数，失败也计入。单篇可尝试多个公开版本。设为 0 仅复用已校验缓存。`scope.reuse_fulltext_cache` 默认开启。`scope.fulltext_timeout_s` 默认 45 秒，`scope.fulltext_concurrency` 默认 3。
 - `scope.fulltext_backfill` 默认开启。失败时从已入选队列候补。首轮目标达成后，如有全局余量可继续复用缓存。还有下载余量时，智能体可对缺乏正向证据的代表作再决定一轮补读。已保存的全局上限继续生效。`fulltexts_done` 表示已取得的不同论文数，实际核实正文短引的数量单列。
 - 超过代表作数量上限时，智能体在初筛列表中选择，并记录理由。预算不足或选择无效时按被引量排序回退。`citations.json` 保存实际筛选规则与结果。
-- `scope.work_author_role_policy` 可选 `"plan_c"`（默认：一作或非通讯共同作者）、`"include_corresponding"` 或 `"any"`。
+- `scope.work_author_role_policy` 默认为 `"plan_c"`（一作或非通讯共同作者）。选 `"plan_d"` 仅保留 OpenAlex 将目标学者标为 `author_position="first"` 的论文，包括一作兼通讯作者。共同一作只计署名首位，缺少署名顺序时跳过。`"include_corresponding"` 和 `"any"` 均允许所有署名角色。
 - `focus`、`watchlist` 与 `scope.include_ecosystem` 均为可选字段。
 
 ### 5.2 会话输出目录

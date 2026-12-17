@@ -482,6 +482,9 @@ def _work_matches_role_policy(
     """Filter target scholar's representative works by configured role policy."""
 
     normalized = str(policy or "plan_c").strip().lower()
+    if normalized == "plan_d":
+        # OpenAlex reports byline order. Equal contribution cannot promote a later author.
+        return str(author_position or "").strip().lower() == "first"
     if normalized in {"include_corresponding", "any"}:
         return True
     return _author_is_important(author_position, is_corresponding)
@@ -754,6 +757,7 @@ class SelectingWorksPhase:
             seen_cursors.add(next_key)
             cursor = next_key
 
+        role_policy = scope.work_author_role_policy
         filtered: list[tuple[int, int | None, str, dict[str, Any]]] = []
         for work in raw_works:
             if not isinstance(work, dict):
@@ -761,8 +765,7 @@ class SelectingWorksPhase:
             year = _work_year(work)
             if year is not None and not (scope.year_from <= year <= scope.year_to):
                 continue
-            role_policy = getattr(scope, "work_author_role_policy", "plan_c")
-            if role_policy == "plan_c" and _as_bool(work.get("authors_truncated")) is True and not str(
+            if role_policy in {"plan_c", "plan_d"} and _as_bool(work.get("authors_truncated")) is True and not str(
                 work.get("author_position") or ""
             ).strip():
                 ctx.store.append_event(
@@ -872,7 +875,7 @@ class SelectingWorksPhase:
             "selection": selection,
             "provider_mode": _provider_mode(ctx),
             "s2_enabled": _s2_enabled(ctx),
-            "work_author_role_policy": getattr(scope, "work_author_role_policy", "plan_c"),
+            "work_author_role_policy": role_policy,
             "scope": ctx.request.scope.model_dump(mode="json"),
             "focus": list(getattr(ctx.request, "focus", []) or []),
             "watchlist": list(getattr(ctx.request, "watchlist", []) or []),
@@ -2743,8 +2746,10 @@ def _selection_section(ctx: PhaseContext) -> str:
     scope = ctx.request.scope
     scholar = ctx.selected_scholar or ctx.status.selected_scholar
     selection = ctx.citations["selection"]
-    roles = ("保留第一作者和非通讯共同作者，排除仅任通讯作者的论文"
-             if scope.work_author_role_policy == "plan_c" else "纳入所有署名角色，包括通讯作者")
+    roles = {
+        "plan_c": "保留第一作者和非通讯共同作者，排除仅任通讯作者的论文",
+        "plan_d": "仅保留目标学者署名第一的论文（含一作兼通讯作者，共同一作仅计署名第一位）",
+    }.get(scope.work_author_role_policy, "纳入所有署名角色，包括通讯作者")
     lines = ["## 2 学者消歧与代表作", ""]
     if ctx.request.focus:
         lines.extend(["本次关注方向为" + "、".join(" ".join(f.split()) for f in ctx.request.focus) + "。", ""])
