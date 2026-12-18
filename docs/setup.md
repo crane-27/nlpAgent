@@ -45,7 +45,7 @@ if (-not (Test-Path -LiteralPath config.local.json)) {
 python -m src run --config config.local.json --request request.example.json
 ```
 
-样例请求调研陈谐的 1 篇代表作。换成 `eval/sjtu_e2e_v2/yukai_request.json` 可使用俞凯实验的范围和预算。在线运行会发起真实检索与模型请求，不保证与历史快照完全一致。
+示例请求调研俞凯的 1 篇代表作。若要使用 5 篇代表作的完整实验范围和预算，请将请求文件换成 [yukai_request.json](../eval/sjtu_e2e_v2/yukai_request.json)。在线运行会发起真实检索与模型请求，不保证与历史快照完全一致。
 
 ### 请求参数
 

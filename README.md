@@ -93,7 +93,7 @@ python -m src web
 
 > 调研上海交通大学俞凯老师（ORCID 0000-0002-7102-9826）在 2015–2026 年间的 1 篇代表作，关注后续论文如何使用或扩展其方法。
 
-启动前检查代表作数量、全文额度和时间范围。遇到同名候选时，确认机构和 ORCID 后再继续。若使用命令行，先按[命令行配置说明](docs/setup.md)设置模型和环境变量。下面的[独立样例](request.example.json)调研陈谐的 1 篇代表作。
+启动前检查代表作数量、全文额度和时间范围。遇到同名候选时，确认机构和 ORCID 后再继续。若使用命令行，先按[命令行配置说明](docs/setup.md)设置模型和环境变量，再用[示例请求](request.example.json)调研俞凯的 1 篇代表作。
 
 ```powershell
 python -m src run --request request.example.json

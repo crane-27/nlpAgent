@@ -18,6 +18,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# 本地协作约定
+/AGENTS.md
+
 # 本机配置与密钥
 config.local.json
 .citeagent.secrets.json
