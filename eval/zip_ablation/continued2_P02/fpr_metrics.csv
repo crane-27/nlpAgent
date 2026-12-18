@@ -1,0 +1,5 @@
+﻿mode,group,matched_n,TP,FP,TN,FN,FPR,precision,recall,F1,all_predicted_positive,all_unsupported_positive,all_false_discovery_proportion
+strict,full,160,24,3,129,4,2.27%,88.89%,85.71%,87.27%,27,3,11.11%
+strict,generic,160,23,15,117,5,11.36%,60.53%,82.14%,69.70%,39,16,41.03%
+include_collective,full,160,24,3,121,12,2.42%,88.89%,66.67%,76.19%,27,3,11.11%
+include_collective,generic,160,31,7,117,5,5.65%,81.58%,86.11%,83.78%,39,8,20.51%

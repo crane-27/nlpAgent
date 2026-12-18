@@ -1,0 +1,288 @@
+{
+  "session": "ses_wangruiP02generic",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 588.156,
+  "llm_calls": 140,
+  "llm_tokens": 9050736,
+  "tool_calls": 358,
+  "max_tools_visible_in_one_llm_call": 7,
+  "fulltext_tool_calls": 268,
+  "successful_get_fulltext_papers": [
+    "doi:10.1007/s13042-026-03133-1",
+    "doi:10.1016/j.inffus.2026.104586",
+    "doi:10.1038/s41598-025-28686-z",
+    "doi:10.1109/access.2025.3554222",
+    "doi:10.1109/access.2026.3667314",
+    "doi:10.1109/icme66108.2026.11791661",
+    "doi:10.1109/taslp.2020.3042009",
+    "doi:10.1109/taslp.2021.3138683",
+    "doi:10.1109/tpami.2020.3046683",
+    "doi:10.1145/3580305.3599439",
+    "doi:10.1145/3583780.3615120",
+    "doi:10.1145/3690624.3709306",
+    "doi:10.1145/3711896.3737060",
+    "doi:10.1145/3726302.3730217",
+    "doi:10.1609/aaai.v34i05.6502",
+    "doi:10.1609/aaai.v34i05.6510",
+    "doi:10.1609/aaai.v35i15.17582",
+    "doi:10.1609/aaai.v35i16.17668",
+    "doi:10.1609/aaai.v35i16.17705",
+    "doi:10.1609/aaai.v37i11.26535",
+    "doi:10.1609/aaai.v37i11.26536",
+    "doi:10.1609/aaai.v38i17.29917",
+    "doi:10.1609/aaai.v38i8.28715",
+    "doi:10.18653/v1/2020.emnlp-main.451",
+    "doi:10.18653/v1/2021.acl-long.198",
+    "doi:10.18653/v1/2021.acl-long.420",
+    "doi:10.18653/v1/2021.eacl-main.283",
+    "doi:10.18653/v1/2021.emnlp-main.22",
+    "doi:10.18653/v1/2021.findings-acl.144",
+    "doi:10.18653/v1/2021.findings-acl.287",
+    "doi:10.18653/v1/2021.naacl-main.146",
+    "doi:10.18653/v1/2021.naacl-main.96",
+    "doi:10.18653/v1/2022.acl-long.145",
+    "doi:10.18653/v1/2022.emnlp-main.211",
+    "doi:10.18653/v1/2022.findings-acl.144",
+    "doi:10.18653/v1/2022.naacl-main.372",
+    "doi:10.18653/v1/2023.acl-long.508",
+    "doi:10.18653/v1/2023.acl-short.101",
+    "doi:10.18653/v1/2023.findings-emnlp.1001",
+    "doi:10.18653/v1/2023.findings-emnlp.373",
+    "doi:10.18653/v1/2024.emnlp-main.992",
+    "doi:10.18653/v1/2024.findings-acl.213",
+    "doi:10.18653/v1/2024.naacl-long.451",
+    "doi:10.18653/v1/2024.wmt-1.123",
+    "doi:10.24963/ijcai.2021/545",
+    "doi:10.4230/tgdk.1.1.5",
+    "doi:10.48550/arxiv.2310.01714",
+    "doi:10.48550/arxiv.2410.22284",
+    "doi:10.52202/087201-0329"
+  ],
+  "prestige_calls": 0,
+  "representative_works": {
+    "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+    "doi:10.1162/tacl_a_00642": "Exploring Human-Like Translation Strategy with Large Language Models",
+    "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+    "doi:10.1016/j.array.2025.100445": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+    "doi:10.18653/v1/2022.acl-long.328": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2020.acl-main.295": true,
+    "doi:10.1162/tacl_a_00642": true,
+    "doi:10.1609/aaai.v34i05.6511": true,
+    "doi:10.1016/j.array.2025.100445": true,
+    "doi:10.18653/v1/2022.acl-long.328": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2020.acl-main.295": {
+      "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "evidence": 16,
+      "verified_fulltext": 16,
+      "positive_citing_papers": 6
+    },
+    "doi:10.1162/tacl_a_00642": {
+      "title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "evidence": 11,
+      "verified_fulltext": 11,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1609/aaai.v34i05.6511": {
+      "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "evidence": 14,
+      "verified_fulltext": 13,
+      "positive_citing_papers": 3
+    },
+    "doi:10.1016/j.array.2025.100445": {
+      "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "evidence": 5,
+      "verified_fulltext": 2,
+      "positive_citing_papers": 0
+    },
+    "doi:10.18653/v1/2022.acl-long.328": {
+      "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "evidence": 10,
+      "verified_fulltext": 8,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 56,
+  "evidence_by_verification": {
+    "fulltext": 50,
+    "metadata_only": 6
+  },
+  "verified_fulltext_count": 50,
+  "positive_pairs": 9,
+  "positive_papers": 9,
+  "positive_evidence": [
+    {
+      "evidence_id": "E0001",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Investigating Typed Syntactic Dependencies for Targeted Sentiment Classification Using Graph Attention Neural Network",
+      "relations": [
+        "background",
+        "extension"
+      ],
+      "claim_zh": "该TASLP期刊论文将自身定位为“依赖句法 + 图注意力”同一研究路线，明确以GAT为基模型做“关系化扩展（relational extension）”，并在相关工作与实验中与[44]（Wang et al., ACL 2020, RGAT）对照：本文同样是融合类型化依存标签的关系图注意力网络，且其模型变体以“RGAT / Ours-RGAT-BERT”命名，属于对目标论文方法路线的继承与扩展。",
+      "quote": "Our work is in this line. We take GAT as our base\nmodel and investigate a relational extension.",
+      "locator": {
+        "char_start": 12206,
+        "char_end": 12301,
+        "page": 3,
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0003",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Reasoning Implicit Sentiment with Chain-of-Thought Prompting",
+      "relations": [
+        "background",
+        "positive_evaluation"
+      ],
+      "claim_zh": "隐式情感推理论文THOR在实验设置中把目标论文的方法作为“当前表现最好的基线”之一列出并与自身对比（\"BERT+RGAT (Wang et al., 2020)\"），属于把目标论文当作强基线做定量比较的引用。",
+      "quote": "BERT+RGAT\n(Wang et al., 2020)",
+      "locator": {
+        "char_start": 14481,
+        "char_end": 14510,
+        "page": 3,
+        "section": "Experiments",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0007",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "JointLK: Joint Reasoning with Language Models and Knowledge Graphs for Commonsense Question Answering",
+      "relations": [
+        "method_use",
+        "background"
+      ],
+      "claim_zh": "JointLK明确说明其知识图谱侧的GNN层“建立在RGAT（Wang et al., 2020a）之上”（关系感知注意力：注意力打分与聚合都加入关系向量r_ji），属于直接采用目标论文的关系图注意力机制并加以简化/扩展（该文参考文献确认2020a即目标论文）。",
+      "quote": "on the RGAT (Wang et al., 2020a)",
+      "locator": {
+        "char_start": 12907,
+        "char_end": 12939,
+        "page": 4,
+        "section": "Methodology",
+        "paragraph": 4
+      }
+    },
+    {
+      "evidence_id": "E0010",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+      "relations": [
+        "method_use",
+        "background"
+      ],
+      "claim_zh": "该文把目标论文的RGAT作为代表性“树基模型”纳入实验：方法部分专节介绍RGAT（Wang et al., 2020），并在其上替换不同诱导树/依存树重跑对比（实验部分还说明因诱导树无句法标签而统一赋虚拟标签），属于在自身实验中实际复用/重实现目标论文模型。",
+      "quote": "is proposed by Wang et al. (2020). In the RGAT",
+      "locator": {
+        "char_start": 14733,
+        "char_end": 14779,
+        "page": 4,
+        "section": "Method",
+        "paragraph": 4
+      }
+    },
+    {
+      "evidence_id": "E0011",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "relations": [
+        "method_use",
+        "extension"
+      ],
+      "claim_zh": "LGESQL的“线图增强隐藏模块”由多层Dual RGAT组成，并注明每层“两个RGAT（Wang et al., 2020b）”分别编码原图与线图（参考文献确认2020b即目标论文），即在方法层面采用目标论文的关系图注意力网络作为基础构件并加以扩展（节点嵌入互为边特征、区分局部/非局部关系）。",
+      "quote": "two RGATs (Wang et al., 2020b) capture the",
+      "locator": {
+        "char_start": 11647,
+        "char_end": 11689,
+        "page": 3,
+        "section": "2 · · · [SEP]. The type information",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0015",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Graphix-T5: Mixing Pre-trained Transformers with Graph-Aware Layers for Text-to-SQL Parsing",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "引用论文（Graphix-T5，Text-to-SQL）直接采用 RGAT 作为其 GRAPHIX 层中的结构化表示模块：每个 GRAPHIX 层的结构表示由关系图注意力网络 RGAT（Wang et al. 2020b）在问题-模式异构图上演算得到，并与语义表示融合。属于跨任务的方法采用，而非仅作为背景引用。",
+      "quote": "In each GRAPHIX Layer,\nstructural representations are produced through the rela-\ntional graph attention network (RGAT) (Wang et al. 2020b)\nover the pre-defined question-schema heterogeneous graph.",
+      "locator": {
+        "char_start": 15570,
+        "char_end": 15766,
+        "page": 4,
+        "section": "1 , . . . , h(l)",
+        "paragraph": 7
+      }
+    },
+    {
+      "evidence_id": "E0028",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "SG-Net: Syntax Guided Transformer for Language Representation",
+      "relations": [
+        "extension"
+      ],
+      "claim_zh": "TPAMI 期刊版 SG-Net 明确声明其会议版即目标论文（AAAI 2020），并“将先前的句法引导注意力方法扩展到自然语言理解、推断与生成任务”，是目标论文的直接期刊扩展版（同一作者团队，自引）。",
+      "quote": "Part of this study has been accepted as “SG-Net: Syntax-Guided Machine\nReading Comprehension” [1] in the Thirty-Fourth AAAI Conference on\nArtiﬁcial Intelligence (AAAI 2020). This paper extends the previous\nsyntax-guided attention method to natural language comprehension, in-\nference, and generation tasks.",
+      "locator": {
+        "char_start": 3455,
+        "char_end": 3761,
+        "page": 1,
+        "section": "INTRODUCTION",
+        "paragraph": 1
+      }
+    },
+    {
+      "evidence_id": "E0032",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Semantics-Aware BERT for Language Understanding",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "SemBERT 在 SQuAD 2.0 测试集单模型对比表（Table 2）中把 SG-Net 列为榜单前三的单模型提交之一（EM 85.2 / F1 87.9），并以此为参照报告自家 SemBERT-large（84.8/87.9）与 SemBERT*（84.8/87.9）的得分，即把 SG-Net 作为强系统基线作数值比较。",
+      "quote": "#2 SG-Net†\n85.2\n87.9\n#3 BERT + NGM + SST†\n85.2\n87.7",
+      "locator": {
+        "char_start": 24328,
+        "char_end": 24379,
+        "page": 6,
+        "section": "Experiments",
+        "paragraph": 6
+      }
+    },
+    {
+      "evidence_id": "E0036",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Do Multi-Hop Question Answering Systems Know How to Answer the Single-Hop Sub-Questions?",
+      "relations": [
+        "background",
+        "positive_evaluation"
+      ],
+      "claim_zh": "该文在引言区分单跳与多跳 QA 时，将 SG-Net（Zhang et al. 2020）与 ALBERT 并列为在单跳基准上\"已达到超人水平\"的现有模型，用作\"单跳数据集只考察局部模式匹配能力、需另建多跳子问题评测\"的背景与对照。",
+      "quote": "Existing models (Lan et al., 2020; Zhang\net al., 2020) have achieved super-human perfor-\nmance.",
+      "locator": {
+        "char_start": 2031,
+        "char_end": 2126,
+        "page": 1,
+        "section": "Introduction",
+        "paragraph": 1
+      }
+    }
+  ],
+  "report_validation_passed": true,
+  "source_quote_total": 50,
+  "source_quote_relocated": 50,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

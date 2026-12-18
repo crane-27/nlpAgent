@@ -1,0 +1,152 @@
+{
+  "session": "ses_yukaiP02single",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 309.078,
+  "llm_calls": 78,
+  "llm_tokens": 12082615,
+  "tool_calls": 166,
+  "max_tools_visible_in_one_llm_call": 15,
+  "fulltext_tool_calls": 55,
+  "successful_get_fulltext_papers": [
+    "doi:10.1109/icassp.2017.7953159",
+    "doi:10.1109/icassp.2018.8461870",
+    "doi:10.1109/taslp.2017.2756440"
+  ],
+  "prestige_calls": 2,
+  "representative_works": {
+    "doi:10.1109/apsipaasc47483.2019.9023039": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+    "doi:10.1109/jstsp.2025.3640535": "A Survey on Speech Large Language Models for Understanding",
+    "doi:10.1109/taslp.2016.2602884": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+    "doi:10.1609/aaai.v34i05.6250": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+    "doi:10.18653/v1/2025.acl-long.313": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+  },
+  "role_policy_verified": {
+    "doi:10.1109/apsipaasc47483.2019.9023039": true,
+    "doi:10.1109/jstsp.2025.3640535": true,
+    "doi:10.1109/taslp.2016.2602884": true,
+    "doi:10.1609/aaai.v34i05.6250": true,
+    "doi:10.18653/v1/2025.acl-long.313": true
+  },
+  "per_work": {
+    "doi:10.1109/apsipaasc47483.2019.9023039": {
+      "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "evidence": 15,
+      "verified_fulltext": 6,
+      "positive_citing_papers": 4
+    },
+    "doi:10.1109/jstsp.2025.3640535": {
+      "title": "A Survey on Speech Large Language Models for Understanding",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/taslp.2016.2602884": {
+      "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "evidence": 13,
+      "verified_fulltext": 3,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1609/aaai.v34i05.6250": {
+      "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "evidence": 12,
+      "verified_fulltext": 2,
+      "positive_citing_papers": 0
+    },
+    "doi:10.18653/v1/2025.acl-long.313": {
+      "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "evidence": 15,
+      "verified_fulltext": 10,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 70,
+  "evidence_by_verification": {
+    "fulltext": 21,
+    "metadata_only": 49
+  },
+  "verified_fulltext_count": 21,
+  "positive_pairs": 4,
+  "positive_papers": 4,
+  "positive_evidence": [
+    {
+      "evidence_id": "E0024",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "ECAPA-TDNN 全部系统均采用本目标论文提出的 AAM-softmax（并沿用 margin=0.2、scale=30 的设定）训练，属直接方法采用。",
+      "quote": "All systems are\ntrained using AAM-softmax [6, 25] with a margin of 0.2 and\nsoftmax prescaling of 30 for 4 cycles.",
+      "locator": {
+        "char_start": 15532,
+        "char_end": 15645,
+        "page": 3,
+        "section": "25 ms window with a 10 ms frame shift. Two second random",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0025",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Wespeaker: A Research and Production Oriented Speaker Embedding Learning Toolkit",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Wespeaker 说话人嵌入工具包在实现中支持包括本目标论文所提 AAM-softmax 在内的 margin 类损失函数。",
+      "quote": "Loss functions are critical to current deep\nspeaker embedding learning. We support the standard softmax cross-\nentropy loss and different margin-based variants [20, 21], such as\nA-softmax [22, 23], AM-softmax [24] and AAM-softmax [25].",
+      "locator": {
+        "char_start": 10714,
+        "char_end": 10949,
+        "page": 3,
+        "section": "2.4. SOTA Model Implementation",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0026",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Clova Baseline System for the VoxCeleb Speaker Recognition Challenge 2020",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Naver Clova 的 VoxSRC 2020 基线系统在损失函数一节说明 AM-softmax/AAM-softmax 已被成功应用于说话人识别并引用本目标论文，随后以 margin=0.2、scale=30 训练各网络。",
+      "quote": "Additive margin soft-\nmax (AM-softmax) [11] and Additive angular margin soft-\nmax (AAM-softmax) [12] loss functions have been proposed\nin face recognition and successfully applied to speaker recog-\nnition [13].",
+      "locator": {
+        "char_start": 3987,
+        "char_end": 4197,
+        "page": 1,
+        "section": "2.3. Loss function",
+        "paragraph": 1
+      }
+    },
+    {
+      "evidence_id": "E0028",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "BUT System Description to VoxCeleb Speaker Recognition Challenge 2019",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "BUT 的 VoxSRC 2019 系统说明 AAM 损失\"由 [10] 提出并经由 [11]（本目标论文）引入说话人验证\"，随后实际以其微调 ResNet/TDNN 嵌入网络。",
+      "quote": "Additive angular margin loss (denoted as ‘AAM loss’) was pro-\nposed for face recognition [10] and introduced to speaker ver-\niﬁcation in [11].",
+      "locator": {
+        "char_start": 7939,
+        "char_end": 8081,
+        "page": 2,
+        "section": "3.3. Fine-tuning networks with additive angular margin",
+        "paragraph": 2
+      }
+    }
+  ],
+  "report_validation_passed": true,
+  "source_quote_total": 21,
+  "source_quote_relocated": 21,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

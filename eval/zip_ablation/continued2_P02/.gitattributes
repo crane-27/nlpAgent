@@ -1,0 +1,3 @@
+# Preserve the original bytes used by reports/SHA256SUMS.txt on all platforms.
+reports/*/*/* -text
+reports/SHA256SUMS.txt text eol=lf

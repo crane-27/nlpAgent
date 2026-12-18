@@ -1,0 +1,328 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ses_chenlu5whv",
+  "generated_at": "2026-12-16T12:02:42.412Z",
+  "works": [
+    {
+      "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "paper_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "method_name": "WebSRC",
+      "query": "WebSRC",
+      "scholar_name": "Lu Chen",
+      "github": {
+        "primary_repo": null,
+        "downstream_repos": [],
+        "matched_repo_count": 0,
+        "downstream_repo_count": 0,
+        "total_stars": 0,
+        "total_forks": 0
+      },
+      "huggingface": {
+        "models": [],
+        "datasets": [],
+        "spaces": [],
+        "models_count": null,
+        "datasets_count": null,
+        "spaces_count": null,
+        "total_model_downloads": null,
+        "total_dataset_downloads": null,
+        "total_space_likes": null
+      },
+      "community_discussions": [
+        {
+          "title": "Keyoxide: A privacy-friendly platform to establish your decentralized identity",
+          "url": "https://codeberg.org/keyoxide/keyoxide-web/src/branch/main/content/about.md",
+          "hn_url": "https://news.ycombinator.com/item?id=29132024",
+          "points": 135,
+          "num_comments": 58,
+          "created_at": "2021-11-06T17:22:51Z"
+        },
+        {
+          "title": "Did the App Kill the Web?",
+          "url": "http://ideas.blogs.nytimes.com/2010/08/18/did-the-app-kill-the-web/?src=twr",
+          "hn_url": "https://news.ycombinator.com/item?id=1614070",
+          "points": 2,
+          "num_comments": 2,
+          "created_at": "2010-08-18T13:42:08Z"
+        },
+        {
+          "title": "The Man Who Lit the Dark Web",
+          "url": "http://www.popsci.com/man-who-lit-dark-web?src=offramp&loc=region-2&lnk=img",
+          "hn_url": "https://news.ycombinator.com/item?id=12573153",
+          "points": 2,
+          "num_comments": 0,
+          "created_at": "2016-09-24T23:49:09Z"
+        }
+      ],
+      "industrial_adoption_signals": [],
+      "summary_zh": "「WebSRC」开源与社区生态观测：Hacker News 检索到 3 条技术社区讨论（最高 135 赞）。模型下载量未知。",
+      "evidence_urls": [
+        "https://news.ycombinator.com/item?id=29132024",
+        "https://news.ycombinator.com/item?id=1614070",
+        "https://news.ycombinator.com/item?id=12573153"
+      ],
+      "verification_sources": [
+        "github",
+        "hackernews"
+      ],
+      "retrieved_at": "2026-12-16T12:02:15.618Z",
+      "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。",
+      "warnings": [
+        "HuggingFace models lookup failed: DNS resolution failed for huggingface.co: [Errno 11002] getaddrinfo failed",
+        "HuggingFace datasets lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed",
+        "HuggingFace spaces lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed"
+      ]
+    },
+    {
+      "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "paper_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "method_name": "ShadowGNN",
+      "query": "ShadowGNN",
+      "scholar_name": "Lu Chen",
+      "github": {
+        "primary_repo": {
+          "full_name": "WowCZ/shadowgnn",
+          "html_url": "https://github.com/WowCZ/shadowgnn",
+          "description": "",
+          "stars": 4,
+          "forks": 0,
+          "open_issues": 2,
+          "language": "Python",
+          "license": null,
+          "topics": [],
+          "created_at": "2021-04-09T13:25:03Z",
+          "updated_at": "2022-07-29T11:38:03Z",
+          "is_fork": false,
+          "selection_basis": "search_stars"
+        },
+        "related_repos": [],
+        "downstream_repos": [],
+        "matched_repo_count": 1,
+        "downstream_repo_count": 0,
+        "total_stars": 4,
+        "total_forks": 0
+      },
+      "huggingface": {
+        "models": [],
+        "datasets": [],
+        "spaces": [],
+        "models_count": null,
+        "datasets_count": null,
+        "spaces_count": null,
+        "total_model_downloads": null,
+        "total_dataset_downloads": null,
+        "total_space_likes": null
+      },
+      "community_discussions": [],
+      "industrial_adoption_signals": [],
+      "summary_zh": "「ShadowGNN」开源与社区生态观测：GitHub 主仓库候选 WowCZ/shadowgnn 获 4 Stars / 0 Forks，共检索到 1 个相关仓库（含 0 个其他相关项目）。模型下载量未知。",
+      "evidence_urls": [
+        "https://github.com/WowCZ/shadowgnn"
+      ],
+      "verification_sources": [
+        "github",
+        "hackernews"
+      ],
+      "retrieved_at": "2026-12-16T12:02:22.491Z",
+      "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。",
+      "warnings": [
+        "HuggingFace models lookup failed: DNS resolution failed for huggingface.co: [Errno 11002] getaddrinfo failed",
+        "HuggingFace datasets lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed",
+        "HuggingFace spaces lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed"
+      ]
+    },
+    {
+      "paper_id": "doi:10.1109/taslp.2019.2919872",
+      "paper_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "method_name": "AgentGraph",
+      "query": "AgentGraph",
+      "scholar_name": "Lu Chen",
+      "github": {
+        "primary_repo": null,
+        "downstream_repos": [],
+        "matched_repo_count": 0,
+        "downstream_repo_count": 0,
+        "total_stars": 0,
+        "total_forks": 0
+      },
+      "huggingface": {
+        "models": [],
+        "datasets": [],
+        "spaces": [],
+        "models_count": null,
+        "datasets_count": null,
+        "spaces_count": null,
+        "total_model_downloads": null,
+        "total_dataset_downloads": null,
+        "total_space_likes": null
+      },
+      "community_discussions": [
+        {
+          "title": "Agent Graph System boosts GPT-4o multi-step function calling success rate by 4x",
+          "url": "https://xpander.ai/2024/11/20/announcing-agent-graph-system/",
+          "hn_url": "https://news.ycombinator.com/item?id=42208379",
+          "points": 10,
+          "num_comments": 2,
+          "created_at": "2024-11-21T20:37:41Z"
+        },
+        {
+          "title": "Agent Graph System makes AI agents more reliable, gives them info step-by-step",
+          "url": "https://venturebeat.com/ai/xpander-ais-agent-graph-system-makes-ai-agents-more-reliable-by-giving-them-info-step-by-step/",
+          "hn_url": "https://news.ycombinator.com/item?id=42213266",
+          "points": 6,
+          "num_comments": 1,
+          "created_at": "2024-11-22T12:26:25Z"
+        },
+        {
+          "title": "AgentGraph – Graph-Based Context Management",
+          "url": "https://iancutzu.substack.com/p/agentgraph-graph-based-context-management",
+          "hn_url": "https://news.ycombinator.com/item?id=48520418",
+          "points": 5,
+          "num_comments": 1,
+          "created_at": "2026-06-13T19:10:23Z"
+        },
+        {
+          "title": "Replacing 223-node agent graph with a single OSS LLM",
+          "url": "https://www.netic.ai/blog/replacing-node-agent-graph-with-open-source-llm",
+          "hn_url": "https://news.ycombinator.com/item?id=49394842",
+          "points": 3,
+          "num_comments": 1,
+          "created_at": "2026-08-21T23:10:52Z"
+        },
+        {
+          "title": "AgentGraph – what changed after I used my own tool",
+          "url": "https://iancutzu.substack.com/p/agentgraph-lessons-from-using-it",
+          "hn_url": "https://news.ycombinator.com/item?id=48554375",
+          "points": 2,
+          "num_comments": 0,
+          "created_at": "2026-06-16T12:46:03Z"
+        }
+      ],
+      "industrial_adoption_signals": [],
+      "summary_zh": "「AgentGraph」开源与社区生态观测：Hacker News 检索到 5 条技术社区讨论（最高 10 赞）。模型下载量未知。",
+      "evidence_urls": [
+        "https://news.ycombinator.com/item?id=42208379",
+        "https://news.ycombinator.com/item?id=42213266",
+        "https://news.ycombinator.com/item?id=48520418",
+        "https://news.ycombinator.com/item?id=49394842",
+        "https://news.ycombinator.com/item?id=48554375"
+      ],
+      "verification_sources": [
+        "github",
+        "hackernews"
+      ],
+      "retrieved_at": "2026-12-16T12:02:31.000Z",
+      "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。",
+      "warnings": [
+        "HuggingFace models lookup failed: DNS resolution failed for huggingface.co: [Errno 11002] getaddrinfo failed",
+        "HuggingFace datasets lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed",
+        "HuggingFace spaces lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed"
+      ]
+    },
+    {
+      "paper_id": "openalex:W2882101086",
+      "paper_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "method_name": null,
+      "query": "Structured Dialogue Policy with Graph Neural Networks",
+      "scholar_name": "Lu Chen",
+      "github": {
+        "primary_repo": null,
+        "downstream_repos": [],
+        "matched_repo_count": 0,
+        "downstream_repo_count": 0,
+        "total_stars": 0,
+        "total_forks": 0
+      },
+      "huggingface": {
+        "models": [],
+        "datasets": [],
+        "spaces": [],
+        "models_count": null,
+        "datasets_count": null,
+        "spaces_count": null,
+        "total_model_downloads": null,
+        "total_dataset_downloads": null,
+        "total_space_likes": null
+      },
+      "community_discussions": [],
+      "industrial_adoption_signals": [],
+      "summary_zh": "围绕「Structured Dialogue Policy with Graph Neural Networks」未在公开开源与社区接口中检索到显著匹配记录（受接口限流或命名差异限制）。模型下载量未知。",
+      "evidence_urls": [],
+      "verification_sources": [
+        "github",
+        "hackernews"
+      ],
+      "retrieved_at": "2026-12-16T12:02:36.685Z",
+      "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。",
+      "warnings": [
+        "HuggingFace models lookup failed: DNS resolution failed for huggingface.co: [Errno 11002] getaddrinfo failed",
+        "HuggingFace datasets lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed",
+        "HuggingFace spaces lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed"
+      ]
+    },
+    {
+      "paper_id": "doi:10.1109/tpami.2023.3298895",
+      "paper_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "method_name": null,
+      "query": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "scholar_name": "Lu Chen",
+      "github": {
+        "primary_repo": {
+          "full_name": "rhythmcao/text2sql-graph2tree",
+          "html_url": "https://github.com/rhythmcao/text2sql-graph2tree",
+          "description": "[TPAMI2023] A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+          "stars": 3,
+          "forks": 0,
+          "open_issues": 0,
+          "language": "Python",
+          "license": null,
+          "topics": [
+            "abstract-syntax-tree",
+            "grammar-based-decoder",
+            "neural-symbolic-processing",
+            "task-specific-model",
+            "text-to-sql"
+          ],
+          "created_at": "2022-03-06T05:35:39Z",
+          "updated_at": "2024-11-13T12:48:53Z",
+          "is_fork": false,
+          "selection_basis": "search_stars"
+        },
+        "related_repos": [],
+        "downstream_repos": [],
+        "matched_repo_count": 1,
+        "downstream_repo_count": 0,
+        "total_stars": 3,
+        "total_forks": 0
+      },
+      "huggingface": {
+        "models": [],
+        "datasets": [],
+        "spaces": [],
+        "models_count": null,
+        "datasets_count": null,
+        "spaces_count": null,
+        "total_model_downloads": null,
+        "total_dataset_downloads": null,
+        "total_space_likes": null
+      },
+      "community_discussions": [],
+      "industrial_adoption_signals": [],
+      "summary_zh": "「A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL」开源与社区生态观测：GitHub 主仓库候选 rhythmcao/text2sql-graph2tree 获 3 Stars / 0 Forks，共检索到 1 个相关仓库（含 0 个其他相关项目）。模型下载量未知。",
+      "evidence_urls": [
+        "https://github.com/rhythmcao/text2sql-graph2tree"
+      ],
+      "verification_sources": [
+        "github",
+        "hackernews"
+      ],
+      "retrieved_at": "2026-12-16T12:02:42.402Z",
+      "caveat": "注意：开源项目、模型下载与社区讨论统计基于公开接口按方法简称/论文标题检索的即时快照，反映开源生态与社区活跃度，不能替代论文正文引用核查；仓库匹配和演示仅为线索，依赖声明不能证明生产部署或实际使用。",
+      "warnings": [
+        "HuggingFace models lookup failed: DNS resolution failed for huggingface.co: [Errno 11002] getaddrinfo failed",
+        "HuggingFace datasets lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed",
+        "HuggingFace spaces lookup failed: DNS resolution failed for huggingface.co: [Errno 11001] getaddrinfo failed"
+      ]
+    }
+  ]
+}

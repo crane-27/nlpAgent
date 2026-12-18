@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "received_at": "2026-12-18T03:54:42.126Z",
+  "scholar": {
+    "name": "Lu Chen",
+    "orcid": "0000-0001-8687-4806",
+    "affiliation": "Shanghai Jiao Tong University",
+    "homepage": "https://cs.sjtu.edu.cn/cse/PeopleDetail.aspx?id=423",
+    "aliases": [
+      "陈露"
+    ]
+  },
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "citation_year_from": null,
+    "citation_year_to": null,
+    "max_works": 5,
+    "max_citations_per_work": 30,
+    "max_fulltexts": 0,
+    "fulltexts_per_work": 15,
+    "max_fulltext_downloads": 0,
+    "fulltext_timeout_s": 120,
+    "fulltext_concurrency": 5,
+    "reuse_fulltext_cache": true,
+    "fulltext_backfill": true,
+    "triage_top_k": 20,
+    "work_author_role_policy": "include_corresponding",
+    "include_ecosystem": true,
+    "enable_independence_audit": true,
+    "enable_critic_review": false
+  },
+  "budget": {
+    "max_wall_minutes": 360.0,
+    "max_llm_calls": 500,
+    "max_llm_tokens": 50000000,
+    "max_tool_calls": 2000,
+    "max_triage_llm_calls": 100,
+    "max_s2_requests": 500,
+    "max_openalex_usd": 10.0,
+    "max_arxiv_requests": 300
+  },
+  "focus": [
+    "自然语言处理",
+    "对话系统",
+    "语义解析",
+    "阅读理解",
+    "图神经网络",
+    "方法采用与扩展"
+  ],
+  "watchlist": [],
+  "evidence_harness": "abstract"
+}

@@ -1,0 +1,235 @@
+{
+  "session": "ses_chenluP02full",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 638.469,
+  "llm_calls": 139,
+  "llm_tokens": 9114787,
+  "tool_calls": 408,
+  "max_tools_visible_in_one_llm_call": 7,
+  "fulltext_tool_calls": 295,
+  "successful_get_fulltext_papers": [
+    "doi:10.1016/j.neucom.2024.129293",
+    "doi:10.1109/cvpr52729.2023.01845",
+    "doi:10.1109/icde65706.2026.00267",
+    "doi:10.1109/slt54892.2023.10023434",
+    "doi:10.1109/taslp.2020.3013392",
+    "doi:10.1145/3485447.3512032",
+    "doi:10.1145/3490181",
+    "doi:10.1145/3503161.3548422",
+    "doi:10.1145/3534678.3539305",
+    "doi:10.1145/3534678.3542674",
+    "doi:10.1145/3770855.3818164",
+    "doi:10.1145/3773966.3777921",
+    "doi:10.11591/ijict.v14i2.pp467-477",
+    "doi:10.1162/tacl_a_00534",
+    "doi:10.1287/stsy.2025.0106",
+    "doi:10.14778/3750601.3750629",
+    "doi:10.1561/1500000074",
+    "doi:10.1609/aaai.v34i05.6250",
+    "doi:10.1609/aaai.v35i15.17592",
+    "doi:10.1609/aaai.v37i11.26536",
+    "doi:10.18653/v1/2020.inlg-1.35",
+    "doi:10.18653/v1/2021.acl-long.198",
+    "doi:10.18653/v1/2021.acl-long.441",
+    "doi:10.18653/v1/2021.findings-acl.270",
+    "doi:10.18653/v1/2021.naacl-main.441",
+    "doi:10.18653/v1/2022.findings-acl.236",
+    "doi:10.18653/v1/2022.findings-acl.99",
+    "doi:10.18653/v1/2022.findings-naacl.63",
+    "doi:10.18653/v1/2023.findings-emnlp.227",
+    "doi:10.18653/v1/2024.clinicalnlp-1.65",
+    "doi:10.18653/v1/2024.emnlp-main.449",
+    "doi:10.18653/v1/2024.findings-emnlp.175",
+    "doi:10.18653/v1/d18-1299",
+    "doi:10.18653/v1/d19-1185",
+    "doi:10.18653/v1/p19-1007",
+    "doi:10.24963/ijcai.2024/339",
+    "doi:10.48550/arxiv.2204.05928",
+    "doi:10.48550/arxiv.2208.10099",
+    "doi:10.48550/arxiv.2208.13629",
+    "doi:10.48550/arxiv.2305.11853",
+    "doi:10.48550/arxiv.2305.11854",
+    "doi:10.48550/arxiv.2307.12856",
+    "doi:10.48550/arxiv.2402.01869",
+    "doi:10.48550/arxiv.2407.14530",
+    "doi:10.48550/arxiv.2409.12959",
+    "doi:10.48550/arxiv.2410.06011",
+    "doi:10.48550/arxiv.2411.00073",
+    "doi:10.48550/arxiv.2412.01262",
+    "doi:10.48550/arxiv.2502.10391",
+    "doi:10.48550/arxiv.2504.08753",
+    "doi:10.48550/arxiv.2511.22258",
+    "doi:10.48550/arxiv.2512.14142",
+    "doi:10.48550/arxiv.2612.06867",
+    "doi:10.52202/085713-2404"
+  ],
+  "prestige_calls": 13,
+  "representative_works": {
+    "doi:10.18653/v1/2021.emnlp-main.343": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+    "doi:10.18653/v1/2021.naacl-main.441": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+    "doi:10.1109/taslp.2019.2919872": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+    "openalex:W2882101086": "Structured Dialogue Policy with Graph Neural Networks",
+    "doi:10.1109/tpami.2023.3298895": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2021.emnlp-main.343": true,
+    "doi:10.18653/v1/2021.naacl-main.441": true,
+    "doi:10.1109/taslp.2019.2919872": true,
+    "openalex:W2882101086": true,
+    "doi:10.1109/tpami.2023.3298895": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2021.emnlp-main.343": {
+      "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "evidence": 11,
+      "verified_fulltext": 9,
+      "positive_citing_papers": 1
+    },
+    "doi:10.18653/v1/2021.naacl-main.441": {
+      "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "evidence": 15,
+      "verified_fulltext": 15,
+      "positive_citing_papers": 1
+    },
+    "doi:10.1109/taslp.2019.2919872": {
+      "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "evidence": 12,
+      "verified_fulltext": 12,
+      "positive_citing_papers": 0
+    },
+    "openalex:W2882101086": {
+      "title": "Structured Dialogue Policy with Graph Neural Networks",
+      "evidence": 16,
+      "verified_fulltext": 16,
+      "positive_citing_papers": 2
+    },
+    "doi:10.1109/tpami.2023.3298895": {
+      "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "evidence": 11,
+      "verified_fulltext": 10,
+      "positive_citing_papers": 1
+    }
+  },
+  "evidence_count": 65,
+  "evidence_by_verification": {
+    "fulltext": 62,
+    "metadata_only": 3
+  },
+  "verified_fulltext_count": 62,
+  "positive_pairs": 5,
+  "positive_papers": 5,
+  "positive_evidence": [
+    {
+      "evidence_id": "E0001",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "ScreenAI: A Vision-Language Model for UI and Infographics Understanding",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "ScreenAI（Google DeepMind）在正文结果汇报中明确宣称在 WebSRC 上取得新的 SoTA 结果，把 WebSRC 作为其 UI/信息图理解能力的正面验证基准。",
+      "quote": "the best results for models of similar size (SoTA<5B). We\nreport new SoTA results on MoTIF, MPDocVQA, and Web-\nSRC; and new best-in-class results in ChartQA, DocVQA\nand InfographicVQA (InfoVQA).",
+      "locator": {
+        "char_start": 34327,
+        "char_end": 34521,
+        "page": 8,
+        "section": "Results",
+        "paragraph": 8
+      }
+    },
+    {
+      "evidence_id": "E0024",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Large Language Model Enhanced Text-to-SQL Generation: A Survey",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "综述《Large Language Model Enhanced Text-to-SQL Generation: A Survey》在正文方法回顾中正面评价 ShadowGNN，称其提出使用图投影神经网络是\"有前景的想法（a promising idea）\"，能够提升 schema 引用（schema referencing）与 text-to-SQL 准确率。",
+      "quote": "ShadowGNN [95] suggests\nusing a graph projection neural network, which is a promising\nidea as it can boost schema referencing and text-to-SQL\naccuracy.",
+      "locator": {
+        "char_start": 44365,
+        "char_end": 44516,
+        "page": 8,
+        "section": "3) Augmented-Datasets: ADVETA [49] is the first bench-",
+        "paragraph": 8
+      }
+    },
+    {
+      "evidence_id": "E0041",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Neural Approaches to Conversational AI",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "微软/谷歌团队的综述《Neural Approaches to Conversational AI》在讨论 DQN 中 Q 函数的替代建模时，正面举例：Chen et al. (2018)（即 Structured Dialogue Policy with GNN）用图神经网络建模 Q 函数，以槽位为图节点，跨槽位共享参数从而提升学习速度。",
+      "quote": "In another recent example, Chen et al. (2018) used graph neu-\nral networks to model the Q-function, with nodes in the graph corresponding to slots of the domain.\nThe nodes may share some of the parameters across multiple slots, therefore increasing learning\nspeed.",
+      "locator": {
+        "char_start": 137607,
+        "char_end": 137871,
+        "page": 45,
+        "section": "3. Summarize information for each passage word via ˆhp",
+        "paragraph": 46
+      }
+    },
+    {
+      "evidence_id": "E0047",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Distributed Structured Actor-Critic Reinforcement Learning for Universal Dialogue Management",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "STRAC 明确采用目标论文提出的\"结构化对话策略\"（用 GNN 表示对话策略）作为自身统一对话管理模型的基础，属直接方法采用。",
+      "quote": "To tackle the scalability problem, we utilize the recently\nproposed structured dialogue policy [8], where the dialogue\npolicy is represented by a graph neural network (GNN) [9],\n[10], [11].",
+      "locator": {
+        "char_start": 4678,
+        "char_end": 4867,
+        "page": 1,
+        "paragraph": 1
+      }
+    },
+    {
+      "evidence_id": "E0048",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Distributed Structured Actor-Critic Reinforcement Learning for Universal Dialogue Management",
+      "relations": [
+        "extension"
+      ],
+      "claim_zh": "STRAC 在目标论文的图结构化对话策略基础上做扩展：将原有的 DQN+域内数据训练替换为更高效稳定的 off-policy actor-critic，用多任务数据训练通用对话策略。",
+      "quote": "The graph-\nbased dialogue policy is optimized by DQN algorithm using\nin-domain data. In STRAC, we adopt a more efﬁcient and\nmore stable off-policy actor-critic algorithm to train a generic\ndialogue policy using all available data collected from different\ndialogue tasks.",
+      "locator": {
+        "char_start": 9218,
+        "char_end": 9488,
+        "page": 2,
+        "paragraph": 2
+      }
+    },
+    {
+      "evidence_id": "E0060",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Domain Specific Question to SQL Conversion with Embedded Data Balancing Technique",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "该综述型论文在正文文献综述中正面评价 HG2AST（目标论文）框架，称其通过细化异构图神经网络与抽象语法树构建之间的交互推进了该研究方向，并改进了自然语言到 SQL 查询的生成。",
+      "quote": "The \napproach advances the field by refining the interaction between heterogeneous graph neural networks and \nabstract syntax tree construction, improving the generation of SQL queries from \nnatural language.",
+      "locator": {
+        "char_start": 61738,
+        "char_end": 61946,
+        "page": 15,
+        "section": "Evaluation",
+        "paragraph": 19
+      }
+    }
+  ],
+  "report_validation_passed": true,
+  "source_quote_total": 62,
+  "source_quote_relocated": 62,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

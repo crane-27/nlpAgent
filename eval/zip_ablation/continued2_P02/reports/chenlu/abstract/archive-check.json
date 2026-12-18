@@ -1,0 +1,79 @@
+{
+  "session": "ses_chenluP02abstract",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 248.36,
+  "llm_calls": 36,
+  "llm_tokens": 3681268,
+  "tool_calls": 112,
+  "max_tools_visible_in_one_llm_call": 5,
+  "fulltext_tool_calls": 0,
+  "successful_get_fulltext_papers": [],
+  "prestige_calls": 12,
+  "representative_works": {
+    "doi:10.18653/v1/2021.emnlp-main.343": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+    "doi:10.18653/v1/2021.naacl-main.441": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+    "doi:10.1109/taslp.2019.2919872": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+    "openalex:W2882101086": "Structured Dialogue Policy with Graph Neural Networks",
+    "doi:10.1109/tpami.2023.3298895": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2021.emnlp-main.343": true,
+    "doi:10.18653/v1/2021.naacl-main.441": true,
+    "doi:10.1109/taslp.2019.2919872": true,
+    "openalex:W2882101086": true,
+    "doi:10.1109/tpami.2023.3298895": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2021.emnlp-main.343": {
+      "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "evidence": 9,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.18653/v1/2021.naacl-main.441": {
+      "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/taslp.2019.2919872": {
+      "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "evidence": 12,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "openalex:W2882101086": {
+      "title": "Structured Dialogue Policy with Graph Neural Networks",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/tpami.2023.3298895": {
+      "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "evidence": 10,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 61,
+  "evidence_by_verification": {
+    "abstract": 1,
+    "metadata_only": 60
+  },
+  "verified_fulltext_count": 0,
+  "positive_pairs": 0,
+  "positive_papers": 0,
+  "positive_evidence": [],
+  "report_validation_passed": true,
+  "source_quote_total": 0,
+  "source_quote_relocated": 0,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

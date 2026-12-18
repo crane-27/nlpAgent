@@ -1,0 +1,391 @@
+{
+  "session": "ses_yukaiP02full",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 932.563,
+  "llm_calls": 182,
+  "llm_tokens": 14556955,
+  "tool_calls": 604,
+  "max_tools_visible_in_one_llm_call": 7,
+  "fulltext_tool_calls": 453,
+  "successful_get_fulltext_papers": [
+    "doi:10.1007/s10462-022-10224-2",
+    "doi:10.1016/j.specom.2018.09.003",
+    "doi:10.1109/access.2020.2968744",
+    "doi:10.1109/asru65441.2025.11434627",
+    "doi:10.1109/asru65441.2025.11434628",
+    "doi:10.1109/globalsip.2017.8309164",
+    "doi:10.1109/icassp.2017.7953077",
+    "doi:10.1109/icassp.2017.7953159",
+    "doi:10.1109/icassp.2018.8461471",
+    "doi:10.1109/icassp.2018.8461870",
+    "doi:10.1109/icassp39728.2021.9413737",
+    "doi:10.1109/icassp39728.2021.9414261",
+    "doi:10.1109/icassp40776.2020.9054535",
+    "doi:10.1109/icassp40776.2020.9054683",
+    "doi:10.1109/icassp49357.2023.10094954",
+    "doi:10.1109/icassp49357.2023.10096626",
+    "doi:10.1109/icme59968.2025.11209113",
+    "doi:10.1109/jstsp.2022.3200915",
+    "doi:10.1109/taslp.2017.2756440",
+    "doi:10.1109/taslp.2021.3133189",
+    "doi:10.1109/taslp.2023.3331949",
+    "doi:10.1109/taslp.2024.3419426",
+    "doi:10.1109/taslpro.2026.3675792",
+    "doi:10.1109/tccn.2021.3120997",
+    "doi:10.1109/tpami.2025.3643619",
+    "doi:10.1145/3178115",
+    "doi:10.1145/3442381.3449939",
+    "doi:10.1162/tacl_a_00399",
+    "doi:10.1609/aaai.v35i16.17674",
+    "doi:10.1609/aaai.v40i41.40820",
+    "doi:10.18653/v1/2020.emnlp-main.273",
+    "doi:10.18653/v1/2021.acl-long.135",
+    "doi:10.18653/v1/2021.acl-short.111",
+    "doi:10.18653/v1/2021.emnlp-main.404",
+    "doi:10.18653/v1/2021.naacl-main.124",
+    "doi:10.18653/v1/2021.naacl-main.448",
+    "doi:10.18653/v1/2022.acl-long.319",
+    "doi:10.18653/v1/2022.findings-acl.302",
+    "doi:10.18653/v1/2025.acl-long.682",
+    "doi:10.18653/v1/2025.acl-long.937",
+    "doi:10.18653/v1/2025.emnlp-main.40",
+    "doi:10.18653/v1/2025.emnlp-main.514",
+    "doi:10.18653/v1/2025.findings-acl.1041",
+    "doi:10.18653/v1/2026.acl-long.857",
+    "doi:10.21437/interspeech.2017-305",
+    "doi:10.21437/interspeech.2020-1064",
+    "doi:10.21437/interspeech.2020-2650",
+    "doi:10.21437/interspeech.2025-1184",
+    "doi:10.21437/interspeech.2026-3256",
+    "doi:10.21437/odyssey.2022-39",
+    "doi:10.48550/arxiv.1910.09932",
+    "doi:10.48550/arxiv.1910.12592",
+    "doi:10.48550/arxiv.2009.14153",
+    "doi:10.48550/arxiv.2206.11309",
+    "doi:10.48550/arxiv.2409.00750",
+    "doi:10.48550/arxiv.2411.09943",
+    "doi:10.48550/arxiv.2501.13944",
+    "doi:10.48550/arxiv.2501.18648",
+    "doi:10.48550/arxiv.2502.03930",
+    "doi:10.48550/arxiv.2502.04128",
+    "doi:10.48550/arxiv.2503.01710",
+    "doi:10.48550/arxiv.2503.20215",
+    "doi:10.48550/arxiv.2504.08528",
+    "doi:10.48550/arxiv.2505.17589",
+    "doi:10.48550/arxiv.2506.04779",
+    "doi:10.48550/arxiv.2509.17765",
+    "doi:10.48550/arxiv.2510.07497",
+    "doi:10.48550/arxiv.2601.15621",
+    "doi:10.48550/arxiv.2604.15804",
+    "doi:10.48550/arxiv.2606.06928"
+  ],
+  "prestige_calls": 40,
+  "representative_works": {
+    "doi:10.18653/v1/2025.acl-long.313": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+    "doi:10.1109/taslp.2016.2602884": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+    "doi:10.1109/apsipaasc47483.2019.9023039": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+    "doi:10.1609/aaai.v34i05.6250": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+    "doi:10.1109/jstsp.2025.3640535": "A Survey on Speech Large Language Models for Understanding"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2025.acl-long.313": true,
+    "doi:10.1109/taslp.2016.2602884": true,
+    "doi:10.1109/apsipaasc47483.2019.9023039": true,
+    "doi:10.1609/aaai.v34i05.6250": true,
+    "doi:10.1109/jstsp.2025.3640535": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2025.acl-long.313": {
+      "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "evidence": 18,
+      "verified_fulltext": 17,
+      "positive_citing_papers": 2
+    },
+    "doi:10.1109/taslp.2016.2602884": {
+      "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "evidence": 13,
+      "verified_fulltext": 11,
+      "positive_citing_papers": 2
+    },
+    "doi:10.1109/apsipaasc47483.2019.9023039": {
+      "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "evidence": 15,
+      "verified_fulltext": 15,
+      "positive_citing_papers": 8
+    },
+    "doi:10.1609/aaai.v34i05.6250": {
+      "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "evidence": 13,
+      "verified_fulltext": 13,
+      "positive_citing_papers": 1
+    },
+    "doi:10.1109/jstsp.2025.3640535": {
+      "title": "A Survey on Speech Large Language Models for Understanding",
+      "evidence": 15,
+      "verified_fulltext": 13,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 74,
+  "evidence_by_verification": {
+    "fulltext": 70,
+    "metadata_only": 4
+  },
+  "verified_fulltext_count": 69,
+  "positive_pairs": 13,
+  "positive_papers": 13,
+  "positive_evidence": [
+    {
+      "evidence_id": "E0007",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Fanar: An Arabic-Centric Multimodal Generative AI Platform",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Fanar 平台的阿拉伯语/英语 TTS 模块直接采用 F5-TTS（Chen et al., 2024b）的 Diffusion Transformer + ConvNeXt V2 架构，以获得上下文学习中的文本-语音对齐，并明确说明无需字素/音素对齐、时长预测器、文本编码器或语义 codec 等附加模块。",
+      "quote": "The TTS systems leverage Diffusion Transformer with ConvNeXt V2 (Chen\net al., 2024b) for better text-speech alignment during in-context learning, without the extra modules\nlike grapheme/phoneme alignment, duration predictor, text encoder, or any aid of codec for semantic\ninformation infusion.",
+      "locator": {
+        "char_start": 23747,
+        "char_end": 24040,
+        "page": 8,
+        "section": "3. Fanar Platform Services",
+        "paragraph": 8
+      }
+    },
+    {
+      "evidence_id": "E0008",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Fanar: An Arabic-Centric Multimodal Generative AI Platform",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Fanar 在 TTS 的 Model Design 部分说明其采用 flow matching 策略、基于扩散 Transformer（DiT）生成梅尔谱，并引用 F5-TTS（Chen et al., 2024b）与 E2 TTS 作为该建模范式依据。",
+      "quote": "We adopted a flow matching strategy for generating mel spectrogram using diffusion transformer\nmodel (DiT) (Chen et al., 2024b; Eskimez et al., 2024).",
+      "locator": {
+        "char_start": 127564,
+        "char_end": 127714,
+        "page": 39,
+        "section": "9.1. Speech Modality",
+        "paragraph": 39
+      }
+    },
+    {
+      "evidence_id": "E0014",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Spark-TTS: An Efficient LLM-Based Text-to-Speech Model with Single-Stream Decoupled Speech Tokens",
+      "relations": [
+        "positive_evaluation",
+        "background"
+      ],
+      "claim_zh": "Spark-TTS 在 Seed-TTS-eval 零样本评测中把 F5-TTS（Chen et al., 2024b）作为 flow-matching 类对比基线，并明确承认在英文 WER 上仅 F5-TTS 优于自己（“ranks second only to F5-TTS for English WER”），即变相肯定 F5-TTS 的英文可懂度最强；同时文中把 F5-TTS 描述为以 mel 频谱为声学特征、无需显式对齐的 NAR 方法。",
+      "quote": "On test-zh, Spark-TTS achieves a CER\nsecond only to the closed-source model Seed-TTS,\nwhile it ranks second only to F5-TTS (Chen et al.,\n2024b) for English WER.",
+      "locator": {
+        "char_start": 29292,
+        "char_end": 29452,
+        "page": 7,
+        "section": "Method",
+        "paragraph": 7
+      }
+    },
+    {
+      "evidence_id": "E0023",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "An Open-Source Speaker Gender Detection Framework for Monitoring Gender Equality",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "该开放源代码说话人性别检测论文的CNN系统明确采用/借鉴目标论文（参考文献[22]）的语音识别CNN模型结构，并在此基础上针对性别检测调整了特征维度与时间上下文。",
+      "quote": "It is inspired from speech recognition models [22]",
+      "locator": {
+        "char_start": 12657,
+        "char_end": 12707,
+        "page": 4,
+        "section": "4.4. Convolutional Neural Network system (CNN)",
+        "paragraph": 4
+      }
+    },
+    {
+      "evidence_id": "E0031",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Deep Learning for Environmentally Robust Speech Recognition: An Overview of Recent Developments",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "Zixing Zhang、Björn Schuller 等在有噪鲁棒 ASR 综述中，将目标论文 [16] 描述为\"a quite recent and well-developed framework\"，并归纳其非常深 CNN 相比 DBM 的两点优势（建模时频局部相关性、平移不变性），属独立外部的正向评价性引用。",
+      "quote": "In this framework, a variety of very deep\nCNNs with many convolutional layers were implemented, and\neach of them is followed by four fully-connected layers and\none softmax output layer for senone prediction. Compared\nwith DBMs, the CNNs have the advantages [16]: 1) they\nare well suited to model the local correlations in both time\nand frequency in speech spectrogram; and 2) translational\ninvariance, such as the frequency shift due to speaker or\nspeaking style variations, can be more easily captured by\nCNNs.",
+      "locator": {
+        "char_start": 53582,
+        "char_end": 54093,
+        "page": 10,
+        "section": "2) Objective Functions and Training Strategies: In the",
+        "paragraph": 10
+      }
+    },
+    {
+      "evidence_id": "E0032",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Wespeaker: A Research and Production Oriented Speaker Embedding Learning Toolkit",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Wespeaker 说话人嵌入工具包在其损失函数实现中，\"support the standard softmax cross-entropy loss and different margin-based variants [20, 21]\"，即实现/采用了包括目标论文（Margin Matters，[21]）在内的 margin-based 变体损失，属直接方法采用。",
+      "quote": "We support the standard softmax cross-\nentropy loss and different margin-based variants [20, 21], such as\nA-softmax [22, 23], AM-softmax [24] and AAM-softmax [25].",
+      "locator": {
+        "char_start": 10786,
+        "char_end": 10949,
+        "page": 3,
+        "section": "2.4. SOTA Model Implementation",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0036",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "ECAPA-TDNN 在全部实验系统中采用 AAM-softmax（margin=0.2、prescaling=30）训练说话人嵌入，并与文献[6]共同引用目标论文[25]作为该 margin 损失用于说话人验证的来源，属于直接方法采用。",
+      "quote": "All systems are\ntrained using AAM-softmax [6, 25] with a margin of 0.2 and\nsoftmax prescaling of 30 for 4 cycles.",
+      "locator": {
+        "char_start": 15532,
+        "char_end": 15645,
+        "page": 3,
+        "section": "25 ms window with a 10 ms frame shift. Two second random",
+        "paragraph": 3
+      }
+    },
+    {
+      "evidence_id": "E0037",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Clova Baseline System for the VoxCeleb Speaker Recognition Challenge 2020",
+      "relations": [
+        "method_use",
+        "positive_evaluation"
+      ],
+      "claim_zh": "Clova VoxSRC 2020 基线系统在损失函数一节明确描述 margin 类损失（AM-softmax / AAM-softmax）\"已被成功应用于说话人识别\"并引用目标论文[13]，随后以 margin=0.2、scale=30 训练 ResNet 变体，既肯定其有效性也直接采用了该 margin 训练方案。",
+      "quote": "Additive margin soft-\nmax (AM-softmax) [11] and Additive angular margin soft-\nmax (AAM-softmax) [12] loss functions have been proposed\nin face recognition and successfully applied to speaker recog-\nnition [13].",
+      "locator": {
+        "char_start": 3987,
+        "char_end": 4197,
+        "page": 1,
+        "section": "2.3. Loss function",
+        "paragraph": 1
+      }
+    },
+    {
+      "evidence_id": "E0038",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "BUT System Description to VoxCeleb Speaker Recognition Challenge 2019",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "BUT 的 VoxSRC 2019 系统把目标论文[11]视为将 additive angular margin（AAM）损失引入说话人验证的工作，并用该损失微调 ResNet34/x-vector 网络（s=30, m=0.2），属直接方法采用。",
+      "quote": "Additive angular margin loss (denoted as ‘AAM loss’) was pro-\nposed for face recognition [10] and introduced to speaker veri-\nﬁcation in [11].",
+      "locator": {
+        "char_start": 7939,
+        "char_end": 8081,
+        "page": 2,
+        "section": "3.3. Fine-tuning networks with additive angular margin",
+        "paragraph": 2
+      }
+    },
+    {
+      "evidence_id": "E0039",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Self-Supervised Learning With Cluster-Aware-DINO for High-Performance Robust Speaker Verification",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "自监督说话人验证论文（Cluster-Aware-DINO）在 DLG-LC 框架下把动态损失门控阈值引入 ArcMargin Softmax（AAM）分类损失，并引用目标论文[45]作为该 AAM 损失来源，属于直接方法采用。",
+      "quote": "Our DLG introduces this dynamical loss-gate threshold\nτ1 into the speaker classiﬁcation loss function ArcMargin\nSoftmax (AAM) [45] to select the data and only these retained\ndata with losses under the threshold are used to update the\nparameters of the network.",
+      "locator": {
+        "char_start": 23166,
+        "char_end": 23426,
+        "page": 5,
+        "section": "2) Perform a clustering algorithm to update pseudo labels",
+        "paragraph": 5
+      }
+    },
+    {
+      "evidence_id": "E0040",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Language-Independent Speaker Anonymization Approach Using Self-Supervised Pre-Trained Models",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "语言无关说话人匿名化论文的说话人编码器（F-ECAPA）训练损失为 additive angular margin（AAM）损失，margin=0.2，并与 ArcFace[41] 共同引用目标论文[42]，属直接方法采用。",
+      "quote": "The training loss was the additive angular margin (AAM) loss\n[41, 42] with a margin of 0.2.",
+      "locator": {
+        "char_start": 18051,
+        "char_end": 18142,
+        "page": 4,
+        "section": "4.1. ASV Experiments",
+        "paragraph": 4
+      }
+    },
+    {
+      "evidence_id": "E0044",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Improving the Adversarial Robustness for Speaker Verification by Self-Supervised Learning",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "引用论文在其 ASV 实验设置中直接采用 Margin Matters 的 AAM-softmax 损失（文中编号 [96]，m=0.3, s=32）配置 x-vector 系统（并在 r-vector 系统同样采用该损失），属方法采用。",
+      "quote": "The x-vector system is configured as [9], except that ad-\nditive angular margin (AAM)-softmax loss [96] with hyper-\nparameters {m = 0.3, s = 32} is used for training.",
+      "locator": {
+        "char_start": 43861,
+        "char_end": 44027,
+        "page": 9,
+        "section": "3) Jacobian-based saliency map attack (JSMA): JSMA",
+        "paragraph": 9
+      }
+    },
+    {
+      "evidence_id": "E0051",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Adversarial Defense for Automatic Speaker Verification by Cascaded Self-Supervised Learning Models",
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "引用论文在其 ASV 系统设置中直接采用 Margin Matters 提出的 AAM-softmax 损失（正文编号 [25]，超参 m=0.2, s=30）训练 r-vector 系统，属方法采用。",
+      "quote": "The r-vector system adopts the\nsame architecture as [24], and AAM-softmax loss [25] with hyper-\nparameters {m = 0.2, s = 30} is used for training neural networks.",
+      "locator": {
+        "char_start": 12438,
+        "char_end": 12600,
+        "page": 2,
+        "section": "3.1. ASV setting",
+        "paragraph": 2
+      }
+    },
+    {
+      "evidence_id": "E0056",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "MinTL: Minimalist Transfer Learning for Task-Oriented Dialogue Systems",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "MinTL 把目标论文的模型 SST（Chen et al., 2020）视为最强分类式 DST 基线，并明确承认 SST 的联合目标准确率高于 MinTL 1.62%（MultiWOZ 2.1），原因是分类式模型可从合法候选值中预测槽值，具有优势。",
+      "quote": "model SST (Chen et al., 2020), our model obtains\na 1.62% lower joint goal accuracy on MultiWOZ\n2.1. This is because classiﬁcation-based models\nhave the advantage of predicting slot values from\nvalid candidates.",
+      "locator": {
+        "char_start": 28236,
+        "char_end": 28446,
+        "page": 8,
+        "section": "Results",
+        "paragraph": 8
+      }
+    }
+  ],
+  "report_validation_passed": true,
+  "source_quote_total": 70,
+  "source_quote_relocated": 70,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

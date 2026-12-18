@@ -1,0 +1,119 @@
+{
+  "session": "ses_wangruiP02single",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 288.094,
+  "llm_calls": 48,
+  "llm_tokens": 7376961,
+  "tool_calls": 145,
+  "max_tools_visible_in_one_llm_call": 15,
+  "fulltext_tool_calls": 64,
+  "successful_get_fulltext_papers": [
+    "doi:10.1109/taslp.2020.3042009",
+    "doi:10.18653/v1/2021.emnlp-main.22",
+    "doi:10.18653/v1/2021.naacl-main.146",
+    "doi:10.18653/v1/2022.findings-acl.144"
+  ],
+  "prestige_calls": 5,
+  "representative_works": {
+    "doi:10.1016/j.array.2025.100445": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+    "doi:10.1162/tacl_a_00642": "Exploring Human-Like Translation Strategy with Large Language Models",
+    "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+    "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+    "doi:10.18653/v1/2022.acl-long.328": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+  },
+  "role_policy_verified": {
+    "doi:10.1016/j.array.2025.100445": true,
+    "doi:10.1162/tacl_a_00642": true,
+    "doi:10.1609/aaai.v34i05.6511": true,
+    "doi:10.18653/v1/2020.acl-main.295": true,
+    "doi:10.18653/v1/2022.acl-long.328": true
+  },
+  "per_work": {
+    "doi:10.1016/j.array.2025.100445": {
+      "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "evidence": 4,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1162/tacl_a_00642": {
+      "title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "evidence": 10,
+      "verified_fulltext": 7,
+      "positive_citing_papers": 1
+    },
+    "doi:10.1609/aaai.v34i05.6511": {
+      "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "evidence": 11,
+      "verified_fulltext": 4,
+      "positive_citing_papers": 1
+    },
+    "doi:10.18653/v1/2020.acl-main.295": {
+      "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "evidence": 12,
+      "verified_fulltext": 6,
+      "positive_citing_papers": 0
+    },
+    "doi:10.18653/v1/2022.acl-long.328": {
+      "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "evidence": 6,
+      "verified_fulltext": 5,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 43,
+  "evidence_by_verification": {
+    "fulltext": 22,
+    "metadata_only": 21
+  },
+  "verified_fulltext_count": 22,
+  "positive_pairs": 2,
+  "positive_papers": 2,
+  "positive_evidence": [
+    {
+      "evidence_id": "E0007",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate",
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "多智能体辩论论文在常识机器翻译实验中把 MAPS 复现为对比方法，并报告 MAPS 相对 GPT-3.5-Turbo 基线带来提升，属明确正向的收益报告。",
+      "quote": "MAPS and Self-Reflec achieve improve-\nments over baseline GPT-3.5-Turbo.",
+      "locator": {
+        "char_start": 18333,
+        "char_end": 18405,
+        "page": 5,
+        "section": "Method",
+        "paragraph": 5
+      }
+    },
+    {
+      "evidence_id": "E0014",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "SG-Net: Syntax Guided Transformer for Language Representation",
+      "relations": [
+        "extension"
+      ],
+      "claim_zh": "TPAMI 期刊版论文明确声明其在 AAAI 2020 会议版基础上，把语法引导注意力方法扩展到自然语言理解、推理与生成任务，并补充更全面的实验与泛化性验证，构成直接的方法扩展。",
+      "quote": "This paper extends the previous\nsyntax-guided attention method to natural language comprehension, in-\nference, and generation tasks.",
+      "locator": {
+        "char_start": 3629,
+        "char_end": 3761,
+        "page": 1,
+        "section": "INTRODUCTION",
+        "paragraph": 1
+      }
+    }
+  ],
+  "report_validation_passed": true,
+  "source_quote_total": 22,
+  "source_quote_relocated": 22,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

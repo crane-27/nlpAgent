@@ -10,7 +10,7 @@
 <p align="center">
   <a href="eval/zip_ablation/continued2_P02/README.md">按学者查看结果</a> ·
   <a href="eval/zip_ablation/continued2_P02/positive_audit.md">假阳性复核</a> ·
-  <a href="P02_ablation_and_FPR.zip">下载离线报告包</a> ·
+  <a href="eval/zip_ablation/continued2_P02/reports/README.md">浏览 15 份报告</a> ·
   <a href="eval/zip_ablation/README.md">复现实验</a> ·
   <a href="https://github.com/crane-27/nlpAgent/tree/main">返回主项目</a>
 </p>
@@ -71,8 +71,8 @@ Full 和 Generic 共同判正 21 对，仅 Full 判正 6 对，仅 Generic 判�
 
 ## 查看报告与复算
 
-1. **浏览报告**　下载 [P02 离线实验包](P02_ablation_and_FPR.zip)，完整解压后打开 `index.html`。包内含 12 份回放报告、3 份历史报告、证据表和复核材料。
-2. **离线复算**　在仓库根目录运行下列命令，直接读取随仓库提供的复核标签。无需模型密钥或原始 ZIP。
+1. **浏览报告**　在[报告目录](eval/zip_ablation/continued2_P02/reports/README.md)按学者和条件打开 12 份回放报告、3 份历史报告及其证据。离线浏览时，下载本分支后用浏览器打开 `eval/zip_ablation/continued2_P02/index.html`。
+2. **离线复算**　在仓库根目录运行下列命令，直接读取随仓库提供的复核标签。无需模型密钥或原始 ZIP。输出可与[假阳性指标表](eval/zip_ablation/continued2_P02/fpr_metrics.csv)逐行核对。
 3. **重新运行 Agent**　按[复现指南](eval/zip_ablation/README.md)准备三份原始 ZIP 和模型配置。该步骤会实际调用模型并计费。
 
 ```powershell

@@ -15,6 +15,10 @@ __pycache__/
 .coverage
 htmlcov/
 
+# 本地协作约定及已展开的历史归档
+/AGENTS.md
+/P02_ablation_and_FPR.zip
+
 # 本机配置与密钥
 config.local.json
 .citeagent.secrets.json

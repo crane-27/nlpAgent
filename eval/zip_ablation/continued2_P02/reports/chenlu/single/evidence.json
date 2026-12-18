@@ -1,0 +1,2675 @@
+{
+  "session_id": "ses_chenluP02single",
+  "evidence": [
+    {
+      "evidence_id": "E0001",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.24963/ijcai.2024/339",
+        "title": "ScreenAI: A Vision-Language Model for UI and Infographics Understanding",
+        "year": 2024
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "ScreenAI 将 WebSRC 列为 UI 与信息图类任务的核心评测基准之一，并报告在该基准上刷新同类模型的最优成绩。",
+      "quote": "ScreenAI achieves new state-of-the-art results\non UI- and infographics-based tasks (Multipage\nDocVQA, WebSRC, and MoTIF)",
+      "quote_hash": "sha256:c6fed2c35438ffcc7bd3964448ca51d2298e7caad4fc9f69be0da2b6c28f584e",
+      "locator": {
+        "char_start": 1132,
+        "char_end": 1252,
+        "page": 1,
+        "section": "Abstract",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://www.ijcai.org/proceedings/2024/0339.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:05933efb1b62bf94e39a6eeab09d27a5e6c24b08461cbcf451c4fbf20071f857",
+        "text_sha256": "sha256:84d7ba331595457b594395d0f14ebb519b3e12cb751766fae3369cf88629ce69",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:03:26.880Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:44.798Z",
+      "notes": "摘要与正文结果节均以 WebSRC 作为评测集合，属评测集复用。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.24963/ijcai.2024/339",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "ScreenAI: A Vision-Language Model for UI and Infographics Understanding",
+      "year": 2024,
+      "venue": "International Joint Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0002",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/cvpr52729.2023.01845",
+        "title": "Unifying Vision, Text, and Layout for Universal Document Processing",
+        "year": 2023
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "UDOP 在文档问答类监督预训练任务中把 WebSRC 与 VisualMRC、DocVQA 等数据集一并纳入训练与评测数据来源。",
+      "quote": "We use WebSRC [3], VisualMRC [45],\nDocVQA [33], InfographicsVQA [32], and WTQ (Wik-\niTableQuestions) [35].",
+      "quote_hash": "sha256:9ec280325659e2b514d5847c5edd4adeec1fc1030b205fa4e9235411b27960ae",
+      "locator": {
+        "char_start": 26092,
+        "char_end": 26198,
+        "page": 6,
+        "section": "4.2. Supervised Pretraining Tasks",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2212.02623",
+        "version": "submitted",
+        "pdf_sha256": "sha256:fcd2eff8c5bd3647586f5a671008f7427b18c7b5f937d4a37b00661671353302",
+        "text_sha256": "sha256:c490860225a7dc3479ab841d0ece31a31ec3d1f19ea6ba9bc169e48ced6eb6ca",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:17:09.832Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:44.837Z",
+      "notes": "附录 D.4 另给出 WebSRC 数据集规模与构成描述，进一步印证数据复用。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.1109/cvpr52729.2023.01845",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "Unifying Vision, Text, and Layout for Universal Document Processing",
+      "year": 2023,
+      "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings"
+    },
+    {
+      "evidence_id": "E0003",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2307.12856",
+        "title": "A Real-World WebAgent with Planning, Long Context Understanding, and Program Synthesis",
+        "year": 2024
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "WebAgent（Google DeepMind）在附录中将 WebSRC 作为静态 HTML 理解基准，用于与面向结构化文档的专用 Transformer 模型对比。",
+      "quote": "In Appendix E, we also test WebAgent on WebSRC (Chen\net al., 2021b), a static HTML comprehension benchmark, compared to prior transformer models\nspecialized for structured documents (Li et al., 2021b; Zhao et al., 2022).",
+      "quote_hash": "sha256:33fadb50cc0dfc872943610e57727305905e1ce362d766381265168ae67a50d5",
+      "locator": {
+        "char_start": 26162,
+        "char_end": 26382,
+        "page": 6,
+        "section": "10 / 17 / 25",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2307.12856",
+        "version": "submitted",
+        "pdf_sha256": "sha256:23b1129aa8b95ee0555d27fb5a5711717c482451b31dd1c4df64ad8cc2267d1a",
+        "text_sha256": "sha256:5514f1cb65f082f5e24db82fb14aec6f428bf8317ab6cbffb04e00e3655a1b61",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:12:13.923Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.355Z",
+      "notes": "附录 E 进一步说明 WebSRC 含 KV、Comparison、Table 三类网站题型。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.48550/arxiv.2307.12856",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "A Real-World WebAgent with Planning, Long Context Understanding, and Program Synthesis",
+      "year": 2024,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0004",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.198",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "LGESQL 在 Spider 主结果表中把 ShadowGNN 列为 Task Adaptive PLM 设定下的对比基线，并列出其开发集/测试集精确匹配成绩（72.3/66.1）。",
+      "quote": "With Task Adaptive PLM\nShadowGNN (Chen et al., 2021)\n72.3\n66.1",
+      "quote_hash": "sha256:a8fb873ba3c1f1ffedd99aeb78607c352f52d2f3d8fe1a7697f45eab5263ad03",
+      "locator": {
+        "char_start": 22618,
+        "char_end": 22680,
+        "page": 7,
+        "section": "0.1. For GLOVE, the learning rate is 5e-4 and the",
+        "paragraph": 7
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2106.01093",
+        "version": "submitted",
+        "pdf_sha256": "sha256:c8201ba022e0cbddeac966072107afab009c381ef0211befef20fbf16dde6a11",
+        "text_sha256": "sha256:4d206449d64edfa75b4f4978b2b61246352beb2d3406742a5275f38e514917ba",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:10:16.355Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.393Z",
+      "notes": "引用位于结果对比表，属基线对照，未展开方法层面的评述。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.198",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0005",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-acl.99",
+        "title": "S2SQL: Injecting Syntax to Question-Schema Interaction Graph Encoder for Text-to-SQL Parsers",
+        "year": 2022
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "S2SQL 在相关工作部分概括 ShadowGNN 以注意力机制抽象问题与数据库模式表示，并在实验中将其列为对比基线。",
+      "quote": "Then, Chen et al. (2021) proposed ShadowGNN to\nabstract the representation of question and schema\nwith attention.",
+      "quote_hash": "sha256:f30c9f4c216606e9ddefb848a301be94818d5053c3e1c724ea4e5892518f22e8",
+      "locator": {
+        "char_start": 19549,
+        "char_end": 19662,
+        "page": 5,
+        "section": "Related Work",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2022.findings-acl.99.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:bf254f4a958124014c9f2e7cf1f6881bb5e6cc24d67128602bd10f0489044ccd",
+        "text_sha256": "sha256:5bd216686ada2a62dde1d782d0aae7134a1465fb7b5f1f2a2685eb7cf9d0c9d3",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:07:19.885Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.417Z",
+      "notes": "同一论文的基线列表中亦有 ShadowGNN 一句话描述，结论一致。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-acl.99",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "S2SQL: Injecting Syntax to Question-Schema Interaction Graph Encoder for Text-to-SQL Parsers",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0006",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2411.00073",
+        "title": "RSL-SQL: Robust Schema Linking in Text-to-SQL Generation",
+        "year": 2024
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "RSL-SQL 在模式链接背景综述中将 ShadowGNN 与 RAT-SQL、SchemaGNN 并列，归入采用关系感知自注意力的技术脉络。",
+      "quote": "models such as RAT-SQL [16], SchemaGNN\n[25], and ShadowGNN [26] adopt a relationship-aware self-\nattention mechanism.",
+      "quote_hash": "sha256:8b33a12f2a9b81cfda17a50370c4c664918122db70f5c5c3d9816e79626164a0",
+      "locator": {
+        "char_start": 10798,
+        "char_end": 10915,
+        "page": 2,
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2411.00073",
+        "version": "submitted",
+        "pdf_sha256": "sha256:9e41b3bc3b2f54adfd29509eb6bbf83671b10bd47d8b5a44b515042af88ab703",
+        "text_sha256": "sha256:799c451170296f111d762ea6dabc52d58011ee453f470d4eba220aaf30828c07",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T10:53:42.760Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.455Z",
+      "notes": "技术谱系式的背景归类提及。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.48550/arxiv.2411.00073",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "RSL-SQL: Robust Schema Linking in Text-to-SQL Generation",
+      "year": 2024,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0007",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2208.13629",
+        "title": "A Survey on Text-to-SQL Parsing: Concepts, Methods, and Future Directions",
+        "year": 2022
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "文本到 SQL 综述在结构建模背景章节介绍 ShadowGNN 通过抽象自然语言问题与 SQL 查询表示以削弱领域信息影响、提升对未见模式的泛化，并在方法对比表中列出其成绩。",
+      "quote": "To enhance the model generalization\ncapability for unseen or rare schemas, ShadowGNN [45] al-\nleviates the impact of the domain information by abstracting\nthe representations of the NL question and the SQL query\nbefore applying the relation-aware graph computation [12].",
+      "quote_hash": "sha256:6ef396e73fb31685df71c0e0ec6c31cff4e1a9c454fd1c74a9e57cdb09710704",
+      "locator": {
+        "char_start": 35656,
+        "char_end": 35926,
+        "page": 8,
+        "section": "BACKGROUND",
+        "paragraph": 11
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2208.13629",
+        "version": "submitted",
+        "pdf_sha256": "sha256:d8d28e609d31110157dc3d05c875f75cfdc074ecdea91504a2278401fb69c80e",
+        "text_sha256": "sha256:2dc78f00cd47bc6d01043ba27efd841ae9a674003905034e966dfa03ebea1731",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:32:19.783Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.845Z",
+      "notes": "综述描述技术机理，未给出方法采用或扩展。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.48550/arxiv.2208.13629",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "A Survey on Text-to-SQL Parsing: Concepts, Methods, and Future Directions",
+      "year": 2022,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0008",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.emnlp-main.449",
+        "title": "Improving Retrieval-augmented Text-to-SQL with AST-based Ranking and Schema Pruning",
+        "year": 2024
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "ASTRES 在相关工作梳理中把 HG2AST 概括为通过将异构图转换为抽象语法树来注入结构知识的框架，作为结构信息利用路线的一环并列叙述。",
+      "quote": "HG2AST proposes a\nframework to integrate dedicated structure knowl-\nedge by transforming heterogeneous graphs to ab-\nstract syntax trees.",
+      "quote_hash": "sha256:02a563dba91aaf73db8d10bebde3faef769b5fd3b8b5b4443de7e7e711707d52",
+      "locator": {
+        "char_start": 20432,
+        "char_end": 20569,
+        "page": 5,
+        "section": "Experiments",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2024.emnlp-main.449.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:700fbe1653a1f0ad22de270da7fd121d6128f68397d1e0106213540c1da9078a",
+        "text_sha256": "sha256:653dd9800c566f07f0332eb0b55cc759e09320a4641a989bb22a09f9256b0fa3",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:09:30.107Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.885Z",
+      "notes": "引用为技术路线枚举式提及，ASTRES 自身采用 SQL 抽象语法树做示例选择，未采用异构图到 AST 的框架本身。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.18653/v1/2024.emnlp-main.449",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Improving Retrieval-augmented Text-to-SQL with AST-based Ranking and Schema Pruning",
+      "year": 2024,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0009",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.findings-emnlp.175",
+        "title": "mPLUG-DocOwl 1.5: Unified Structure Learning for OCR-free Document Understanding",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "mPLUG-DocOwl 1.5 引用了 WebSRC，但缓存正文摘录中仅能定位到参考文献条目，未能核实其具体引用用途。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2024.findings-emnlp.175",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:a1d289be261006bf1c92079c37caa73f2f79a4a177524b435d58796915d1f6b9",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.326Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:55.926Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.18653/v1/2024.findings-emnlp.175",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "mPLUG-DocOwl 1.5: Unified Structure Learning for OCR-free Document Understanding",
+      "year": 2024,
+      "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+    },
+    {
+      "evidence_id": "E0010",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2305.11854",
+        "title": "Multimodal Web Navigation with Instruction-Finetuned Foundation Models",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "WebGUM 引用了 WebSRC，但本次未在缓存正文中定位到相关语境，具体引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2305.11854",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e52d37a62f2117388e39d6f8fb9fbf55a14d8d8bd3975d1148d897fd32fe0e9d",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.333Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:55.947Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.48550/arxiv.2305.11854",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "Multimodal Web Navigation with Instruction-Finetuned Foundation Models",
+      "year": 2024,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0011",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2409.12959",
+        "title": "MMSearch: Benchmarking the Potential of Large Models as Multi-modal Search Engines",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "MMSearch 引用了 WebSRC，但本次未在缓存正文中定位到相关语境，具体引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2409.12959",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:f6d0e51717f91992b04fd413e80d5c35a45a3fc6ca4df4857fbcabdc2d805340",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.338Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:55.964Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.48550/arxiv.2409.12959",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "MMSearch: Benchmarking the Potential of Large Models as Multi-modal Search Engines",
+      "year": 2025,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0012",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3503161.3548422",
+        "title": "Towards Complex Document Understanding By Discrete Reasoning",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "TAT-DQA/MHST 引用了 WebSRC，但本次未在缓存正文中定位到相关语境，具体引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3503161.3548422",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:b56b36bb5bee2708eb5b59ddaf19c9ac504ee51c30935893ac595e8a8b992c14",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.338Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:55.979Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.1145/3503161.3548422",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "Towards Complex Document Understanding By Discrete Reasoning",
+      "year": 2022,
+      "venue": "ACM International Conference on Multimedia (ACM MM)"
+    },
+    {
+      "evidence_id": "E0013",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2502.10391",
+        "title": "MM-RLHF: The Next Step Forward in Multimodal LLM Alignment",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "MM-RLHF 引用了 WebSRC，但本次未在缓存正文中定位到相关语境，具体引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2502.10391",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:35d065e20558a3a38aa5071b7ec305b5bfbce5273c6a002047565505f80dc2fc",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.338Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:55.995Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.48550/arxiv.2502.10391",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "MM-RLHF: The Next Step Forward in Multimodal LLM Alignment",
+      "year": 2025,
+      "venue": "International Conference on Machine Learning"
+    },
+    {
+      "evidence_id": "E0014",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+        "title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3485447.3512032",
+        "title": "WebFormer: The Web-page Transformer for Structure Information Extraction",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "WebFormer 在正文脚注中给出 WebSRC 公开基线仓库地址，但缓存摘录未提供足够上下文以判断其是复用基线实现还是对照实验，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3485447.3512032",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:bf3a96bce111a5f3579c1c8fe2d63dfc5dd41ccabca14eaad1dd4883ae2d146e",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:46.342Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:56.010Z",
+      "notes": "全文检索命中脚注中的 WebSRC-Baseline 仓库链接与参考文献条目，语境不足以判定关系类型。",
+      "target_paper_id": "doi:10.18653/v1/2021.emnlp-main.343",
+      "citing_paper_id": "doi:10.1145/3485447.3512032",
+      "target_title": "WebSRC: A Dataset for Web-Based Structural Reading Comprehension",
+      "citing_title": "WebFormer: The Web-page Transformer for Structure Information Extraction",
+      "year": 2022,
+      "venue": "International World Wide Web Conference (WWW)"
+    },
+    {
+      "evidence_id": "E0015",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v37i11.26536",
+        "title": "Graphix-T5: Mixing Pre-trained Transformers with Graph-Aware Layers for Text-to-SQL Parsing",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Graphix-T5 引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v37i11.26536",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4d23d9d5ef39fb52f09a7fdef38275026cf380c7707f3790d123f9292896ad98",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.893Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.508Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.1609/aaai.v37i11.26536",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Graphix-T5: Mixing Pre-trained Transformers with Graph-Aware Layers for Text-to-SQL Parsing",
+      "year": 2023,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0016",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.findings-emnlp.227",
+        "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "ACT-SQL 引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2023.findings-emnlp.227",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:13e2f84b9d3bd334a1a904f0d0ac40224162e70051b3d78bf8aac696ce7bffcb",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.627Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.523Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.18653/v1/2023.findings-emnlp.227",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+      "year": 2023,
+      "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+    },
+    {
+      "evidence_id": "E0017",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3534678.3539305",
+        "title": "Proton: Probing Schema Linking Information from Pre-trained Language Models for Text-to-SQL Parsing",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Proton 引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3534678.3539305",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:48f682ce15fceb62101d8cf8f5ea6ae1227ad44c9787edae0e49127f9bc18113",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.898Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.540Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.1145/3534678.3539305",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Proton: Probing Schema Linking Information from Pre-trained Language Models for Text-to-SQL Parsing",
+      "year": 2022,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0018",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-acl.236",
+        "title": "HIE-SQL: History Information Enhanced Network for Context-Dependent Text-to-SQL Semantic Parsing",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "HIE-SQL 引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.findings-acl.236",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:713501bb4a31fa9c13fdb6c4d97dd682ce6fc06e71c01049bb4b7cc9f165cce9",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.898Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.557Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-acl.236",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "HIE-SQL: History Information Enhanced Network for Context-Dependent Text-to-SQL Semantic Parsing",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0019",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/slt54892.2023.10023434",
+        "title": "N-Best Hypotheses Reranking for Text-to-SQL Systems",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "N-Best 假设重排序一文引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/slt54892.2023.10023434",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:7d4f1de2bf4bed4db522d9b22f619efcd9d493309ca1785869a12e16a1a0fed6",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.900Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.575Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.1109/slt54892.2023.10023434",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "N-Best Hypotheses Reranking for Text-to-SQL Systems",
+      "year": 2023,
+      "venue": "IEEE Spoken Language Technology Workshop (SLT)"
+    },
+    {
+      "evidence_id": "E0020",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2410.06011",
+        "title": "Large Language Model Enhanced Text-to-SQL Generation: A Survey",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "大模型增强文本到 SQL 综述引用了 ShadowGNN，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2410.06011",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8ea69f100779fcf9033631004bcd419cff5d5922573730dee4a6c5dc8ec22b19",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.896Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.590Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.48550/arxiv.2410.06011",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Large Language Model Enhanced Text-to-SQL Generation: A Survey",
+      "year": 2024,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0021",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2305.11853",
+        "title": "How to Prompt LLMs for Text-to-SQL: A Study in Zero-shot, Single-domain, and Cross-domain Settings",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "提示词构建研究引用了 ShadowGNN，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2305.11853",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:a1c779cd7d00262dc2c7e4269f79557cedd29559898a629eacf93a90eaa03c98",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.896Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.607Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.48550/arxiv.2305.11853",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "How to Prompt LLMs for Text-to-SQL: A Study in Zero-shot, Single-domain, and Cross-domain Settings",
+      "year": 2023,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0022",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2208.10099",
+        "title": "Recent Advances in Text-to-SQL: A Survey of What We Have and What We Expect",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "文本到 SQL 研究进展综述引用了 ShadowGNN，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2208.10099",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4fe33684644864c18a807fd5eac68a83264285fd2edbdf1e2d3c369cc75f25e2",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.897Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.623Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.48550/arxiv.2208.10099",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Recent Advances in Text-to-SQL: A Survey of What We Have and What We Expect",
+      "year": 2022,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0023",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.findings-acl.270",
+        "title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "多轮文本到 SQL 解耦建模一文引用了 ShadowGNN，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.findings-acl.270",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:99fc9bf7d56e6138ec3f2496c97b98476320692fa9dd560b2999a614b8346443",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.900Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.638Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.18653/v1/2021.findings-acl.270",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Decoupled Dialogue Modeling and Semantic Parsing for Multi-Turn Text-to-SQL",
+      "year": 2021,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0024",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icde65706.2026.00267",
+        "title": "Text2sql-Flow: a Robust Sql-Aware Data Augmentation Framework for Text-To-Sql",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Text2SQL-Flow 数据增强框架引用了 ShadowGNN，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icde65706.2026.00267",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:42f10e1cfe5a8b3ec4d29670301cbd1b4a366d3e4451ade4622c02377ce251f4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.900Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.652Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.1109/icde65706.2026.00267",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Text2sql-Flow: a Robust Sql-Aware Data Augmentation Framework for Text-To-Sql",
+      "year": 2026,
+      "venue": "IEEE International Conference on Data Engineering (ICDE)"
+    },
+    {
+      "evidence_id": "E0025",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser"
+      },
+      "citing": {
+        "paper_id": "doi:10.14778/3750601.3750629",
+        "title": "Towards Automated Cross-Domain Exploratory Data Analysis through Large Language Models",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "TiInsight 探索式数据分析系统一文引用了 ShadowGNN，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.14778/3750601.3750629",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:661bfe1a8d11b2e6ec7ae9930f5ce0727815a68bbe329cf0b7dd9e97ba65ea59",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:53.904Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:03.667Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "citing_paper_id": "doi:10.14778/3750601.3750629",
+      "target_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "citing_title": "Towards Automated Cross-Domain Exploratory Data Analysis through Large Language Models",
+      "year": 2025,
+      "venue": "Proceedings of the VLDB Endowment"
+    },
+    {
+      "evidence_id": "E0026",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1561/1500000074",
+        "title": "Neural Approaches to Conversational AI",
+        "year": 2019
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "《Neural Approaches to Conversational AI》综述引用了基于图神经网络的对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1561/1500000074",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:cea69a26d6de2e9b425d08eb46623776cd2c1205477f8ffe2b35e70439418a94",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.473Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:10.932Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1561/1500000074",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Neural Approaches to Conversational AI",
+      "year": 2019,
+      "venue": "Foundations and Trends® in Information Retrieval"
+    },
+    {
+      "evidence_id": "E0027",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.198",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "LGESQL 引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-long.198",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4626541817fdcf8b2f870ed1e270b65553b9280367d921701963baf4dd066835",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.473Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:10.948Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.198",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0028",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "模式引导的多域对话状态追踪（SST）引用了该结构化对话策略工作，缓存正文中仅定位到参考文献条目，未能核实正文语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v34i05.6250",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2da36bc34ae45e8e7eb73eded5ebb228445bad75cd4b3d3995aeee821e612420",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.473Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:10.964Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "year": 2020,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0029",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/d18-1299",
+        "title": "Towards Universal Dialogue State Tracking",
+        "year": 2018
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "通用对话状态追踪（StateNet）一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/d18-1299",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:7039550f4ef1bc6fd4a64fe247ca70445377e99754700f5fe8119a474a1b8bf9",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.474Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:10.981Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/d18-1299",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Towards Universal Dialogue State Tracking",
+      "year": 2018,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0030",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.441",
+        "title": "DynaEval: Unifying Turn and Dialogue Level Evaluation",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "DynaEval 对话评估框架引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-long.441",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8b644adb90367157c0f1511cbcb8f05e34d24567b1e5dea1239038645c488155",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.477Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:10.997Z",
+      "notes": "全文检索未返回片段。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.441",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "DynaEval: Unifying Turn and Dialogue Level Evaluation",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0031",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "同课题组的 ShadowGNN 一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.441",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:5bdbf97aef9ab78dfdce2053a3395722c7cda0689c7abd3a3da637d13dc62d19",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.477Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:11.015Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0032",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/p19-1007",
+        "title": "Semantic Parsing with Dual Learning",
+        "year": 2019
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "对偶学习语义解析一文引用了该结构化对话策略工作，缓存正文中仅定位到参考文献条目，未能核实正文语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/p19-1007",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:6fccf13f7767c2dccc893776692f5e487da6f3aee309a0bbbd897f322203e158",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.478Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:11.030Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/p19-1007",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Semantic Parsing with Dual Learning",
+      "year": 2019,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0033",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i15.17592",
+        "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "LET 中文短文本匹配模型引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i15.17592",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:d030ffe1704a9f48c14587ac505c1167e21d42b52251165057e7da0efb5d7414",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.478Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:11.045Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1609/aaai.v35i15.17592",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0034",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3534678.3542674",
+        "title": "Medical Dialogue Response Generation with Pivotal Information Recalling",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "MedPIR 医疗对话生成模型引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3534678.3542674",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:46adad954e2c729a348ea1bd495da474573fbc3d1aa8a8d62db99b286da45748",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.480Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.077Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1145/3534678.3542674",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Medical Dialogue Response Generation with Pivotal Information Recalling",
+      "year": 2022,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0035",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2020.inlg-1.35",
+        "title": "Schema-Guided Natural Language Generation",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "模式引导自然语言生成一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2020.inlg-1.35",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:b60d46e4251f91fff1936bc9e10a7c68ea704d767469f68b045f8d5ec205a6c4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.482Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.092Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/2020.inlg-1.35",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Schema-Guided Natural Language Generation",
+      "year": 2020,
+      "venue": "International Conference on Natural Language Generation"
+    },
+    {
+      "evidence_id": "E0036",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2020.3013392",
+        "title": "Distributed Structured Actor-Critic Reinforcement Learning for Universal Dialogue Management",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "分布式结构化 Actor-Critic 通用对话管理一文引用了该结构化对话策略工作，但缓存全文中未能检索到包含该引用陈述的语句，仅可确认存在引用关系，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2020.3013392",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:6104b9458bfeb0c44ecbd895144f1fcc7ca318e262da5a7edcd7bfcc2d8d6b0f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.483Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.108Z",
+      "notes": "多次全文检索（结构化对话策略、graph neural network、previous work 等查询）均未返回片段。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1109/taslp.2020.3013392",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Distributed Structured Actor-Critic Reinforcement Learning for Universal Dialogue Management",
+      "year": 2020,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0037",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/d19-1185",
+        "title": "Are You for Real? Detecting Identity Fraud via Dialogue Interactions",
+        "year": 2019
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "对话交互身份欺诈检测一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/d19-1185",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c521f192fc20d48dd8453cd6e1c893c47486771d100c56f46f62340da4baaacc",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.484Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.123Z",
+      "notes": "全文检索未返回片段。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.18653/v1/d19-1185",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Are You for Real? Detecting Identity Fraud via Dialogue Interactions",
+      "year": 2019,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0038",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2204.05928",
+        "title": "Dynamic Dialogue Policy for Continual Reinforcement Learning",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "持续强化学习动态对话策略一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2204.05928",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:977d4b7668c039c9557fde40e2fd254d4a00f811675f6ad2ac31b2c901ba4c4f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.484Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.138Z",
+      "notes": "全文检索未返回片段。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.48550/arxiv.2204.05928",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Dynamic Dialogue Policy for Continual Reinforcement Learning",
+      "year": 2022,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0039",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2412.01262",
+        "title": "Exploring ReAct Prompting for Task-Oriented Dialogue: Insights and Shortcomings",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "ReAct 提示在任务型对话中的评估一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2412.01262",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2dfac83fd1ee6a198a399e39edcf316f14ac8bb0621fde3a1de5fdfca6b1c41a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.486Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.156Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.48550/arxiv.2412.01262",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Exploring ReAct Prompting for Task-Oriented Dialogue: Insights and Shortcomings",
+      "year": 2024,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0040",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "openalex:W2882101086",
+        "title": "Structured Dialogue Policy with Graph Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3773966.3777921",
+        "title": "Network Tomography with Path-Centric Graph Neural Network",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "路径中心图神经网络的网络层析一文引用了该结构化对话策略工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3773966.3777921",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:459b8968d04b4debd25b645d6fb29e4155c2074eeb7a035848d209f3cad88910",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.488Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:16.172Z",
+      "notes": "未进行全文检索定位；该文与对话系统主题差异较大，引用语境需进一步核实。",
+      "target_paper_id": "openalex:W2882101086",
+      "citing_paper_id": "doi:10.1145/3773966.3777921",
+      "target_title": "Structured Dialogue Policy with Graph Neural Networks",
+      "citing_title": "Network Tomography with Path-Centric Graph Neural Network",
+      "year": 2026,
+      "venue": "ACM International Conference on Web Search and Data Mining (WSDM)"
+    },
+    {
+      "evidence_id": "E0041",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.198",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "LGESQL 图模型引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-long.198",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4626541817fdcf8b2f870ed1e270b65553b9280367d921701963baf4dd066835",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.473Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.170Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.198",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0042",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3490181",
+        "title": "Reinforced Neighborhood Selection Guided Multi-Relational Graph Neural Networks",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "RioGNN 多关系图神经网络一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3490181",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:47a85d3e8da9dc57676477aaeaee9fecb31b47dde9da284be64c1a6fb7332c55",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.904Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.273Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.1145/3490181",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Reinforced Neighborhood Selection Guided Multi-Relational Graph Neural Networks",
+      "year": 2021,
+      "venue": "ACM Transactions on Information Systems"
+    },
+    {
+      "evidence_id": "E0043",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "模式引导多域对话状态追踪（SST）引用了 AgentGraph，缓存正文中仅定位到参考文献条目，未能核实正文语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v34i05.6250",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2da36bc34ae45e8e7eb73eded5ebb228445bad75cd4b3d3995aeee821e612420",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.473Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.292Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "year": 2020,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0044",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2402.01869",
+        "title": "InferCept: Efficient Intercept Support for Augmented Large Language Model Inference",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "InferCept 大模型推理拦截服务一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2402.01869",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:14775ccc09b1b2186937c7a2227cd98490e7a0f46aab0e3c722f93d6353e34fe",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.905Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.306Z",
+      "notes": "未进行全文检索定位；该文属推理系统主题，引用语境需进一步核实。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.48550/arxiv.2402.01869",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "InferCept: Efficient Intercept Support for Augmented Large Language Model Inference",
+      "year": 2024,
+      "venue": "International Conference on Machine Learning"
+    },
+    {
+      "evidence_id": "E0045",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+        "title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "同课题组的 ShadowGNN 一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.441",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:5bdbf97aef9ab78dfdce2053a3395722c7cda0689c7abd3a3da637d13dc62d19",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.477Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.321Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.441",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "ShadowGNN: Graph Projection Neural Network for Text-to-SQL Parser",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0046",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/p19-1007",
+        "title": "Semantic Parsing with Dual Learning",
+        "year": 2019
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "对偶学习语义解析一文引用了 AgentGraph，缓存正文中仅定位到参考文献条目，未能核实正文语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/p19-1007",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:6fccf13f7767c2dccc893776692f5e487da6f3aee309a0bbbd897f322203e158",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.478Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:09:57.337Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.18653/v1/p19-1007",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Semantic Parsing with Dual Learning",
+      "year": 2019,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0047",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-naacl.63",
+        "title": "Empathetic Persuasion: Reinforcing Empathy and Persuasiveness in Dialogue Systems",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "共情式说服对话系统一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.findings-naacl.63",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:03959344aca729a92194cda0a5f1a31057bc70eee2d396e0c23139a9aa4db68f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.910Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.738Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-naacl.63",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Empathetic Persuasion: Reinforcing Empathy and Persuasiveness in Dialogue Systems",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: NAACL"
+    },
+    {
+      "evidence_id": "E0048",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i15.17592",
+        "title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "LET 中文短文本匹配模型引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i15.17592",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:d030ffe1704a9f48c14587ac505c1167e21d42b52251165057e7da0efb5d7414",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:01.478Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.758Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.1609/aaai.v35i15.17592",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "LET: Linguistic Knowledge Enhanced Graph Transformer for Chinese Short Text Matching",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0049",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.1287/stsy.2025.0106",
+        "title": "Queueing, Predictions, and Large Language Models: Challenges and Open Problems",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "排队论与大模型综述引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1287/stsy.2025.0106",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8c3f39b8ee66184e2f902826e202e3b9d84fe8a2a10f1a650209172ba0eb3cf5",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.911Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.775Z",
+      "notes": "未进行全文检索定位；该文属排队系统与推理调度主题，引用语境需进一步核实。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.1287/stsy.2025.0106",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Queueing, Predictions, and Large Language Models: Challenges and Open Problems",
+      "year": 2025,
+      "venue": "Stochastic Systems"
+    },
+    {
+      "evidence_id": "E0050",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.1162/tacl_a_00534",
+        "title": "OPAL: Ontology-Aware Pretrained Language Model for End-to-End Task-Oriented Dialogue",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "同课题组 OPAL 本体感知预训练对话模型引用了 AgentGraph，缓存正文中仅定位到参考文献条目，未能核实正文语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1162/tacl_a_00534",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:398f93ee3268499c25530299548a34bec3015e3a2ae6d1db9708f05a34d2a882",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.912Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.792Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.1162/tacl_a_00534",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "OPAL: Ontology-Aware Pretrained Language Model for End-to-End Task-Oriented Dialogue",
+      "year": 2023,
+      "venue": "Transactions of the Association for Computational Linguistics"
+    },
+    {
+      "evidence_id": "E0051",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.52202/085713-2404",
+        "title": "Fast Inference for Augmented Large Language Models",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "LAMPS 增强型大模型推理调度一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.52202/085713-2404",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:127d4496585c835d14cd334045b4d6393fb5c9c1d1a6742fe9575858195ea678",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.913Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.808Z",
+      "notes": "未进行全文检索定位；该文属推理系统主题，引用语境需进一步核实。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.52202/085713-2404",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Fast Inference for Augmented Large Language Models",
+      "year": 2025,
+      "venue": "neural information processing systems"
+    },
+    {
+      "evidence_id": "E0052",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2019.2919872",
+        "title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2512.14142",
+        "title": "Astraea: A State-Aware Scheduling Engine for LLM-Powered Agents",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Astraea 状态感知调度引擎一文引用了 AgentGraph，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2512.14142",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:fe85ec9cc4ef78749ecd257be85c804bbd08e3e5e7e1318b946b8e956ece9bf1",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:01:57.918Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:01.823Z",
+      "notes": "未进行全文检索定位；该文属推理调度主题，引用语境需进一步核实。",
+      "target_paper_id": "doi:10.1109/taslp.2019.2919872",
+      "citing_paper_id": "doi:10.48550/arxiv.2512.14142",
+      "target_title": "AgentGraph: Toward Universal Dialogue Management With Structured Deep Reinforcement Learning",
+      "citing_title": "Astraea: A State-Aware Scheduling Engine for LLM-Powered Agents",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0053",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.findings-emnlp.227",
+        "title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "ACT-SQL 引用了该异构图到抽象语法树框架，缓存正文中仅定位到参考文献条目，未能核实其正文引用语境。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2023.findings-emnlp.227",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:13e2f84b9d3bd334a1a904f0d0ac40224162e70051b3d78bf8aac696ce7bffcb",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.627Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:06.306Z",
+      "notes": "全文检索仅命中参考文献条目。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.18653/v1/2023.findings-emnlp.227",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "ACT-SQL: In-Context Learning for Text-to-SQL with Automatically-Generated Chain-of-Thought",
+      "year": 2023,
+      "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+    },
+    {
+      "evidence_id": "E0054",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3770855.3818164",
+        "title": "E rror LLM: Modeling SQL Errors for Text-to-SQL Refinement",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "ErrorLLM 文本到 SQL 纠错框架引用了该工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3770855.3818164",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:b03265d9f8878eb3be04bb28c71d76ca586ae377c0bdedd474f60fa6eedc7d4d",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.628Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:06.321Z",
+      "notes": "全文检索未返回片段。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.1145/3770855.3818164",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "E rror LLM: Modeling SQL Errors for Text-to-SQL Refinement",
+      "year": 2026,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0055",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.1016/j.neucom.2024.129293",
+        "title": "Decoupling SQL query hardness parsing for text-to-SQL",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "SQL 查询难度解析一文引用了该工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1016/j.neucom.2024.129293",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:5ffad294d31f85480689c45d3316c119f2a36619941a34291f0952ef3ee83348",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.628Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:06.336Z",
+      "notes": "全文检索未返回片段。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.1016/j.neucom.2024.129293",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Decoupling SQL query hardness parsing for text-to-SQL",
+      "year": 2024,
+      "venue": "Neurocomputing"
+    },
+    {
+      "evidence_id": "E0056",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.clinicalnlp-1.65",
+        "title": "ProbGate at EHRSQL 2024: Enhancing SQL Query Generation Accuracy through Probabilistic Threshold Filtering and Error Handling",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "ProbGate 医疗 SQL 生成准确性工作引用了该文，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2024.clinicalnlp-1.65",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c2fe85b4731f9fcbbc0d5e9cf19c2352842614d20562291644c4792a348de4f4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.628Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:06.353Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.18653/v1/2024.clinicalnlp-1.65",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "ProbGate at EHRSQL 2024: Enhancing SQL Query Generation Accuracy through Probabilistic Threshold Filtering and Error Handling",
+      "year": 2024,
+      "venue": "Clinical Natural Language Processing Workshop (ClinicalNLP)"
+    },
+    {
+      "evidence_id": "E0057",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2407.14530",
+        "title": "FuncEvalGMN: Evaluating Functional Correctness of SQL via Graph Matching Network",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "FuncEvalGMN 基于图匹配网络的 SQL 正确性评估引用了该工作，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2407.14530",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:56c1390c6cdc1c0e31afbc9930741251366d4b199922708ebbb2c7e3444c257a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.628Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:06.369Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.48550/arxiv.2407.14530",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "FuncEvalGMN: Evaluating Functional Correctness of SQL via Graph Matching Network",
+      "year": 2024,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0058",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2511.22258",
+        "title": "Beyond Query-Level Comparison: Fine-Grained Reinforcement Learning for Text-to-SQL with Automated Interpretable Critiques",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "RuCo-C 细粒度奖励的文本到 SQL 强化学习工作引用了该文，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2511.22258",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e28e3e2be9350d725a43a7ed7de67b1d61491f9f414e07d4e1af52701283576c",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.630Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:08.937Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.48550/arxiv.2511.22258",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Beyond Query-Level Comparison: Fine-Grained Reinforcement Learning for Text-to-SQL with Automated Interpretable Critiques",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0059",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2504.08753",
+        "title": "Domain Specific Question to SQL Conversion with Embedded Data Balancing Technique",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "面向特定领域的问题到 SQL 转换与数据平衡工作引用了该文，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2504.08753",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:dc3261f5017dd57835697e8eb42a75b1d10fef813ab7271ddc08e5c3f22ea6d2",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.631Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:08.953Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.48550/arxiv.2504.08753",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Domain Specific Question to SQL Conversion with Embedded Data Balancing Technique",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0060",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2612.06867",
+        "title": "Align-SQL: Aligning Schema and SQL Representations for Small-Model Text2SQL",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Align-SQL 小模型文本到 SQL 架构引用了该文，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2612.06867",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:07fad18ba2fc92b3cf795d9041bd1bc8d0d00f390a6c7e5e2c8c04923e022b03",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.634Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:08.973Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.48550/arxiv.2612.06867",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Align-SQL: Aligning Schema and SQL Representations for Small-Model Text2SQL",
+      "year": 2026,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0061",
+      "session_id": "ses_chenluP02single",
+      "target": {
+        "paper_id": "doi:10.1109/tpami.2023.3298895",
+        "title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL"
+      },
+      "citing": {
+        "paper_id": "doi:10.11591/ijict.v14i2.pp467-477",
+        "title": "Enhancing database query interpretation: a comparative analysis of semantic parsing models",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "NoSQL 查询语义解析模型比较分析引用了该文，本次未在缓存正文中定位到相关语境，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.11591/ijict.v14i2.pp467-477",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:eadfbb60b84c8f2264eff4301c1ff22f6b4e93b46574c5a32bfde216b82ca350",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:02:03.634Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:08.987Z",
+      "notes": "未进行全文检索定位。",
+      "target_paper_id": "doi:10.1109/tpami.2023.3298895",
+      "citing_paper_id": "doi:10.11591/ijict.v14i2.pp467-477",
+      "target_title": "A Heterogeneous Graph to Abstract Syntax Tree Framework for Text-to-SQL",
+      "citing_title": "Enhancing database query interpretation: a comparative analysis of semantic parsing models",
+      "year": 2025,
+      "venue": "International Journal of Informatics and Communication Technology (IJ-ICT)"
+    }
+  ]
+}

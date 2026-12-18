@@ -1,6 +1,6 @@
 # P02 配对消融复现指南
 
-[实验概览](../../README.md) · [最终结果](continued2_P02/README.md) · [误判复核](continued2_P02/positive_audit.md) · [离线报告包](../../P02_ablation_and_FPR.zip)
+[实验概览](../../README.md) · [最终结果](continued2_P02/README.md) · [误判复核](continued2_P02/positive_audit.md) · [15 份报告与证据](continued2_P02/reports/README.md)
 
 以下命令均在仓库根目录的 `nlp` Conda 环境执行。只核对已发布的结果时，第一节就足够了。
 
@@ -11,7 +11,7 @@ conda activate nlp
 python -m eval.zip_ablation.recompute_fpr
 ```
 
-[复算脚本](recompute_fpr.py)只依赖 Python 标准库，读取 [positive_audit.csv](continued2_P02/positive_audit.csv)。它统计已有复核标签，不重新判断论文。输出的前两行数据采用严格口径，后两行将 8 对集体评价也计作有支持。
+[复算脚本](recompute_fpr.py)只依赖 Python 标准库，读取 [positive_audit.csv](continued2_P02/positive_audit.csv)。它统计已有复核标签，不重新判断论文。可对照[已发布的指标表](continued2_P02/fpr_metrics.csv)。输出的前两行数据采用严格口径，后两行将 8 对集体评价也计作有支持。
 
 | 字段 | 样本与含义 |
 | --- | --- |
@@ -23,7 +23,7 @@ python -m eval.zip_ablation.recompute_fpr
 
 ## 2. 准备固定候选池
 
-重新运行需要项目依赖和三份原始全量调研包。将 `chenlu.zip`、`wangrui.zip`、`yukai.zip` 放在本地 `tmp/`。根目录的 P02 报告包供浏览和复算，缺少完整论文缓存与调用轨迹，无法替代这三份输入。
+重新运行需要项目依赖和三份原始全量调研包。将 `chenlu.zip`、`wangrui.zip`、`yukai.zip` 放在本地 `tmp/`。[P02 结果目录](continued2_P02/README.md)只包含用于浏览和复算的材料，没有完整论文缓存和调用轨迹。根目录的 [request.example.json](../../request.example.json) 是俞凯的单篇调研示例，配对回放使用各原始包内的请求。
 
 ```powershell
 python -m eval.zip_ablation.prepare --zip-dir tmp --output runs/paired-new

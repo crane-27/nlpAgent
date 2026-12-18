@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "received_at": "2026-12-16T11:08:37.155Z",
+  "scholar": {
+    "name": "Kai Yu",
+    "orcid": "0000-0002-7102-9826",
+    "affiliation": "Shanghai Jiao Tong University",
+    "homepage": null,
+    "aliases": [
+      "俞凯",
+      "K. Yu",
+      "Yu Kai"
+    ]
+  },
+  "scope": {
+    "year_from": 2015,
+    "year_to": 2026,
+    "citation_year_from": null,
+    "citation_year_to": null,
+    "max_works": 5,
+    "max_citations_per_work": 30,
+    "max_fulltexts": 100,
+    "fulltexts_per_work": 15,
+    "max_fulltext_downloads": 120,
+    "fulltext_timeout_s": 120,
+    "fulltext_concurrency": 5,
+    "reuse_fulltext_cache": true,
+    "fulltext_backfill": true,
+    "triage_top_k": 20,
+    "work_author_role_policy": "include_corresponding",
+    "include_ecosystem": true,
+    "enable_independence_audit": true,
+    "enable_critic_review": false
+  },
+  "budget": {
+    "max_wall_minutes": 360.0,
+    "max_llm_calls": 500,
+    "max_llm_tokens": 50000000,
+    "max_tool_calls": 2000,
+    "max_triage_llm_calls": 100,
+    "max_s2_requests": 500,
+    "max_openalex_usd": 10.0,
+    "max_arxiv_requests": 300
+  },
+  "focus": [
+    "语音合成",
+    "语音识别",
+    "对话系统",
+    "语音表征",
+    "方法采用与扩展",
+    "正面评价"
+  ],
+  "watchlist": []
+}

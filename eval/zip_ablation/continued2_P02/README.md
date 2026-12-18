@@ -77,6 +77,7 @@
 ## 报告与复核材料
 
 - [假阳性率分析](positive_audit.md) · [逐对复核标签与判定理由](positive_audit.csv)
-- [下载 P02 实验包](../../../P02_ablation_and_FPR.zip)，完整解压后打开 `index.html`，可离线浏览三位学者的 12 份实验报告、3 份历史报告和复核结果。
+- [15 份原始报告与证据](reports/README.md) · [假阳性指标表](fpr_metrics.csv) · [原始文件校验清单](reports/SHA256SUMS.txt)
+- 下载本分支后用浏览器打开本目录下的 `index.html`，可离线浏览各组网页报告、实验汇总和假阳性复核。
 
 原工作区内，俞凯完整组和通用提示组的最终会话在 `runs/continued2-P02/`，其余 10 组在 `runs/continued-P02/`。原始调用日志和论文缓存仅保留在本机。

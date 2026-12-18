@@ -1,0 +1,1986 @@
+{
+  "session_id": "ses_wangruiP02single",
+  "evidence": [
+    {
+      "evidence_id": "E0001",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-acl.144",
+        "title": "BiSyn-GAT+: Bi-Syntax Aware Graph Attention Network for Aspect-based Sentiment Analysis",
+        "year": 2022
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "BiSyn-GAT+ 在相关工作部分把 R-GAT 概括为“构造面向方面的依存树，并扩展图注意力网络以编码带标签边”的方法，属背景性综述。",
+      "quote": "Wang et al. (2020a)\nconstructs aspect-oriented dependency trees and\nproposes R-GAT, extending the graph attention net-\nwork to encode graphs with labeled edges.",
+      "quote_hash": "sha256:b9edbc544386792c72ac78f2287152bdf6867ba2e5a63b7d192d0bbfa05c3ecb",
+      "locator": {
+        "char_start": 9027,
+        "char_end": 9187,
+        "page": 3,
+        "section": "Related Work",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://aclanthology.org/2022.findings-acl.144.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:a15e59f57b6558a6656e3467e09b026bdb443a444bf2900297ea3fda947a4bd0",
+        "text_sha256": "sha256:d29c6d5dc83633e7d44d90cb9e56fa3379a5de1867276be0bd6ea48b26d39e47",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:13:38.082Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:38.146Z",
+      "notes": "正文可核对；同时该文将 R-GAT 列为 syntax-based baseline。",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-acl.144",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "BiSyn-GAT+: Bi-Syntax Aware Graph Attention Network for Aspect-based Sentiment Analysis",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0002",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-acl.144",
+        "title": "BiSyn-GAT+: Bi-Syntax Aware Graph Attention Network for Aspect-based Sentiment Analysis",
+        "year": 2022
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "BiSyn-GAT+ 明确沿用包括 R-GAT 在内既有工作的实验设置，使用深层双仿射解析器抽取依存树，属实验设置复用。",
+      "quote": "and following previous\nworks (Wang et al., 2020a; Bai et al., 2020), we use\ndeep Biaffine Parser (Dozat and Manning, 2017)\nto get the dependency tree.",
+      "quote_hash": "sha256:b2f8239e03494efec8bf20d53b0fcda1d2062c09433dd7eeb0fb66db5074f396",
+      "locator": {
+        "char_start": 26125,
+        "char_end": 26274,
+        "page": 7,
+        "section": "6. Then, taking {vas",
+        "paragraph": 10
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://aclanthology.org/2022.findings-acl.144.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:a15e59f57b6558a6656e3467e09b026bdb443a444bf2900297ea3fda947a4bd0",
+        "text_sha256": "sha256:d29c6d5dc83633e7d44d90cb9e56fa3379a5de1867276be0bd6ea48b26d39e47",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:13:38.082Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:38.181Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-acl.144",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "BiSyn-GAT+: Bi-Syntax Aware Graph Attention Network for Aspect-based Sentiment Analysis",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0003",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+        "title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "“Does syntax matter?” 在方法部分把 RGAT 作为三类依存树建模范式之一的代表工作加以介绍，属背景性引用。",
+      "quote": "The Relational Graph Attention Network (RGAT)\nis proposed by Wang et al. (2020). In the RGAT\nmodel, they transform the dependency tree into\nan aspect-oriented dependency tree.",
+      "quote_hash": "sha256:8585ee368b9958f2a9c493605ef643f5983e4228c294f06bac48abae93a31189",
+      "locator": {
+        "char_start": 14687,
+        "char_end": 14862,
+        "page": 4,
+        "section": "Method",
+        "paragraph": 4
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2021.naacl-main.146.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:9a1f0e51c9630298b457fe38c65224dc6ceaa6b71412c6a50d3bd3a0ebe38ec4",
+        "text_sha256": "sha256:b9021321a4b9ee40430d1086bd8dce5bd71b35aaea64a1dc57500881363fdaca",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:46:33.961Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:38.218Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0004",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+        "title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+        "year": 2021
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "“Does syntax matter?” 依据目标论文报告的结论，采用双仿射解析器构建依存树，属实验设置复用。",
+      "quote": "we use the biaffine parser\nfrom the allenNLP package to get the dependency\ntree, which is reported in Wang et al. (2020) that the\nbiaffine parser could achieve better performance.",
+      "quote_hash": "sha256:52de00d4106ba479b977e805f1de574aabe73930b9b446e538729b22ece42932",
+      "locator": {
+        "char_start": 16836,
+        "char_end": 17013,
+        "page": 4,
+        "section": "Experimental Setup",
+        "paragraph": 4
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2021.naacl-main.146.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:9a1f0e51c9630298b457fe38c65224dc6ceaa6b71412c6a50d3bd3a0ebe38ec4",
+        "text_sha256": "sha256:b9021321a4b9ee40430d1086bd8dce5bd71b35aaea64a1dc57500881363fdaca",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:46:33.961Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:38.254Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0005",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.22",
+        "title": "Learning Implicit Sentiment in Aspect-based Sentiment Analysis with Supervised Contrastive Pre-Training",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "监督对比预训练 ABSA 论文把 RGAT 列入图神经网络类对比基线，并在结果表中直接引用其已发表数值，属背景/基线对比性引用。",
+      "quote": "Graph neural networks: ASGCN (Zhang et al.,\n2019), BiGCN (Zhang and Qian, 2020), CDT\n(Sun et al., 2019), and RGAT (Wang et al., 2020).",
+      "quote_hash": "sha256:e6151e6a8328ae536d6ec312f91c47483c8bb79684f83954d457d3d6ed2755b9",
+      "locator": {
+        "char_start": 19864,
+        "char_end": 19998,
+        "page": 5,
+        "section": "2. Random Masking. After aspect span masking,",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2021.emnlp-main.22.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:5f47ba12603487b76653ee2a36374ce70546bcae439dd6203feb686bde457fcd",
+        "text_sha256": "sha256:0dd72647ab5f7baf3b5a003331ddece2f059255a9eccc0b3202d32a305d02730",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:15:36.160Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:42.380Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.emnlp-main.22",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Learning Implicit Sentiment in Aspect-based Sentiment Analysis with Supervised Contrastive Pre-Training",
+      "year": 2021,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0006",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2020.emnlp-main.451",
+        "title": "Inducing Target-Specific Latent Structures for Aspect Sentiment Classification",
+        "year": 2020
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "面向目标特定潜在结构诱导的 ABSA 论文在相关工作与基线设置中概述 RGAT 以关系图注意力编码依存边类型并重塑依存树，属背景与基线列举。",
+      "quote": "Wang et al. (2020) used re-\nlational graph attention networks to incorporate\ndependency edge type information, and construct\naspect-specific graph structures by heuristically re-\nshaping dependency trees.",
+      "quote_hash": "sha256:af60a6b14f0ed82e8a45c92f529c2ad6ae40567cf495a21cdd362a0adfc03786",
+      "locator": {
+        "char_start": 8194,
+        "char_end": 8397,
+        "page": 2,
+        "section": "Related Work",
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://www.aclweb.org/anthology/2020.emnlp-main.451.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:fe6998a6943e5d8acf2863576516812d0ce75683ca94a1da2a5d615723d8a233",
+        "text_sha256": "sha256:d2e0e84300efb442ac33916f193d55eff26f6e3eee24c3191e38ed9ffe81f00e",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:55:08.855Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:42.415Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2020.emnlp-main.451",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Inducing Target-Specific Latent Structures for Aspect Sentiment Classification",
+      "year": 2020,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0007",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.emnlp-main.992",
+        "title": "Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate",
+        "year": 2024
+      },
+      "relations": [
+        "positive_evaluation"
+      ],
+      "claim_zh": "多智能体辩论论文在常识机器翻译实验中把 MAPS 复现为对比方法，并报告 MAPS 相对 GPT-3.5-Turbo 基线带来提升，属明确正向的收益报告。",
+      "quote": "MAPS and Self-Reflec achieve improve-\nments over baseline GPT-3.5-Turbo.",
+      "quote_hash": "sha256:2a91e1db7f6196170f91ecbd2f81924e50c0cfa363cae4193ed725c0e8d2f14e",
+      "locator": {
+        "char_start": 18333,
+        "char_end": 18405,
+        "page": 5,
+        "section": "Method",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2024.emnlp-main.992.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:75103142242de3dd39f28168ad7004a24e9ad7d6d3ba148197c263d09c299600",
+        "text_sha256": "sha256:8384b7477ecec5a21f73cf247c93a503c7ee65b10b4f26dde54ace01f6efaa73",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:55:17.813Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:42.452Z",
+      "notes": "该文与目标论文同属一个研究团队（Tian Liang、Zhiwei He、Wenxiang Jiao、Xing Wang、Yujiu Yang、Shuming Shi、Zhaopeng Tu 等），属团队自引性质的正向报告。",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2024.emnlp-main.992",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate",
+      "year": 2024,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0008",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.emnlp-main.992",
+        "title": "Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate",
+        "year": 2024
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该文把 MAPS 描述为“先分析再翻译”、可视为应用于翻译的思维链方法，属方法性背景介绍。",
+      "quote": "MAPS (He et al., 2024): This method enables\nLLMs to mimic the human translation process:\nanalyze before translate, which can be viewed as\na chain-of-thought method applied to translation.",
+      "quote_hash": "sha256:8d190cec70aeeed992a38727896577101435be739e2e8075f8eda1ae97506a72",
+      "locator": {
+        "char_start": 15788,
+        "char_end": 15975,
+        "page": 4,
+        "section": "0 between two adjacent iterations. We define the",
+        "paragraph": 4
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2024.emnlp-main.992.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:75103142242de3dd39f28168ad7004a24e9ad7d6d3ba148197c263d09c299600",
+        "text_sha256": "sha256:8384b7477ecec5a21f73cf247c93a503c7ee65b10b4f26dde54ace01f6efaa73",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T12:55:17.813Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:42.488Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2024.emnlp-main.992",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate",
+      "year": 2024,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0009",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.findings-emnlp.373",
+        "title": "Towards Making the Most of ChatGPT for Machine Translation",
+        "year": 2023
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "ChatGPT 机器翻译提示研究在综述后续工作时，将目标论文概括为“类思维链框架以生成类人翻译”，属背景性提及。",
+      "quote": "He\net al. (2023) proposed a CoT-like framework to\ngeneration human-like translation.",
+      "quote_hash": "sha256:7ddbafc18d1976d409b4076eb0093faf5d81ca19e217ee6eaa241d4cc76d7654",
+      "locator": {
+        "char_start": 32229,
+        "char_end": 32313,
+        "page": 9,
+        "section": "Related Work",
+        "paragraph": 9
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://aclanthology.org/2023.findings-emnlp.373.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:c29362870b7fea345e7ec3718bc45eef7bfb29f702f0f195a613fcccfdd20e17",
+        "text_sha256": "sha256:c5b489814bfcb8e5856e6f4b2df53842a5a44ee5658119e198f669d543b3946f",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:05:27.096Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.178Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2023.findings-emnlp.373",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Towards Making the Most of ChatGPT for Machine Translation",
+      "year": 2023,
+      "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+    },
+    {
+      "evidence_id": "E0010",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.findings-emnlp.1001",
+        "title": "ParroT: Translating during Chat using Large Language Models tuned with Human Translation and Feedback",
+        "year": 2023
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "ParroT 在相关工作中把目标论文与其他研究并列为“ChatGPT 类模型在对话中表现出优秀翻译能力”的证据，属并列式背景引用。",
+      "quote": "ex-\nhibit excellent translation ability (Jiao et al., 2023;\nBang et al., 2023; He et al., 2023; Liang et al.,\n2023) during chat.",
+      "quote_hash": "sha256:3dbb77f81b5614ab38d0862eceac4900fd4eb009df0e41714fe6c8ee934e82a2",
+      "locator": {
+        "char_start": 32634,
+        "char_end": 32762,
+        "page": 8,
+        "section": "Related Work",
+        "paragraph": 8
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://aclanthology.org/2023.findings-emnlp.1001.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:5215db88b46f4d020e24911e6b0c3467bd8d50be418bcc7611bb132bb32fd461",
+        "text_sha256": "sha256:223b47e16246f09f5885b3d08e7da311c796d79cca2c96a504e89b291c207ebf",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:45:29.597Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.210Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2023.findings-emnlp.1001",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "ParroT: Translating during Chat using Large Language Models tuned with Human Translation and Feedback",
+      "year": 2023,
+      "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)"
+    },
+    {
+      "evidence_id": "E0011",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.wmt-1.123",
+        "title": "Translating Step-by-Step: Decomposing the Translation Process for Improved Translation Quality of Long-Form Texts",
+        "year": 2024
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "分步长文本翻译工作把 MAPS 作为类人基线策略进行对比，报告其初稿阶段已可与 MAPS 竞争，属基线对比性引用。",
+      "quote": "Notably, even the initial stage,\nwhere the draft translation is conditioned on\ncross-lingual research (SBYS: Research & Draft-\ning) demonstrates competitive performance against\nMAPS, falling within the same statistical signifi-\ncance cluster.",
+      "quote_hash": "sha256:4351d66a86a230d57399b09f97cc2a46bd08dbd27fd15b7101289ba8c63a9c19",
+      "locator": {
+        "char_start": 27536,
+        "char_end": 27778,
+        "page": 7,
+        "section": "Results",
+        "paragraph": 23
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2409.06790",
+        "version": "submitted",
+        "pdf_sha256": "sha256:d7d1969773b028606ec8ee472c832cd010d98356741f8bffd5c9841e80f17d14",
+        "text_sha256": "sha256:a95701111b6d55ba36729ea73828f11e1a605a4e9f156d273f6b67d4df0e3609",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:30:31.168Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.251Z",
+      "notes": "该文随后报告其最终阶段相对 MAPS 取得显著质量提升；未发现其对 MAPS 的正面评价。",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2024.wmt-1.123",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Translating Step-by-Step: Decomposing the Translation Process for Improved Translation Quality of Long-Form Texts",
+      "year": 2024,
+      "venue": "Conference on Machine Translation (WMT)"
+    },
+    {
+      "evidence_id": "E0012",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.naacl-long.451",
+        "title": "Improving Machine Translation with Human Feedback: An Exploration of Quality Estimation as a Reward Model",
+        "year": 2024
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "以质量估计作奖励模型的机器翻译研究把目标论文列为“质量估计模型用于指导解码过程”的例证，属背景性引用。",
+      "quote": "have been used to guide the decoding process (Fer-\nnandes et al., 2022; He et al., 2024).",
+      "quote_hash": "sha256:e6a0b0a70112071d810b50e7d22b32ad2b9d0df1d08887ed77bbf0f469b36958",
+      "locator": {
+        "char_start": 4015,
+        "char_end": 4104,
+        "page": 1,
+        "section": "Introduction",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2401.12873",
+        "version": "submitted",
+        "pdf_sha256": "sha256:94c77245913d4c98274a883d4c2e5f5e3a0e756c47461e341c10e672acd09caa",
+        "text_sha256": "sha256:fcb85bd6c9f0c020021cc07386805e6b0cb087ba8fbe4c1eb7406d5491f469d4",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:55:27.887Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.289Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2024.naacl-long.451",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Improving Machine Translation with Human Feedback: An Exploration of Quality Estimation as a Reward Model",
+      "year": 2024,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0013",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2410.22284",
+        "title": "Embedding-based classifiers can detect prompt injection attacks",
+        "year": 2025
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "提示注入检测论文仅在引言列举大模型日常应用场景时以参考文献[6]代表“机器翻译”，属泛泛背景引用。",
+      "quote": "text summarization [3], sentiment analysis [4], AI\nchatbots [5], and machine translation [6].",
+      "quote_hash": "sha256:b927e2dd0bdb8cb47bb571004d6aab79f2bf9cea4ea7397a812b49f16837d0ad",
+      "locator": {
+        "char_start": 1624,
+        "char_end": 1717,
+        "page": 1,
+        "section": "1. Introduction",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2410.22284",
+        "version": "submitted",
+        "pdf_sha256": "sha256:5580abd327ee3537cc194287e2ce641e534d2a1b995e68dde290070a2ff4a0bf",
+        "text_sha256": "sha256:c6ae9e9457b02d8d250152f4d3db154c5ed84b241867589a73d3e0972a3363f3",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:08:23.890Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:50.321Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.48550/arxiv.2410.22284",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Embedding-based classifiers can detect prompt injection attacks",
+      "year": 2025,
+      "venue": "CEUR Workshop Proceedings"
+    },
+    {
+      "evidence_id": "E0014",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/tpami.2020.3046683",
+        "title": "SG-Net: Syntax Guided Transformer for Language Representation",
+        "year": 2020
+      },
+      "relations": [
+        "extension"
+      ],
+      "claim_zh": "TPAMI 期刊版论文明确声明其在 AAAI 2020 会议版基础上，把语法引导注意力方法扩展到自然语言理解、推理与生成任务，并补充更全面的实验与泛化性验证，构成直接的方法扩展。",
+      "quote": "This paper extends the previous\nsyntax-guided attention method to natural language comprehension, in-\nference, and generation tasks.",
+      "quote_hash": "sha256:6d5db220f56a868a488c6eef6a4b3333a4f38eebf38eda18d3921b3a1aca8ea0",
+      "locator": {
+        "char_start": 3629,
+        "char_end": 3761,
+        "page": 1,
+        "section": "INTRODUCTION",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2012.13915",
+        "version": "submitted",
+        "pdf_sha256": "sha256:b9a50ac02f34fcecddb5d6007d1cb95dcaac3ac2abbb28c3e05287b0a18885b7",
+        "text_sha256": "sha256:cbdffa0b4c7ddf290e06cf4e10529c3c42cbb39cbb9fe77c24d714bc4f5ab7ee",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:10:29.605Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:57.287Z",
+      "notes": "该文与目标论文作者高度重叠（Zhuosheng Zhang、Yuwei Wu、Junru Zhou、Sufeng Duan、Hai Zhao、Rui Wang），属同团队期刊扩展版。",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1109/tpami.2020.3046683",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "SG-Net: Syntax Guided Transformer for Language Representation",
+      "year": 2020,
+      "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+    },
+    {
+      "evidence_id": "E0015",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.420",
+        "title": "Syntax-Enhanced Pre-trained Model",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "语法增强预训练模型工作在相关工作中把目标论文作为“在微调阶段用句法引导 Transformer 忽略冗余词以提升阅读理解”的代表，属背景性综述。",
+      "quote": "utilize the syntax to guide the Transformer model\nto pay no attention to the dispensable words in\nthe fine-tuning stage and improve the performance\nin machine reading comprehension.",
+      "quote_hash": "sha256:844036642766294364a1773f742d0f91ec42beb0467696ee48eabbeb1e7a006d",
+      "locator": {
+        "char_start": 8545,
+        "char_end": 8725,
+        "page": 2,
+        "section": "Related Work",
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://aclanthology.org/2021.acl-long.420.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:38f813a54ae70529c2829572427359a7509e6f048ef8e1af3efb046bec6fd162",
+        "text_sha256": "sha256:d2ea317b0bded3a621173324ca63dead3409bb4575c3ab2af7748375692cf237",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:52:25.151Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:57.321Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.420",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Syntax-Enhanced Pre-trained Model",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0016",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6510",
+        "title": "Semantics-Aware BERT for Language Understanding",
+        "year": 2020
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "SemBERT 在 SQuAD 2.0 单模型榜单对比表中把 SG-Net 列为当时榜上前三名系统之一（EM 85.2 / F1 87.9），属榜单/基线对比性引用。",
+      "quote": "#2 SG-Net†\n85.2\n87.9",
+      "quote_hash": "sha256:53acd4efd9317e5920d328ab079891756b63d6be397805fc2e8768bf79a72341",
+      "locator": {
+        "char_start": 24328,
+        "char_end": 24348,
+        "page": 6,
+        "section": "Experiments",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/6510/6366",
+        "version": "published",
+        "pdf_sha256": "sha256:c42655bb689a6eb36e3106d8e491d5c698d0ad8ba02c1e8a6517b8207f3d9d6d",
+        "text_sha256": "sha256:9011479214494f0a3bfedaccac070ef60814eef5d01793183e9c15cb440aacd1",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:38:41.633Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:57.351Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v34i05.6510",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Semantics-Aware BERT for Language Understanding",
+      "year": 2020,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0017",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i16.17705",
+        "title": "Retrospective Reader for Machine Reading Comprehension",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Retrospective Reader 在 SQuAD2.0 结果表中引用 SG-Net 的官方榜单成绩（EM 87.2 / F1 90.1）作为对比参照，属基线对比性引用。",
+      "quote": "SG-Net (Zhang et al. 2020c)\n-\n-\n87.2\n90.1",
+      "quote_hash": "sha256:73bb118f1000a9e5004f6ac453d4d69885a156fa982d76dbdd6604e4abb280f8",
+      "locator": {
+        "char_start": 22640,
+        "char_end": 22681,
+        "page": 5,
+        "section": "Experiments",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2001.09694",
+        "version": "submitted",
+        "pdf_sha256": "sha256:a909551b63fac59d6e70de2eb1aa72504c2707759e9201245d62ceb6a71fcaae",
+        "text_sha256": "sha256:88abb491b5f3ba801ee71661bcc0a81a94dd84760f625ecbed920f7295adce20",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:31:30.283Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:57.384Z",
+      "notes": "该文与目标论文同属上海交通大学团队（Zhuosheng Zhang、Hai Zhao）。",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v35i16.17705",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Retrospective Reader for Machine Reading Comprehension",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0018",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3690624.3709306",
+        "title": "Multi-level Matching Network for Multimodal Entity Linking",
+        "year": 2025
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "M3EL 将 WikiDiverse 作为三个主评测集之一用于训练/评测其多级匹配模型，属数据集复用。",
+      "quote": "We evaluate the M3EL model on three well-known\ndatasets: WikiMEL [40], RichpediaMEL [40], and WikiDiverse [41].",
+      "quote_hash": "sha256:a9f6bd6847cbe4f5d388521b3de2d37d87276a20b91572992d5068e8d4646b3e",
+      "locator": {
+        "char_start": 31975,
+        "char_end": 32086,
+        "page": 6,
+        "section": "Experimental Setup",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2412.10440",
+        "version": "submitted",
+        "pdf_sha256": "sha256:2731574e894a5c99334174951368b9245c8ad222c6c6e02a48c6b69673d59c3e",
+        "text_sha256": "sha256:9f055d449487996bc332a69f95db21c2b97af1f6bc4a173402f4aafde046abf9",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:26:24.379Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:01.137Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.1145/3690624.3709306",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "Multi-level Matching Network for Multimodal Entity Linking",
+      "year": 2025,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0019",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3711896.3737060",
+        "title": "Multi-level Mixture of Experts for Multimodal Entity Linking",
+        "year": 2025
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "MMoE 在 WikiDiverse 等三个基准上开展主实验与消融实验，并沿用既有训练/验证/测试划分，属数据集复用。",
+      "quote": "We conduct experiments on three well-known datasets,\nWikiMEL [53], RichpediaMEL [53], and WikiDiverse [54].",
+      "quote_hash": "sha256:b8af1943f867d746a94017d979db798be9701b273390123a48453176855aabae",
+      "locator": {
+        "char_start": 26076,
+        "char_end": 26183,
+        "page": 5,
+        "section": "Experimental Setup",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2507.07108",
+        "version": "submitted",
+        "pdf_sha256": "sha256:e11ec37fa98c150f3d30c6e94b417770122649df67a632394d8f26240eaf4d3d",
+        "text_sha256": "sha256:426ee153d17fbe09f134ac5b710ece936c9adffacbb07dc252aa4c4dcde54a50",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:29:56.143Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:01.179Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.1145/3711896.3737060",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "Multi-level Mixture of Experts for Multimodal Entity Linking",
+      "year": 2025,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0020",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3726302.3730217",
+        "title": "KGMEL: Knowledge Graph-Enhanced Multimodal Entity Linking",
+        "year": 2025
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "KGMEL 使用 WikiDiverse 作为三个公开多模态实体链接评测集之一，并对其知识库三元组分布做统计分析，属数据集复用。",
+      "quote": "We use three public MEL datasets: WikiDiverse [30],\nRichpediaMEL [28], and WikiMEL [28].",
+      "quote_hash": "sha256:aee31c2ec29877927cf5123cf7636b56c45e5798eaaa67b7305fbddbea9cee03",
+      "locator": {
+        "char_start": 18740,
+        "char_end": 18828,
+        "page": 4,
+        "section": "Experiments",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2504.15135",
+        "version": "submitted",
+        "pdf_sha256": "sha256:dca89c9537781468c78740b8aa8b6c137dda20f1597de64cdbdfd3ccbdb5099d",
+        "text_sha256": "sha256:e403bd00786a7385e4911d367e56272ba4291aa0a433af0a8e96ba75614913d9",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:33:55.527Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:01.210Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.1145/3726302.3730217",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "KGMEL: Knowledge Graph-Enhanced Multimodal Entity Linking",
+      "year": 2025,
+      "venue": "International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)"
+    },
+    {
+      "evidence_id": "E0021",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3580305.3599439",
+        "title": "Multi-Grained Multimodal Interaction Network for Entity Linking",
+        "year": 2023
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "MIMIC 选取 WikiDiverse 作为三个公开多模态实体链接数据集之一验证其多粒度交互网络，并沿用原始数据划分，属数据集复用。",
+      "quote": "In the experiments, we selected three public MEL\ndatasets WikiMEL, RichpediaMEL [35] and WikiDiverse [36]\nto verify the effectiveness of our proposed method.",
+      "quote_hash": "sha256:a9d47ae4a2f9739ac171addb925a4ff51d632712d3746fcb23b825d757c49821",
+      "locator": {
+        "char_start": 29569,
+        "char_end": 29726,
+        "page": 6,
+        "section": "Experimental Setup",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2307.09721.pdf",
+        "version": "arxiv",
+        "pdf_sha256": "sha256:64ffcc36438dee24e28db5fa8d341078dbde23ee0252e6d68b56e4f65ff60c2a",
+        "text_sha256": "sha256:ba51eefa1b6f821b73c6d67e9f205b2873e17f50160493103f27f1698fb22c15",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:49:55.104Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:01.248Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.1145/3580305.3599439",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "Multi-Grained Multimodal Interaction Network for Entity Linking",
+      "year": 2023,
+      "venue": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD)"
+    },
+    {
+      "evidence_id": "E0022",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.acl-long.508",
+        "title": "Grounded Multimodal Named Entity Recognition on Social Media",
+        "year": 2023
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Grounded MNER 在数据集对比中把 WikiDiverse 列为已有的多模态实体链接数据集（新闻来源、约 7.8K 样本），用以衬托其新标注语料规模与视觉标注的差异，属背景性对比。",
+      "quote": "WikiDiverse is a new dataset introduced\nby Wang et al. (2022b). Compared with existing\ndatasets, our dataset contains more annotated sam-\nples (i.e., 10K) and is the first dataset containing\nboth textual and visual annotations.",
+      "quote_hash": "sha256:18105d9b827a393a07fe76494e36ec1d3fd7fb0e679420d755af24dfd7f1c879",
+      "locator": {
+        "char_start": 10918,
+        "char_end": 11145,
+        "page": 3,
+        "section": "Introduction",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://aclanthology.org/2023.acl-long.508.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:6391a63fd96aebf0c3d74c06d93fe96ae9a847c1f2e91d4e3b5e79d77b2fd0a9",
+        "text_sha256": "sha256:897ca293c3ad8bb82625785a62c46c90e170eafed5bc5dc0746588699b54d85f",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T13:04:32.799Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:01.284Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.18653/v1/2023.acl-long.508",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "Grounded Multimodal Named Entity Recognition on Social Media",
+      "year": 2023,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0023",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2020.3042009",
+        "title": "Investigating Typed Syntactic Dependencies for Targeted Sentiment Classification Using Graph Attention Neural Network",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取的全文中未能定位到正文引用语境，仅见参考文献条目，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2020.3042009",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e9396872f715fe1e9eadd878151a786ac90c517d2def8f456b73e56ff8bcd975",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.749Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.693Z",
+      "notes": "全文已获取并检索，正文引用语境未能定位（仅见参考文献列表条目）。",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.1109/taslp.2020.3042009",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Investigating Typed Syntactic Dependencies for Targeted Sentiment Classification Using Graph Attention Neural Network",
+      "year": 2020,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0024",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.24963/ijcai.2021/545",
+        "title": "Learn from Syntax: Improving Pair-wise Aspect and Opinion Terms Extraction with Rich Syntactic Knowledge",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取的全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.24963/ijcai.2021/545",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:f5ae0606424a1e9cb8c5eb4d62de69c76678a11f2f36e7d67084a94861db85bb",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.747Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.711Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.24963/ijcai.2021/545",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Learn from Syntax: Improving Pair-wise Aspect and Opinion Terms Extraction with Rich Syntactic Knowledge",
+      "year": 2021,
+      "venue": "International Joint Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0025",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.145",
+        "title": "Discrete Opinion Tree Induction for Aspect-based Sentiment Analysis",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取的全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.acl-long.145",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8e4e6c2e2c65f5797a833174055cb140cff82e06ca2c446ba2a88586e6fcba6f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.748Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.728Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2022.acl-long.145",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Discrete Opinion Tree Induction for Aspect-based Sentiment Analysis",
+      "year": 2022,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0026",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.naacl-main.372",
+        "title": "JointLK: Joint Reasoning with Language Models and Knowledge Graphs for Commonsense Question Answering",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取的全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.naacl-main.372",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:1bebbc4730c3b78b461b4c87da497745b3e9c0acc7dc79b37661b71dbd9db150",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.749Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.744Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2022.naacl-main.372",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "JointLK: Joint Reasoning with Language Models and Knowledge Graphs for Commonsense Question Answering",
+      "year": 2022,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0027",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.acl-short.101",
+        "title": "Reasoning Implicit Sentiment with Chain-of-Thought Prompting",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2023.acl-short.101",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2daf3a1fa74adec1ba1e6ff60bf79509ae4ce8cec416616e0bea01dbc89f9e01",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.746Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.760Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2023.acl-short.101",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Reasoning Implicit Sentiment with Chain-of-Thought Prompting",
+      "year": 2023,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0028",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.198",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-long.198",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4626541817fdcf8b2f870ed1e270b65553b9280367d921701963baf4dd066835",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:49:49.746Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.775Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.198",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0029",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2310.01714",
+        "title": "Large Language Models as Analogical Reasoners",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2310.01714",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:cedf69ca40ab2612ea76eb9a8c9dddacd993f31c6570e1bd5191efde37aeb795",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:01.011Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:12.792Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.48550/arxiv.2310.01714",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Large Language Models as Analogical Reasoners",
+      "year": 2024,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0030",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.52202/087201-0329",
+        "title": "Crosslingual Capabilities and Knowledge Barriers in Multilingual Large Language Models",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.52202/087201-0329",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4cb0a61b37e7bdad8578486b3ce5d3ed40f7621eda184d61bfff08af3d699af4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:01.015Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.301Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.52202/087201-0329",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Crosslingual Capabilities and Knowledge Barriers in Multilingual Large Language Models",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0031",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1162/tacl_a_00642",
+        "title": "Exploring Human-Like Translation Strategy with Large Language Models"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2024.findings-acl.213",
+        "title": "Measuring Bargaining Abilities of LLMs: A Benchmark and A Buyer-Enhancement Method",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2024.findings-acl.213",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:a85a85b2dae944aa0a21afb0c9e206e3ba603ea341264b62975cc16e578018ea",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:01.014Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.406Z",
+      "notes": "目标学者为该引用论文的末位/通讯作者，引用语境未能定位。",
+      "target_paper_id": "doi:10.1162/tacl_a_00642",
+      "citing_paper_id": "doi:10.18653/v1/2024.findings-acl.213",
+      "target_title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "citing_title": "Measuring Bargaining Abilities of LLMs: A Benchmark and A Buyer-Enhancement Method",
+      "year": 2024,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0032",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2021.3138683",
+        "title": "DUMA: Reading Comprehension With Transposition Thinking",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2021.3138683",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8753f0ea757dde7bf180a1c085153ab47bd3499759d3414d53a02f18fa49c764",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.434Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.421Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1109/taslp.2021.3138683",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "DUMA: Reading Comprehension With Transposition Thinking",
+      "year": 2021,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0033",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.eacl-main.283",
+        "title": "Do Multi-Hop Question Answering Systems Know How to Answer the Single-Hop Sub-Questions?",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.eacl-main.283",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:478324e90786c06a84eceb490c78bc6e211b7ca7f77d066b7d1c8b392a7c8676",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.436Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.436Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.18653/v1/2021.eacl-main.283",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Do Multi-Hop Question Answering Systems Know How to Answer the Single-Hop Sub-Questions?",
+      "year": 2021,
+      "venue": "Conference of the European Chapter of the Association for Computational Linguistics"
+    },
+    {
+      "evidence_id": "E0034",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.findings-acl.144",
+        "title": "Discriminative Reasoning for Document-level Relation Extraction",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.findings-acl.144",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:6b9b5a678f834940e2e6ad7f97e433026178fc9de6d0975d2e04c97a67e44cfa",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.434Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.452Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.18653/v1/2021.findings-acl.144",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Discriminative Reasoning for Document-level Relation Extraction",
+      "year": 2021,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0035",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.96",
+        "title": "Capturing Row and Column Semantics in Transformer Based Question Answering over Tables",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.96",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:19ebffefc9c4e242eee3cd48d3d1db1c5738fa9d74accc99b46a878610b7ecb1",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.435Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.468Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.96",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Capturing Row and Column Semantics in Transformer Based Question Answering over Tables",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0036",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.findings-acl.287",
+        "title": "Defending Pre-trained Language Models from Adversarial Word Substitution Without Performance Sacrifice",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.findings-acl.287",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:0e4b28c1f0eda12ace8c00d518cf1efa5874d83c5def8d072c26621cd6f445a8",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.436Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.482Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.18653/v1/2021.findings-acl.287",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Defending Pre-trained Language Models from Adversarial Word Substitution Without Performance Sacrifice",
+      "year": 2021,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0037",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i16.17668",
+        "title": "Topic-Aware Multi-turn Dialogue Modeling",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i16.17668",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:5aa4eaf0238ad123a1c4560c01b70daa7da633aa9389419efcac1e92af8cf68a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.434Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:50.497Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v35i16.17668",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Topic-Aware Multi-turn Dialogue Modeling",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0038",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i15.17582",
+        "title": "Filling the Gap of Utterance-aware and Speaker-aware Representation for Multi-turn Dialogue",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目，正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i15.17582",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:248a1dd75eef7b28d025c9efa4a2281c1738002f40babe86c80a7d0780fcec5f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:14.436Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.476Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v35i15.17582",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Filling the Gap of Utterance-aware and Speaker-aware Representation for Multi-turn Dialogue",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0039",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1016/j.array.2025.100445",
+        "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icme66108.2026.11791661",
+        "title": "FedUAF: Uncertainty-Aware Fusion with Reliability-Guided Aggregation for Multimodal Federated Sentiment Analysis",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目（第[3]条），正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icme66108.2026.11791661",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c3a8a1c54ab51c994f6d9fb4a386e9a896766e4bd9b23b04980ff4c080a250a3",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:24.412Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.489Z",
+      "notes": "该引用论文第一作者同时为目标论文通讯作者，属团队自引可能，但正文语境未能定位。",
+      "target_paper_id": "doi:10.1016/j.array.2025.100445",
+      "citing_paper_id": "doi:10.1109/icme66108.2026.11791661",
+      "target_title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "citing_title": "FedUAF: Uncertainty-Aware Fusion with Reliability-Guided Aggregation for Multimodal Federated Sentiment Analysis",
+      "year": 2026,
+      "venue": "IEEE International Conference on Multimedia and Expo (ICME)"
+    },
+    {
+      "evidence_id": "E0040",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1016/j.array.2025.100445",
+        "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1016/j.inffus.2026.104586",
+        "title": "Integrating graphs, large language models, and agents: Reasoning and retrieval",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1016/j.inffus.2026.104586",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:98c07d903cca68222847cfe7fc93c5f0b5c2245dc19a57610987f8e4921c28cb",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:24.412Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.506Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1016/j.array.2025.100445",
+      "citing_paper_id": "doi:10.1016/j.inffus.2026.104586",
+      "target_title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "citing_title": "Integrating graphs, large language models, and agents: Reasoning and retrieval",
+      "year": 2026,
+      "venue": "Information Fusion"
+    },
+    {
+      "evidence_id": "E0041",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1016/j.array.2025.100445",
+        "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1038/s41598-025-28686-z",
+        "title": "FedSER-XAI: PSO-optimized multi-stream cross-attention transformer with graph features for explainable federated speech emotion recognition",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1038/s41598-025-28686-z",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e48c5eaf3edee647ed55e2101450158e54df7e0bb93fa6d97c3a9cf999aa6156",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:24.412Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.521Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1016/j.array.2025.100445",
+      "citing_paper_id": "doi:10.1038/s41598-025-28686-z",
+      "target_title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "citing_title": "FedSER-XAI: PSO-optimized multi-stream cross-attention transformer with graph features for explainable federated speech emotion recognition",
+      "year": 2025,
+      "venue": "Scientific Reports"
+    },
+    {
+      "evidence_id": "E0042",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.1016/j.array.2025.100445",
+        "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/access.2026.3667314",
+        "title": "GCMA-Net: A Gated Cross-Modal Attention Network for Arabic Multimodal Sentiment Analysis",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但已获取全文中仅在参考文献列表定位到条目（第[34]条），正文引用语境未能确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/access.2026.3667314",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:97e9b19efe5d9efe42b263b14370166744f4408c8977bc5528ba391606240379",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:24.413Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.535Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1016/j.array.2025.100445",
+      "citing_paper_id": "doi:10.1109/access.2026.3667314",
+      "target_title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "citing_title": "GCMA-Net: A Gated Cross-Modal Attention Network for Arabic Multimodal Sentiment Analysis",
+      "year": 2026,
+      "venue": "IEEE Access"
+    },
+    {
+      "evidence_id": "E0043",
+      "session_id": "ses_wangruiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.328",
+        "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v38i8.28715",
+        "title": "MESED: A Multi-Modal Entity Set Expansion Dataset with Fine-Grained Semantic Classes and Hard Negative Entities",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用目标论文，但在已获取全文中未检索到对应正文引用语境，引用性质暂无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v38i8.28715",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:eec06927f274fbece17ff4ee1772a2a137a1cac4d65b2b6b52da2df9fe672807",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T12:50:38.508Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:10:54.551Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2022.acl-long.328",
+      "citing_paper_id": "doi:10.1609/aaai.v38i8.28715",
+      "target_title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "citing_title": "MESED: A Multi-Modal Entity Set Expansion Dataset with Fine-Grained Semantic Classes and Hard Negative Entities",
+      "year": 2024,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    }
+  ]
+}

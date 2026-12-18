@@ -1,0 +1,79 @@
+{
+  "session": "ses_wangruiP02abstract",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 290.578,
+  "llm_calls": 30,
+  "llm_tokens": 1823838,
+  "tool_calls": 85,
+  "max_tools_visible_in_one_llm_call": 5,
+  "fulltext_tool_calls": 0,
+  "successful_get_fulltext_papers": [],
+  "prestige_calls": 12,
+  "representative_works": {
+    "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+    "doi:10.1162/tacl_a_00642": "Exploring Human-Like Translation Strategy with Large Language Models",
+    "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+    "doi:10.1016/j.array.2025.100445": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+    "doi:10.18653/v1/2022.acl-long.328": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2020.acl-main.295": true,
+    "doi:10.1162/tacl_a_00642": true,
+    "doi:10.1609/aaai.v34i05.6511": true,
+    "doi:10.1016/j.array.2025.100445": true,
+    "doi:10.18653/v1/2022.acl-long.328": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2020.acl-main.295": {
+      "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "evidence": 13,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1162/tacl_a_00642": {
+      "title": "Exploring Human-Like Translation Strategy with Large Language Models",
+      "evidence": 9,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1609/aaai.v34i05.6511": {
+      "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "evidence": 13,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1016/j.array.2025.100445": {
+      "title": "RAFT: Robust Adversarial Fusion Transformer for multimodal sentiment analysis",
+      "evidence": 5,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.18653/v1/2022.acl-long.328": {
+      "title": "WikiDiverse: A Multimodal Entity Linking Dataset with Diversified Contextual Topics and Entity Types",
+      "evidence": 9,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 49,
+  "evidence_by_verification": {
+    "abstract": 6,
+    "metadata_only": 43
+  },
+  "verified_fulltext_count": 0,
+  "positive_pairs": 0,
+  "positive_papers": 0,
+  "positive_evidence": [],
+  "report_validation_passed": true,
+  "source_quote_total": 0,
+  "source_quote_relocated": 0,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}

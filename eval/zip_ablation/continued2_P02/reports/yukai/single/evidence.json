@@ -1,0 +1,3141 @@
+{
+  "session_id": "ses_yukaiP02single",
+  "evidence": [
+    {
+      "evidence_id": "E0001",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2505.17589",
+        "title": "CosyVoice 3: Towards In-the-wild Speech Generation via Scaling-up and Post-training",
+        "year": 2025
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "CosyVoice 3 将 F5-TTS 列为非自回归类对比基线，用于零样本语音克隆与跨语种合成的横向评测。",
+      "quote": "Specifically, non-autoregressive (NAR) models include MaskGCT [15], E2\nTTS [24], F5-TTS [25], and F5R-TTS [37], while autoregressive (AR) baselines are Seed-TTS [26],\nFireRedTTS [29], Qwen2.5-Omni [50], CosyVoice [27], CosyVoice 2 [30], and Spark TTS [17].",
+      "quote_hash": "sha256:ddbe6f1be551c00efb8a58d58dfc89476a20b544bf208afde0c83e893926985f",
+      "locator": {
+        "char_start": 29096,
+        "char_end": 29352,
+        "page": 9,
+        "section": "2 in content consistency, speaker similarity, and prosody naturalness. Our contributions can be sum-",
+        "paragraph": 9
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2505.17589",
+        "version": "submitted",
+        "pdf_sha256": "sha256:fa563716e7f3035749e23da3f842b6f9950bf59de7a43ed60805fb283dc03a2a",
+        "text_sha256": "sha256:1e89be60fd8a5aa086ba919c9b2c251889719bf862a1a4fb41cb24c65957f48a",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T02:06:01.738Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:19.625Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2505.17589",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "CosyVoice 3: Towards In-the-wild Speech Generation via Scaling-up and Post-training",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0002",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2409.00750",
+        "title": "MaskGCT: Zero-Shot Text-to-Speech with Masked Generative Codec Transformer",
+        "year": 2025
+      },
+      "relations": [
+        "limitation"
+      ],
+      "claim_zh": "MaskGCT 指出 F5-TTS 等直接建模梅尔谱的流匹配路线存在收敛慢、在小数据集上难以收敛的局限。",
+      "quote": "However, Both F5-TTS\nand A2Flow [78] mention that direct modeling mel-spectrogram is characterized by slow convergence\nand difficulty in achieving convergence on small datasets.",
+      "quote_hash": "sha256:6430f03cc95ca150723d72eec32a63e37c83fa59821cae7b86fc0ac37c93623c",
+      "locator": {
+        "char_start": 84429,
+        "char_end": 84606,
+        "page": 23,
+        "section": "Method",
+        "paragraph": 23
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/file/74a31a3b862eb7f01defbbed8e5f0c69-Paper-Conference.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:9f7c96383434e6c4d730df53342af5f3cf102039a02b459a87e727cb5d20025b",
+        "text_sha256": "sha256:2d0b3a43496a63910007ecc6433bc6a10102475acd87542285164502ee233ad5",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T05:15:30.982Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:19.686Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2409.00750",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "MaskGCT: Zero-Shot Text-to-Speech with Masked Generative Codec Transformer",
+      "year": 2025,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0003",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v40i41.40820",
+        "title": "IndexTTS2: A Breakthrough in Emotionally Expressive and Duration-Controlled Auto-Regressive Zero-Shot Text-to-Speech",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "IndexTTS2 在引言中将 F5-TTS 与 MaskGCT 并列为非自回归零样本 TTS 代表，并用作对比基线之一。",
+      "quote": "NAR-based\nmodels such as MaskGCT (Wang et al. 2024) and F5-TTS\n(Chen et al. 2024b) enable fast inference via parallel de-\ncoding and support flexible parameter control (e.g., dura-\ntion) through human intervention or model autonomy.",
+      "quote_hash": "sha256:c7a81373283bf6b228dcef64b15b22eef3404150d16fce33552622b4348e41e0",
+      "locator": {
+        "char_start": 3656,
+        "char_end": 3888,
+        "page": 1,
+        "section": "Introduction",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/40820/44781",
+        "version": "published",
+        "pdf_sha256": "sha256:ae73aef630db3c00e413f601bc8b2f91953a66829400e825145a262943f47748",
+        "text_sha256": "sha256:88db08061fdb0b3e796ec8cdd74bfb2751c248a4fbe36988c9dc74cca7d882eb",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T05:23:09.356Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:19.719Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.1609/aaai.v40i41.40820",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "IndexTTS2: A Breakthrough in Emotionally Expressive and Duration-Controlled Auto-Regressive Zero-Shot Text-to-Speech",
+      "year": 2026,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0004",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2606.06928",
+        "title": "VoxCPM2 Technical Report",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "VoxCPM2 在相关工作综述中将 F5-TTS 归入去除显式对齐与时长模块的端到端 TTS 路线，并纳入开源对比系统。",
+      "quote": "More end-to-end approaches include E2 TTS (Eskimez\net al., 2024) and F5-TTS (Chen et al., 2025b), which remove explicit alignment and duration modules",
+      "quote_hash": "sha256:d1262075df3c584264efd0239d196902d007d5f90325aa724dbd880eea7bac59",
+      "locator": {
+        "char_start": 17329,
+        "char_end": 17479,
+        "page": 5,
+        "section": "Related Work",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2606.06928",
+        "version": "submitted",
+        "pdf_sha256": "sha256:8810695d6ec785e5fc2ca20505ed8e9b75b0b5184ea663a40012943771032461",
+        "text_sha256": "sha256:5676ebeb45e745421ca28063a642e2a596ba07ba24f5b38e9c9bd68fa8bf4ee2",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T10:13:53.093Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:19.784Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2606.06928",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "VoxCPM2 Technical Report",
+      "year": 2026,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0005",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2502.03930",
+        "title": "DiTAR: Diffusion Transformer Autoregressive Modeling for Speech Generation",
+        "year": 2025
+      },
+      "relations": [
+        "data_reuse"
+      ],
+      "claim_zh": "DiTAR 在零样本 TTS 评测中复用了 F5-TTS 发布的 LibriSpeech test-clean 子集（subset B，含 40 条提示与 1127 条样本）作为评测集，但未采用其模型方法。",
+      "quote": "subset B from F5TTS,\nwhich includes 40 prompts and 1127 samples",
+      "quote_hash": "sha256:5a1aed831f6e6873b3793950dd23ac8ff93f56c95110bb11cccc14531c7164fc",
+      "locator": {
+        "char_start": 26023,
+        "char_end": 26086,
+        "page": 6,
+        "section": "4.1.1. SETUP",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://raw.githubusercontent.com/mlresearch/v267/main/assets/jia25a/jia25a.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:dbab1852fddfd97f84ff44d9dc057e70f1dd1c819e96511d0dca3b13e3f3a06f",
+        "text_sha256": "sha256:f974a4dbfa94f96fac4ad7361f8e9330303a456c587e3bc7de84ef3b7574beee",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T05:32:29.393Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:22.945Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2502.03930",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "DiTAR: Diffusion Transformer Autoregressive Modeling for Speech Generation",
+      "year": 2025,
+      "venue": "International Conference on Machine Learning"
+    },
+    {
+      "evidence_id": "E0006",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2502.04128",
+        "title": "Llasa: Scaling Train-Time and Inference-Time Compute for Llama-based Speech Synthesis",
+        "year": 2025
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Llasa 在 Seed-TTS 评测集上将 F5-TTS 的公开结果列为 NAR 对比条目（测试集 zh/en/hard 的 CER 与说话人相似度）。",
+      "quote": "F5-TTS (32 NFE)\n1.56\n0.741\n1.83\n0.6l47\n8.67\n0.713",
+      "quote_hash": "sha256:b164212df99cac8ba0f273ad206d495cd4e983df6baac359c867ff67399bde70",
+      "locator": {
+        "char_start": 37517,
+        "char_end": 37566,
+        "page": 9,
+        "section": "4. Extending to Speech Understanding Tasks",
+        "paragraph": 9
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2502.04128",
+        "version": "submitted",
+        "pdf_sha256": "sha256:afd781aedb03993244b82b9f5399b68f4019bc359c8ad2b60d85e8a49fb430cb",
+        "text_sha256": "sha256:d2d710df32a77f2973bc29970be2933ad3b1703826863b08c9cc2057fc6c21ee",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:13:54.518Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:23.005Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2502.04128",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Llasa: Scaling Train-Time and Inference-Time Compute for Llama-based Speech Synthesis",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0007",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2503.01710",
+        "title": "Spark-TTS: An Efficient LLM-Based Text-to-Speech Model with Single-Stream Decoupled Speech Tokens",
+        "year": 2025
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Spark-TTS 在 Seed-TTS 评测中把 F5-TTS 作为英文可懂度最强的对比系统，并承认其英文 WER 最优。",
+      "quote": "while it ranks second only to F5-TTS (Chen et al.,\n2024b) for English WER",
+      "quote_hash": "sha256:76c5d10cf8374b750fbaf1c21401d5988c1a1ce79dfbee1d8cb14d83d68694e2",
+      "locator": {
+        "char_start": 29378,
+        "char_end": 29451,
+        "page": 7,
+        "section": "Method",
+        "paragraph": 7
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2503.01710",
+        "version": "submitted",
+        "pdf_sha256": "sha256:d98eddfb60715247c860c2b9b5ea34699022ba26caef4bac11f0f4cf50087339",
+        "text_sha256": "sha256:9a6d81e7220fd3d57765122a25a9042bda2e3afd1edad4d894fea32f102df010",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T05:23:28.009Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:23.050Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2503.01710",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Spark-TTS: An Efficient LLM-Based Text-to-Speech Model with Single-Stream Decoupled Speech Tokens",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0008",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2601.15621",
+        "title": "Qwen3-TTS Technical Report",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Qwen3-TTS 在零样本语音生成对比表中引用 F5-TTS 已发表数值作为参照条目。",
+      "quote": "F5-TTS (Chen et al., 2024)\n1.56 | 1.83",
+      "quote_hash": "sha256:5419a559c1e4acc1da6f34185b401b8c7528e62beddc664c2d4f2f546585acf2",
+      "locator": {
+        "char_start": 25323,
+        "char_end": 25361,
+        "page": 8,
+        "section": "1.97 | 2.19",
+        "paragraph": 8
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2601.15621",
+        "version": "submitted",
+        "pdf_sha256": "sha256:4a857188ba3478a410faacc0045cf00b40a00ecb0499617b4e9d70e7cf4b87c8",
+        "text_sha256": "sha256:57d1adbf3dc1fea99ccf13833f5def181043a31a747d2adc8c4fd83e8134ca6d",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:36:26.349Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:23.082Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2601.15621",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen3-TTS Technical Report",
+      "year": 2026,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0009",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2503.20215",
+        "title": "Qwen2.5-Omni Technical Report",
+        "year": 2025
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Qwen2.5-Omni 技术报告在零样本语音生成对比表中引用 F5-TTS 的公开结果作为参照。",
+      "quote": "F5-TTS (Chen et al., 2024c)\n1.56 | 1.83 | 8.67",
+      "quote_hash": "sha256:8fb276e0912224ec4533a7ea6a29ad9f979ee4793c85ab78e473d9832ec7893e",
+      "locator": {
+        "char_start": 41585,
+        "char_end": 41631,
+        "page": 13,
+        "section": "1.97 | 2.19 | -",
+        "paragraph": 13
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2503.20215.pdf",
+        "version": "arxiv",
+        "pdf_sha256": "sha256:95906505512440a3a32c37b10a6aeeef092c44d60fcfaebfb309950685b7cbf1",
+        "text_sha256": "sha256:c94a54d16a103ea72634b3d337165db2acd06a284dfc31f19a86eb18a5e99d54",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T05:34:10.190Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:26.335Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2503.20215",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen2.5-Omni Technical Report",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0010",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/interspeech.2026-3256",
+        "title": "OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "OmniVoice 将 F5-TTS 作为非自回归对比系统列入主评测表，仅在数值层面引用。",
+      "quote": "F5-TTS [14]\n0.4B\n100K Emilia\n0.655\n1.89\n3.89",
+      "quote_hash": "sha256:d11080fbd71f750afdf9c0aa7c75710886b4eb85bdb7c7e34e4ac7d966ce3e15",
+      "locator": {
+        "char_start": 18111,
+        "char_end": 18155,
+        "page": 4,
+        "section": "3.65 ± 0.18",
+        "paragraph": 4
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://www.isca-archive.org/interspeech_2026/zhu26e_interspeech.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:8e9a80cdce23008e7b57dbe98fa4b4c073aa6e5fa04cf8e27878c529094cad0a",
+        "text_sha256": "sha256:30c5c96a7cf31749c7128b1c0ce2514c302ea8f4ae7cc397bb5c2719e5ab91b5",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T02:18:11.181Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:26.362Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.21437/interspeech.2026-3256",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models",
+      "year": 2026,
+      "venue": "Interspeech (USB)"
+    },
+    {
+      "evidence_id": "E0011",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2017.2756440",
+        "title": "Toward Human Parity in Conversational Speech Recognition",
+        "year": 2017
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Microsoft 的\"人机可比\"对话语音识别系统在\"与先前工作的关系\"一节中，将其深层卷积声学模型与包括本目标论文在内的近期深层 CNN 工作并列为同类思路。",
+      "quote": "They are\nsimilar in spirit to those studied more recently by [31, 30,\n51, 32, 33].",
+      "quote_hash": "sha256:bac7e7bd6268d191b7312ec6ba92b2f309144d44831c5a587ae7f6b5c7387066",
+      "locator": {
+        "char_start": 40967,
+        "char_end": 41049,
+        "page": 9,
+        "section": "10. RELATION TO PRIOR WORK",
+        "paragraph": 9
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/1610.05256.pdf",
+        "version": "arxiv",
+        "pdf_sha256": "sha256:b8463250c8798581d34144f4b1b4a1acd5d7bf29921a13c722ead28c932a2eda",
+        "text_sha256": "sha256:ba51d8fe1eb3e3860b4e967d92338a9be66dc724dca6e662f419d1c82d132455",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:23:48.779Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.955Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/taslp.2017.2756440",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Toward Human Parity in Conversational Speech Recognition",
+      "year": 2017,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0012",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp.2017.7953159",
+        "title": "The microsoft 2016 conversational speech recognition system",
+        "year": 2017
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Microsoft 2016 对话语音识别系统说明其深层 CNN 与近期同类工作（含本目标论文）思路相近，并在此基础上以 LACE 模型作出改进。",
+      "quote": "They are similar in spirit to\nthose studied more recently by [11, 10, 31, 12, 13].",
+      "quote_hash": "sha256:b9cba2318d88eb675f88f5b0b9cc2fb4797b47752b668e6f454050a117fff309",
+      "locator": {
+        "char_start": 20070,
+        "char_end": 20152,
+        "page": 4,
+        "section": "7. RELATION TO PRIOR WORK",
+        "paragraph": 4
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/1609.03528",
+        "version": "submitted",
+        "pdf_sha256": "sha256:330f8629ccfd96b806b681883451641772a1d9f366d7c88db8a2e2381c34a808",
+        "text_sha256": "sha256:d56d4431d68f519e38aa0a8b866da6315a647702f96e1a8b3ea302422a7fd4b4",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:25:05.103Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:48.983Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/icassp.2017.7953159",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "The microsoft 2016 conversational speech recognition system",
+      "year": 2017,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0013",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp.2018.8461870",
+        "title": "The Microsoft 2017 Conversational Speech Recognition System",
+        "year": 2018
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Microsoft 2017 对话语音识别系统在引言回顾声学建模进展时，以成组引用方式提及本目标论文，属背景性列举。",
+      "quote": "advances in both acoustic modeling [9, 10, 11, 12, 13, 14, 15]",
+      "quote_hash": "sha256:db881eeb79080470f4d1c1d2b65b736172cebd9851a2ca4abfe773eddd6aaf27",
+      "locator": {
+        "char_start": 1471,
+        "char_end": 1533,
+        "page": 1,
+        "section": "1. INTRODUCTION",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/1708.06073",
+        "version": "submitted",
+        "pdf_sha256": "sha256:fcd561264af8603d1cb1a6599a3f7144859d92eaca660322b4dfa03aba266d06",
+        "text_sha256": "sha256:2dc7bd82280a1665a9bb348157d957b31d398d1ada2653724d9d32fe9652aead",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:25:36.240Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:49.011Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/icassp.2018.8461870",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "The Microsoft 2017 Conversational Speech Recognition System",
+      "year": 2018,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0014",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3178115",
+        "title": "Deep Learning for Environmentally Robust Speech Recognition: An Overview of Recent Developments",
+        "year": 2018
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该鲁棒语音识别综述的正文引用语境未在可获取正文摘录中定位，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3178115",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:75dd40e03ac387c2f171036028efbd50ab08f14eb1614fc6ce6eef2d0c50c81a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:49.025Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1145/3178115",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Deep Learning for Environmentally Robust Speech Recognition: An Overview of Recent Developments",
+      "year": 2018,
+      "venue": "ACM Transactions on Intelligent Systems and Technology"
+    },
+    {
+      "evidence_id": "E0015",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp.2017.7953077",
+        "title": "Very deep convolutional networks for end-to-end speech recognition",
+        "year": 2017
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该端到端深层卷积识别工作的正文引用语境未在可获取正文摘录中定位，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp.2017.7953077",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c4c6c92837bcfd571d68288625ee0068c4afd2d5a68d1de93aff581e705dbaa1",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:49.038Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/icassp.2017.7953077",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Very deep convolutional networks for end-to-end speech recognition",
+      "year": 2017,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0016",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1007/s10462-022-10224-2",
+        "title": "A survey on deep reinforcement learning for audio-based applications",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该音频深度强化学习综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1007/s10462-022-10224-2",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:1071bf3ef2338c286fea2dfa9469c5d1a1abee83acf1d3e352984dc27365ce43",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:51.395Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1007/s10462-022-10224-2",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "A survey on deep reinforcement learning for audio-based applications",
+      "year": 2022,
+      "venue": "Artificial Intelligence Review"
+    },
+    {
+      "evidence_id": "E0017",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/globalsip.2017.8309164",
+        "title": "Single channel audio source separation using convolutional denoising autoencoders",
+        "year": 2017
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该卷积降噪自编码器音源分离工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/globalsip.2017.8309164",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:57e9ef17e069b27ef3320abc963a3ce1c6b6c121fc9acaedc5ca7be73b044c70",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:51.410Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/globalsip.2017.8309164",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Single channel audio source separation using convolutional denoising autoencoders",
+      "year": 2017,
+      "venue": "IEEE Global Conference on Signal and Information Processing"
+    },
+    {
+      "evidence_id": "E0018",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/tccn.2021.3120997",
+        "title": "SigNet: A Novel Deep Learning Framework for Radio Signal Classification",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该无线电信号分类深度学习框架工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/tccn.2021.3120997",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:49cefd1c69aca2ca475f277670ad7017a56ca629ee0ac7df34afff32d400098f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:51.426Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/tccn.2021.3120997",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "SigNet: A Novel Deep Learning Framework for Radio Signal Classification",
+      "year": 2021,
+      "venue": "IEEE Transactions on Cognitive Communications and Networking"
+    },
+    {
+      "evidence_id": "E0019",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp.2018.8461471",
+        "title": "An Open-Source Speaker Gender Detection Framework for Monitoring Gender Equality",
+        "year": 2018
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该说话人性别检测开源框架工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp.2018.8461471",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:34863678933ad91c693c7ef375b223be7ddeed3397348df22adc952f13ea6c0b",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:51.441Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/icassp.2018.8461471",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "An Open-Source Speaker Gender Detection Framework for Monitoring Gender Equality",
+      "year": 2018,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0020",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/access.2020.2968744",
+        "title": "Data-Driven Feature Extraction for Analog Circuit Fault Diagnosis Using 1-D Convolutional Neural Network",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该模拟电路故障诊断 1-D CNN 工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/access.2020.2968744",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4187e61206ffc07462878a2115d64109348710419212ba80c3c9ee6880641e36",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:54.187Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/access.2020.2968744",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Data-Driven Feature Extraction for Analog Circuit Fault Diagnosis Using 1-D Convolutional Neural Network",
+      "year": 2020,
+      "venue": "IEEE Access"
+    },
+    {
+      "evidence_id": "E0021",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/interspeech.2017-305",
+        "title": "Recognizing Multi-Talker Speech with Permutation Invariant Training",
+        "year": 2017
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该置换不变训练多说话人识别工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.21437/interspeech.2017-305",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:0e9874db2d3e55ede68ebb4f4e534144ba2b11cea4fe1b329a429cefb38c3b89",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:54.202Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.21437/interspeech.2017-305",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Recognizing Multi-Talker Speech with Permutation Invariant Training",
+      "year": 2017,
+      "venue": "Interspeech (USB)"
+    },
+    {
+      "evidence_id": "E0022",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.1910.09932",
+        "title": "Improving Transformer-based Speech Recognition Using Unsupervised Pre-training",
+        "year": 2019
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该 Transformer 无监督预训练语音识别工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.1910.09932",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e299efad229834786af3df3c9a884a52321198ebbac663548971c2ac31b13651",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.720Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:54.218Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.48550/arxiv.1910.09932",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Improving Transformer-based Speech Recognition Using Unsupervised Pre-training",
+      "year": 2019,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0023",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1016/j.specom.2018.09.003",
+        "title": "Single-channel multi-talker speech recognition with permutation invariant training",
+        "year": 2018
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该置换不变训练单通道多说话人识别期刊工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1016/j.specom.2018.09.003",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:de524c27bcf27055bfeb43191e88159165c037022a54d80d38a97e9b5359f76c",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:58.714Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:56:54.234Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1016/j.specom.2018.09.003",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Single-channel multi-talker speech recognition with permutation invariant training",
+      "year": 2018,
+      "venue": "Speech Communication"
+    },
+    {
+      "evidence_id": "E0024",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/interspeech.2020-2650",
+        "title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification",
+        "year": 2020
+      },
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "ECAPA-TDNN 全部系统均采用本目标论文提出的 AAM-softmax（并沿用 margin=0.2、scale=30 的设定）训练，属直接方法采用。",
+      "quote": "All systems are\ntrained using AAM-softmax [6, 25] with a margin of 0.2 and\nsoftmax prescaling of 30 for 4 cycles.",
+      "quote_hash": "sha256:35695f12a01c96066624a1f3d25c82abdb6f76363441b8d07150862acaa8ee1c",
+      "locator": {
+        "char_start": 15532,
+        "char_end": 15645,
+        "page": 3,
+        "section": "25 ms window with a 10 ms frame shift. Two second random",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://biblio.ugent.be/publication/8680078/file/8680892.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:f361ad6795748a20e553fd3f89e6d9b22410eee08a603992b653674f78d2fafb",
+        "text_sha256": "sha256:e5dc627ce6643d0fd668f86398ff913019977c0ee0079d4e54e2e5ae3c49a81c",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:17:34.385Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:08.603Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.21437/interspeech.2020-2650",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification",
+      "year": 2020,
+      "venue": "Interspeech (USB)"
+    },
+    {
+      "evidence_id": "E0025",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp49357.2023.10096626",
+        "title": "Wespeaker: A Research and Production Oriented Speaker Embedding Learning Toolkit",
+        "year": 2023
+      },
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Wespeaker 说话人嵌入工具包在实现中支持包括本目标论文所提 AAM-softmax 在内的 margin 类损失函数。",
+      "quote": "Loss functions are critical to current deep\nspeaker embedding learning. We support the standard softmax cross-\nentropy loss and different margin-based variants [20, 21], such as\nA-softmax [22, 23], AM-softmax [24] and AAM-softmax [25].",
+      "quote_hash": "sha256:fee98797a66ec2fafdac722fce9752014e386b2c22bede675d14bc5d547ad06e",
+      "locator": {
+        "char_start": 10714,
+        "char_end": 10949,
+        "page": 3,
+        "section": "2.4. SOTA Model Implementation",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2210.17016",
+        "version": "submitted",
+        "pdf_sha256": "sha256:2030e518474b6797bf1df6233d8588f0d73419a9ad2f45a48389c4e4a32c0af7",
+        "text_sha256": "sha256:d06744109cb6a5b92a354d554e85ea318c33ca1a52f9d07b5271f4d975ed4305",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:12:09.793Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:08.639Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp49357.2023.10096626",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Wespeaker: A Research and Production Oriented Speaker Embedding Learning Toolkit",
+      "year": 2023,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0026",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2009.14153",
+        "title": "Clova Baseline System for the VoxCeleb Speaker Recognition Challenge 2020",
+        "year": 2020
+      },
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "Naver Clova 的 VoxSRC 2020 基线系统在损失函数一节说明 AM-softmax/AAM-softmax 已被成功应用于说话人识别并引用本目标论文，随后以 margin=0.2、scale=30 训练各网络。",
+      "quote": "Additive margin soft-\nmax (AM-softmax) [11] and Additive angular margin soft-\nmax (AAM-softmax) [12] loss functions have been proposed\nin face recognition and successfully applied to speaker recog-\nnition [13].",
+      "quote_hash": "sha256:ac5bb81b1c7b05f09c87a9afcff1a1f99f3e9d60deeb16ddff1365319fd78267",
+      "locator": {
+        "char_start": 3987,
+        "char_end": 4197,
+        "page": 1,
+        "section": "2.3. Loss function",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2009.14153",
+        "version": "submitted",
+        "pdf_sha256": "sha256:f862d541796a138e06942430c2e57474b08f41863c30a356cfca0da5141e49e0",
+        "text_sha256": "sha256:dcb2f6418a603ef4c79853a7b3edd60c8068eb14f12890ab59b08fbd57b91a1b",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:15:11.169Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:08.662Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.48550/arxiv.2009.14153",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Clova Baseline System for the VoxCeleb Speaker Recognition Challenge 2020",
+      "year": 2020,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0027",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/interspeech.2020-1064",
+        "title": "In Defence of Metric Learning for Speaker Recognition",
+        "year": 2020
+      },
+      "relations": [
+        "limitation"
+      ],
+      "claim_zh": "该文在系统比较多种损失函数时指出 AM-Softmax/AAM-Softmax 类判别损失对 scale 与 margin 取值敏感、训练困难，并在该论述中引用本目标论文。",
+      "quote": "However, training with\nAM-Softmax and AAM-Softmax has proven to be challenging\nsince they are sensitive to the value of scale and margin in the\nloss function.",
+      "quote_hash": "sha256:14dbfb37b84e697a684d05f36040ecc546e1507291ff20b3d651cca22dd2b2c4",
+      "locator": {
+        "char_start": 3098,
+        "char_end": 3256,
+        "page": 1,
+        "section": "1. Introduction",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2003.11982",
+        "version": "submitted",
+        "pdf_sha256": "sha256:6a0a42ad1fac5ac3e3c74aecfb3c428a4fcf5fc5a77b3d6f45a3a2cbf6c7c90e",
+        "text_sha256": "sha256:16655839a9dc3384d347241174a4806ec294791bd8d985f8eb105dae8c1382d6",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:14:16.237Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:08.688Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.21437/interspeech.2020-1064",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "In Defence of Metric Learning for Speaker Recognition",
+      "year": 2020,
+      "venue": "Interspeech (USB)"
+    },
+    {
+      "evidence_id": "E0028",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.1910.12592",
+        "title": "BUT System Description to VoxCeleb Speaker Recognition Challenge 2019",
+        "year": 2019
+      },
+      "relations": [
+        "method_use"
+      ],
+      "claim_zh": "BUT 的 VoxSRC 2019 系统说明 AAM 损失\"由 [10] 提出并经由 [11]（本目标论文）引入说话人验证\"，随后实际以其微调 ResNet/TDNN 嵌入网络。",
+      "quote": "Additive angular margin loss (denoted as ‘AAM loss’) was pro-\nposed for face recognition [10] and introduced to speaker ver-\niﬁcation in [11].",
+      "quote_hash": "sha256:3e01b48f61c84d79b7dd9834e111b7ef90d398c4908788b8c4dc8a744d5eca6c",
+      "locator": {
+        "char_start": 7939,
+        "char_end": 8081,
+        "page": 2,
+        "section": "3.3. Fine-tuning networks with additive angular margin",
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/1910.12592",
+        "version": "submitted",
+        "pdf_sha256": "sha256:2027777995a863934c33ae6fc4ebb0c0a873f4c218da31b5097b75e5e19f9d4f",
+        "text_sha256": "sha256:1bfa1b46eff691f4a45959c3404dc919052270f58157e6394e5aa373193ff2ae",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:21:07.766Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:11.880Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.48550/arxiv.1910.12592",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "BUT System Description to VoxCeleb Speaker Recognition Challenge 2019",
+      "year": 2019,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0029",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp40776.2020.9054535",
+        "title": "Zero-Shot Multi-Speaker Text-To-Speech with State-Of-The-Art Neural Speaker Embeddings",
+        "year": 2020
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该零样本多说话人 TTS 工作在设计说话人编码器时综述了 A-softmax 等角间隔判别准则的近期进展，并将本目标论文列为该系列的代表性评估工作之一。",
+      "quote": "More discriminative criteria called angular softmax loss (A-\nsoftmax) and their variants have recently been proposed and evalu-\nated in [20, 24, 30].",
+      "quote_hash": "sha256:fff941e3e67560910425c4622755951e2079bdd935b29d66b0b87da720057db5",
+      "locator": {
+        "char_start": 9342,
+        "char_end": 9491,
+        "page": 2,
+        "section": "2.3. Classiﬁer",
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/1910.10838",
+        "version": "submitted",
+        "pdf_sha256": "sha256:2dacc0923785e1a097551f8b9c7bfd5e1c0e841adf821a754f8d38cd061770e0",
+        "text_sha256": "sha256:654b2a3325c78771fde40f00c0416d6d6e0a59f69a3503836597c03ae6f2349c",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:12:40.326Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:11.907Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp40776.2020.9054535",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Zero-Shot Multi-Speaker Text-To-Speech with State-Of-The-Art Neural Speaker Embeddings",
+      "year": 2020,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0030",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp40776.2020.9054683",
+        "title": "Improving Speaker Discrimination of Target Speech Extraction With Time-Domain Speakerbeam",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该时域 SpeakerBeam 目标语音提取工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp40776.2020.9054683",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:d0120e4d0c5ae8cc57493bc822a543f334195977cbbaa2580de707027d6a3d84",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.342Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:14.923Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp40776.2020.9054683",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Improving Speaker Discrimination of Target Speech Extraction With Time-Domain Speakerbeam",
+      "year": 2020,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0031",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/jstsp.2022.3200915",
+        "title": "Augmentation Adversarial Training for Self-Supervised Speaker Representation Learning",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该自监督说话人表征增广对抗训练工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/jstsp.2022.3200915",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:bbb066bf4a88f16c626c2a960bc4f524db19c646473b2028437524ad3e4a091f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.342Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:14.939Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/jstsp.2022.3200915",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Augmentation Adversarial Training for Self-Supervised Speaker Representation Learning",
+      "year": 2022,
+      "venue": "IEEE Journal of Selected Topics in Signal Processing"
+    },
+    {
+      "evidence_id": "E0032",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2023.3331949",
+        "title": "Self-Supervised Learning With Cluster-Aware-DINO for High-Performance Robust Speaker Verification",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该自监督说话人验证（cluster-aware DINO）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2023.3331949",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8735fe19fb3e11e9ea768eb05a0e03468d58b32b5e5333b2d0a0b8ce4f3044bd",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.342Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:14.955Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/taslp.2023.3331949",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Self-Supervised Learning With Cluster-Aware-DINO for High-Performance Robust Speaker Verification",
+      "year": 2023,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0033",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp39728.2021.9414261",
+        "title": "Self-Supervised Learning Based Domain Adaptation for Robust Speaker Verification",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该自监督域自适应说话人验证工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp39728.2021.9414261",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c51a91114d5ebbe497c019a810a841e1b701445f804596c4ed5f7d3c98b3006d",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.343Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:14.972Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp39728.2021.9414261",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Self-Supervised Learning Based Domain Adaptation for Robust Speaker Verification",
+      "year": 2021,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0034",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/odyssey.2022-39",
+        "title": "Language-Independent Speaker Anonymization Approach Using Self-Supervised Pre-Trained Models",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该语言无关说话人匿名化工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.21437/odyssey.2022-39",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:cd860d8cac675f0ebc448b78258ef0120eb14508912c784798c64e8617ee2166",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.343Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:57:14.993Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.21437/odyssey.2022-39",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Language-Independent Speaker Anonymization Approach Using Self-Supervised Pre-Trained Models",
+      "year": 2022,
+      "venue": "The Speaker and Language Recognition Workshop (Odyssey)"
+    },
+    {
+      "evidence_id": "E0035",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp39728.2021.9413737",
+        "title": "Adversarial Defense for Automatic Speaker Verification by Cascaded Self-Supervised Learning Models",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该级联自监督模型对抗防御工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp39728.2021.9413737",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:dbcc0d58c45fede95a0b87f5b8ac3eba4cb2428fdfe790790969562d2d306294",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.343Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:08.041Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp39728.2021.9413737",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Adversarial Defense for Automatic Speaker Verification by Cascaded Self-Supervised Learning Models",
+      "year": 2021,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0036",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2021.3133189",
+        "title": "Improving the Adversarial Robustness for Speaker Verification by Self-Supervised Learning",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该说话人验证对抗鲁棒性（自监督学习）期刊工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2021.3133189",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:b70fc7764ad8f4db7f103cba5f25694e5d1b829260537eea7bf9526bde85e63e",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.344Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:08.136Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/taslp.2021.3133189",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Improving the Adversarial Robustness for Speaker Verification by Self-Supervised Learning",
+      "year": 2021,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0037",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2024.3419426",
+        "title": "Leveraging ASR Pretrained Conformers for Speaker Verification Through Transfer Learning and Knowledge Distillation",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该 ASR 预训练 Conformer 迁移至说话人验证工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslp.2024.3419426",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:de9078b7cb233ab08a0e5389ed5a8fc9e129b80a4da0a54c835e1f740e0498f3",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.344Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:08.151Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/taslp.2024.3419426",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Leveraging ASR Pretrained Conformers for Speaker Verification Through Transfer Learning and Knowledge Distillation",
+      "year": 2024,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0038",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+        "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp49357.2023.10094954",
+        "title": "Exploring Binary Classification Loss for Speaker Verification",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该二分类损失（SphereFace2）说话人验证工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icassp49357.2023.10094954",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4158b82153e1f988adb80fdc22bad7443e2442f931cdc2d6d25611b46e29227b",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:12.344Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:08.156Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/apsipaasc47483.2019.9023039",
+      "citing_paper_id": "doi:10.1109/icassp49357.2023.10094954",
+      "target_title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "citing_title": "Exploring Binary Classification Loss for Speaker Verification",
+      "year": 2023,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing"
+    },
+    {
+      "evidence_id": "E0039",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.135",
+        "title": "A Sequence-to-Sequence Approach to Dialogue State Tracking",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Seq2Seq-DU 在综述 schema 引导对话方向时把本目标论文与另外几项 SGD 相关工作并列引用，并称其工作部分受 SGD 倡议启发。",
+      "quote": "recent dialogue competition SGD (Rastogi et al.,\n2019; Zang et al., 2020; Noroozi et al., 2020; Chen\net al., 2020a). Our work is partially motivated by\nthe SGD initiative.",
+      "quote_hash": "sha256:9c69ff6f0d26418677a1cbc4ce3a39d04a0d5c90387358ad8519056f31203537",
+      "locator": {
+        "char_start": 12298,
+        "char_end": 12469,
+        "page": 3,
+        "section": "Related Work",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2021.acl-long.135.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:21b71041f5b7c43e9ada5ca8a36351fab2911fecfba114cf216876011a0ed3f4",
+        "text_sha256": "sha256:5b827a21412ae683a381f4e777368ea318d135989b0f88e3ab691f482a587d22",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:32:22.872Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:20.389Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.135",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "A Sequence-to-Sequence Approach to Dialogue State Tracking",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0040",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.emnlp-main.404",
+        "title": "Dialogue State Tracking with a Language Model using Schema-Driven Prompting",
+        "year": 2021
+      },
+      "relations": [
+        "limitation"
+      ],
+      "claim_zh": "该 schema 驱动提示式 DST 工作把本目标论文归为分类式跟踪模型，并指出此类模型依赖候选值列表、泛化能力有限。",
+      "quote": "Classiﬁcation-based models (Ye\net al., 2021; Chen et al., 2020) pick the candidate\nfrom the oracle list of possible slot values. The\nassumption of the full access of the schema makes\nthem have limited generalization abilities.",
+      "quote_hash": "sha256:06432602f170a80014dc34c116b9ad6d4c6aafec813f77d56820a1adfb3d5e2e",
+      "locator": {
+        "char_start": 5978,
+        "char_end": 6204,
+        "page": 2,
+        "section": "Related Work",
+        "paragraph": 2
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2021.emnlp-main.404.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:47417b4d49af12fab88d7105455fde8934e90b5c69832e9ecb34f8de3eefaf6a",
+        "text_sha256": "sha256:3472e59755de847003c62e69df51c6438959df94f4603b0c94800c1278ec363a",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:24:30.808Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:20.436Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2021.emnlp-main.404",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Dialogue State Tracking with a Language Model using Schema-Driven Prompting",
+      "year": 2021,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0041",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1162/tacl_a_00399",
+        "title": "S oloist : BuildingTask Bots at Scale with Transfer Learning and Machine Teaching",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该任务型对话迁移学习（Soloist）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1162/tacl_a_00399",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:581f1bbc99b14bbbdc876256b3af1c9286ff3a86b22f4da64ab26ced853fb65f",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:20.454Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.1162/tacl_a_00399",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "S oloist : BuildingTask Bots at Scale with Transfer Learning and Machine Teaching",
+      "year": 2021,
+      "venue": "Transactions of the Association for Computational Linguistics"
+    },
+    {
+      "evidence_id": "E0042",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.acl-long.319",
+        "title": "Multi-Task Pre-Training for Plug-and-Play Task-Oriented Dialogue System",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该任务型对话多任务预训练（PPTOD）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.acl-long.319",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:1cebfc4e65af48e5f649e1649a30e933371f5a6fb8e6d85aa08b917d369033ff",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:20.470Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2022.acl-long.319",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Multi-Task Pre-Training for Plug-and-Play Task-Oriented Dialogue System",
+      "year": 2022,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0043",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i16.17674",
+        "title": "UBAR: Towards Fully End-to-End Task-Oriented Dialog System with GPT-2",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该端到端任务型对话系统 UBAR 工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i16.17674",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:956389a079a2ff00bdd565a40f02f4bf80213e54b2a35955a18f5271898bd1f4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:20.487Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.1609/aaai.v35i16.17674",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "UBAR: Towards Fully End-to-End Task-Oriented Dialog System with GPT-2",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0044",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2020.emnlp-main.273",
+        "title": "MinTL: Minimalist Transfer Learning for Task-Oriented Dialogue Systems",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该 MinTL 任务型对话迁移学习工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2020.emnlp-main.273",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:52edd9ef52ca5eac913493c9a3f00940625052e1b9b55ad51b95464e16fc7c40",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:23.512Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2020.emnlp-main.273",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "MinTL: Minimalist Transfer Learning for Task-Oriented Dialogue Systems",
+      "year": 2020,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0045",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.448",
+        "title": "Leveraging Slot Descriptions for Zero-Shot Cross-Domain Dialogue StateTracking",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该零样本跨领域对话状态跟踪工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.448",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:00e676dbd1d6776796d15c7cf46f7b521af8e85912c029800448910707607c06",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:23.529Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.448",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Leveraging Slot Descriptions for Zero-Shot Cross-Domain Dialogue StateTracking",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0046",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.124",
+        "title": "Adding Chit-Chat to Enhance Task-Oriented Dialogues",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该任务型对话加入闲聊（ACCENTOR）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.124",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:16d895feb513dd204a19f12f299741e6e801963ccb245814070d22585dc91332",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:23.545Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.124",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Adding Chit-Chat to Enhance Task-Oriented Dialogues",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0047",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2206.11309",
+        "title": "GODEL: Large-Scale Pre-Training for Goal-Directed Dialog",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该目标导向对话预训练（GODEL）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2206.11309",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:024961829ce3d7bded65a799b90dca8c38d4a83f69e9e634615322a5aae121c2",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:23.562Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.48550/arxiv.2206.11309",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "GODEL: Large-Scale Pre-Training for Goal-Directed Dialog",
+      "year": 2022,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0048",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.1145/3442381.3449939",
+        "title": "Slot Self-Attentive Dialogue State Tracking",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该槽位自注意力对话状态跟踪（WWW 2021）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1145/3442381.3449939",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:ad1fb14b8cd5607929154756170a62d79634747867587f18223e7de825fc14c8",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.257Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:23.578Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.1145/3442381.3449939",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Slot Self-Attentive Dialogue State Tracking",
+      "year": 2021,
+      "venue": "International World Wide Web Conference (WWW)"
+    },
+    {
+      "evidence_id": "E0049",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2022.findings-acl.302",
+        "title": "Dialogue Summaries as Dialogue States (DS2), Template-Guided Summarization for Few-shot Dialogue State Tracking",
+        "year": 2022
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该以对话摘要重构状态（DS2）的少样本 DST 工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2022.findings-acl.302",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:b47af88bcb51f86aa559fc5bc6a72ace11f28d19bff67266cc2ff1c1dc603730",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.262Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:26.452Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2022.findings-acl.302",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Dialogue Summaries as Dialogue States (DS2), Template-Guided Summarization for Few-shot Dialogue State Tracking",
+      "year": 2022,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0050",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6250",
+        "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-short.111",
+        "title": "Preview, Attend and Review: Schema-Aware Curriculum Learning for Multi-Domain Dialogue State Tracking",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该 schema 感知课程学习 DST（SaCLog）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-short.111",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e11653b7d635eb3cd9f303d20ca7a9cb324827f430144e092604e0ec28d5ece3",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:22.262Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:26.480Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6250",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-short.111",
+      "target_title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "citing_title": "Preview, Attend and Review: Schema-Aware Curriculum Learning for Multi-Domain Dialogue State Tracking",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0051",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.682",
+        "title": "Recent Advances in Speech Language Models: A Survey",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该语音语言模型综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2025.acl-long.682",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4674b53a701fc4cdad3e73773c62b6665130bee7214207d41721349793373cd9",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.117Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:26.496Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2025.acl-long.682",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Recent Advances in Speech Language Models: A Survey",
+      "year": 2025,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0052",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2504.08528",
+        "title": "On The Landscape of Spoken Language Models: A Comprehensive Survey",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该口语语言模型全景综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2504.08528",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:36d4547726b8e2779499018ab13622887004851f7d2668f04ce1da67c6efcc50",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.118Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:26.512Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.48550/arxiv.2504.08528",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "On The Landscape of Spoken Language Models: A Comprehensive Survey",
+      "year": 2025,
+      "venue": "Transactions on machine learning research"
+    },
+    {
+      "evidence_id": "E0053",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2506.04779",
+        "title": "MMSU: A Massive Multi-task Spoken Language Understanding and Reasoning Benchmark",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该口语理解与推理基准（MMSU）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2506.04779",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:9abb1a464a3f0422561ded601ac8346356d0e7be63f2eb118c5f29b7fb396c60",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.118Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:26.519Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.48550/arxiv.2506.04779",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "MMSU: A Massive Multi-task Spoken Language Understanding and Reasoning Benchmark",
+      "year": 2026,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0054",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/asru65441.2025.11434628",
+        "title": "Audio-CoT: Exploring Chain-of-Thought Reasoning in Large Audio Language Model",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该音频思维链推理探索工作的引用仅出现在参考文献区，正文引用语境未定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/asru65441.2025.11434628",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:dff66edb79c1b7706d9080f9698cdfa6cf70a4e9f295bd6904d91ef8f0deacc2",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.118Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:30.903Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.1109/asru65441.2025.11434628",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Audio-CoT: Exploring Chain-of-Thought Reasoning in Large Audio Language Model",
+      "year": 2025,
+      "venue": "IEEE Workshop on Automatic Speech Recognition and Understanding (ASRU)"
+    },
+    {
+      "evidence_id": "E0055",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2025.emnlp-main.40",
+        "title": "Towards Controllable Speech Synthesis in the Era of Large Language Models: A Systematic Survey",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该可控语音合成系统综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2025.emnlp-main.40",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:aad4ddb5e43fcaa59ba84d397a33bf6982f381e3bd87fb0d71624fa6b81ba2e9",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.118Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:30.918Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2025.emnlp-main.40",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Towards Controllable Speech Synthesis in the Era of Large Language Models: A Systematic Survey",
+      "year": 2025,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0056",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslpro.2026.3675792",
+        "title": "DeSTA2.5-Audio: Toward General-Purpose Large Audio Language Model With Self-Generated Cross-Modal Alignment",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该通用大音频语言模型（DeSTA2.5-Audio）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/taslpro.2026.3675792",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:28fd43ef742f09659b707006f527977705cf5bc430c8333eafc5327bfe09b2fe",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.118Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:30.936Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.1109/taslpro.2026.3675792",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "DeSTA2.5-Audio: Toward General-Purpose Large Audio Language Model With Self-Generated Cross-Modal Alignment",
+      "year": 2026,
+      "venue": "IEEE Transactions on Audio Speech and Language Processing"
+    },
+    {
+      "evidence_id": "E0057",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2025.emnlp-main.514",
+        "title": "Towards Holistic Evaluation of Large Audio-Language Models: A Comprehensive Survey",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该大音频语言模型评测综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2025.emnlp-main.514",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:70ad4592d70783912ec7f2b4138ea81d0c19c3aca4ec1350b95be082b3437db7",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.119Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:30.954Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2025.emnlp-main.514",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Towards Holistic Evaluation of Large Audio-Language Models: A Comprehensive Survey",
+      "year": 2025,
+      "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)"
+    },
+    {
+      "evidence_id": "E0058",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2501.18648",
+        "title": "Multimodal Large Language Models for Image, Text, and Speech Data Augmentation: A Survey",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该多模态大模型数据增广综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2501.18648",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:3c9486f0a9e38d1b5e33fea0e96e1c2dae91c5f751c77de8d4608f9457ff28d3",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.119Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:33.412Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.48550/arxiv.2501.18648",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Multimodal Large Language Models for Image, Text, and Speech Data Augmentation: A Survey",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0059",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icme59968.2025.11209113",
+        "title": "SpeechPrune: Context-Aware Token Pruning for Speech Information Retrieval",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该长语音信息检索与词元剪枝（SpeechPrune）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/icme59968.2025.11209113",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:c9b749c1062fb9e35204b329286ac8cb2c9f239c980382a599a06bd735839f5b",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.119Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:33.426Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.1109/icme59968.2025.11209113",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "SpeechPrune: Context-Aware Token Pruning for Speech Information Retrieval",
+      "year": 2025,
+      "venue": "IEEE International Conference on Multimedia and Expo (ICME)"
+    },
+    {
+      "evidence_id": "E0060",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.937",
+        "title": "UniCodec: Unified Audio Codec with Single Domain-Adaptive Codebook",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该统一音频编解码器（UniCodec）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2025.acl-long.937",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2a1d351203def8b7ad9a889b8fbdab295fffd57631c99bc158d2c2b8a7bd8acf",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.120Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:33.435Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2025.acl-long.937",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "UniCodec: Unified Audio Codec with Single Domain-Adaptive Codebook",
+      "year": 2025,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0061",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2025.findings-acl.1041",
+        "title": "When Large Language Models Meet Speech: A Survey on Integration Approaches",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该\"大语言模型与语音融合\"综述的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2025.findings-acl.1041",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:8bce005bdcc89486a0399c9de6149ce5f52ab5e702ab5e5bf4bc926dd2b3d122",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.120Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:33.455Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2025.findings-acl.1041",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "When Large Language Models Meet Speech: A Survey on Integration Approaches",
+      "year": 2025,
+      "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)"
+    },
+    {
+      "evidence_id": "E0062",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2510.07497",
+        "title": "Can Speech LLMs Think while Listening?",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该\"语音大模型能否边听边想\"工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2510.07497",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:20e8d969e0548634327bed1b1d8b162d96a58bf53f73e07085ee7f335ac8c0cf",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.120Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:36.224Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.48550/arxiv.2510.07497",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Can Speech LLMs Think while Listening?",
+      "year": 2026,
+      "venue": "International Conference on Learning Representations"
+    },
+    {
+      "evidence_id": "E0063",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/asru65441.2025.11434627",
+        "title": "Low-Resource Domain Adaptation for Speech LLMs via Text-Only Fine-Tuning",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该低资源场景语音大模型纯文本微调工作仅将本目标综述列入参考文献（作者含 Kai Yu，属机构内自引），正文引用语境未定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/asru65441.2025.11434627",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:e1a53b78f797e84b46431ceac9c174eeca8c4629ab93e67334b76b77f2f5821e",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.120Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:36.242Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.1109/asru65441.2025.11434627",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Low-Resource Domain Adaptation for Speech LLMs via Text-Only Fine-Tuning",
+      "year": 2025,
+      "venue": "IEEE Workshop on Automatic Speech Recognition and Understanding (ASRU)"
+    },
+    {
+      "evidence_id": "E0064",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.21437/interspeech.2025-1184",
+        "title": "OpusLM: A Family of Open Unified Speech Language Models",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该开放统一语音语言模型（OpusLM）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.21437/interspeech.2025-1184",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:d185387bfaf9b5646ba144cafab70150c8c6406e1b44393eb4ea49097310aa33",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.120Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:36.254Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.21437/interspeech.2025-1184",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "OpusLM: A Family of Open Unified Speech Language Models",
+      "year": 2025,
+      "venue": "Interspeech (USB)"
+    },
+    {
+      "evidence_id": "E0065",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.1109/jstsp.2025.3640535",
+        "title": "A Survey on Speech Large Language Models for Understanding"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2026.acl-long.857",
+        "title": "Closing the Modality Reasoning Gap for Speech Large Language Models",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该\"弥合语音大模型模态推理鸿沟\"（TARS）工作的正文引用语境未获取，引用用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2026.acl-long.857",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:7ec07136c9e27c4b6d96ebd9e9a9fd4b3c9c1f20e752bf460d4e6749ab75a001",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:10:36.121Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:36.275Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1109/jstsp.2025.3640535",
+      "citing_paper_id": "doi:10.18653/v1/2026.acl-long.857",
+      "target_title": "A Survey on Speech Large Language Models for Understanding",
+      "citing_title": "Closing the Modality Reasoning Gap for Speech Large Language Models",
+      "year": 2026,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0066",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2411.09943",
+        "title": "Zero-shot Voice Conversion with Diffusion Transformers",
+        "year": 2024
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该零样本语音转换工作（Seed-VC）仅将 F5-TTS 列入参考文献，正文引用语境未定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2411.09943",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:a763ac029edfa85a6099f2b8978392f72f064dcc1e095b56817d736fb2df63ff",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:35.831Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:41.027Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2411.09943",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Zero-shot Voice Conversion with Diffusion Transformers",
+      "year": 2024,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0067",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/tpami.2025.3643619",
+        "title": "Recent Advances in Discrete Speech Tokens: A Review",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该离散语音词元综述（通讯作者为 Kai Yu，属机构内自引）仅将 F5-TTS 列入参考文献，正文引用语境未定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/tpami.2025.3643619",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:2c3e4cbeab610b70c48546b7543f3d1f95cf32bec97dc40667b6c4bc8beab031",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:35.831Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:41.044Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.1109/tpami.2025.3643619",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Recent Advances in Discrete Speech Tokens: A Review",
+      "year": 2025,
+      "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+    },
+    {
+      "evidence_id": "E0068",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2509.17765",
+        "title": "Qwen3-Omni Technical Report",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Qwen3-Omni 技术报告对 F5-TTS 的引用未在本次全文额度内定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2509.17765",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:53ddd99eab226f148cbd6c5419f17e41eb41b8a11df73d386c1d5afc9fa6a61d",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:35.825Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:41.057Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2509.17765",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen3-Omni Technical Report",
+      "year": 2025,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0069",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2604.15804",
+        "title": "Qwen3.5-Omni Technical Report",
+        "year": 2026
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "Qwen3.5-Omni 技术报告对 F5-TTS 的引用未在本次全文额度内定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2604.15804",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:dfdeea413f89a33c0d3955375b7be81592bdbfba4879dfafd141b0b20109ace0",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:35.825Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:41.075Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2604.15804",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen3.5-Omni Technical Report",
+      "year": 2026,
+      "venue": "arXiv"
+    },
+    {
+      "evidence_id": "E0070",
+      "session_id": "ses_yukaiP02single",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2501.13944",
+        "title": "Fanar: An Arabic-Centric Multimodal Generative AI Platform",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该阿拉伯语多模态生成平台（Fanar）报告对 F5-TTS 的引用未在本次全文额度内定位，用途待复核。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.48550/arxiv.2501.13944",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:3950d661830752aed1e3fe3f5b82fdfbdd9023cee13e192d679fd3ece22ae98a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:09:35.825Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T05:11:41.092Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2501.13944",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Fanar: An Arabic-Centric Multimodal Generative AI Platform",
+      "year": 2025,
+      "venue": "arXiv"
+    }
+  ]
+}

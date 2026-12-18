@@ -1,0 +1,79 @@
+{
+  "session": "ses_yukaiP02abstract",
+  "phase": "COMPLETED",
+  "error": null,
+  "models": [
+    "deepseek-flash"
+  ],
+  "elapsed_seconds": 277.735,
+  "llm_calls": 46,
+  "llm_tokens": 3116354,
+  "tool_calls": 136,
+  "max_tools_visible_in_one_llm_call": 5,
+  "fulltext_tool_calls": 0,
+  "successful_get_fulltext_papers": [],
+  "prestige_calls": 15,
+  "representative_works": {
+    "doi:10.18653/v1/2025.acl-long.313": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+    "doi:10.1109/taslp.2016.2602884": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+    "doi:10.1109/apsipaasc47483.2019.9023039": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+    "doi:10.1609/aaai.v34i05.6250": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+    "doi:10.1109/jstsp.2025.3640535": "A Survey on Speech Large Language Models for Understanding"
+  },
+  "role_policy_verified": {
+    "doi:10.18653/v1/2025.acl-long.313": true,
+    "doi:10.1109/taslp.2016.2602884": true,
+    "doi:10.1109/apsipaasc47483.2019.9023039": true,
+    "doi:10.1609/aaai.v34i05.6250": true,
+    "doi:10.1109/jstsp.2025.3640535": true
+  },
+  "per_work": {
+    "doi:10.18653/v1/2025.acl-long.313": {
+      "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/taslp.2016.2602884": {
+      "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "evidence": 13,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/apsipaasc47483.2019.9023039": {
+      "title": "Margin Matters: Towards More Discriminative Deep Neural Network Embeddings for Speaker Recognition",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1609/aaai.v34i05.6250": {
+      "title": "Schema-Guided Multi-Domain Dialogue State Tracking with Graph Attention Neural Networks",
+      "evidence": 11,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    },
+    "doi:10.1109/jstsp.2025.3640535": {
+      "title": "A Survey on Speech Large Language Models for Understanding",
+      "evidence": 15,
+      "verified_fulltext": 0,
+      "positive_citing_papers": 0
+    }
+  },
+  "evidence_count": 69,
+  "evidence_by_verification": {
+    "metadata_only": 65,
+    "abstract": 4
+  },
+  "verified_fulltext_count": 0,
+  "positive_pairs": 0,
+  "positive_papers": 0,
+  "positive_evidence": [],
+  "report_validation_passed": true,
+  "source_quote_total": 0,
+  "source_quote_relocated": 0,
+  "source_quote_unavailable": 0,
+  "trace_validation_passed": true,
+  "trace_error_codes": {},
+  "completed": true,
+  "archive_errors": []
+}
