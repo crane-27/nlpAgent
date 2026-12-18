@@ -151,9 +151,7 @@
                 <label>被引检索年份止<input type="number" id="optCitationTo" min="1000" max="3000" placeholder="不限" /></label>
                 <label>代表作角色策略
                   <select id="optRolePolicy">
-                    <option value="">按提问或默认设置</option>
                     <option value="plan_c">方案 C（一作 / 非通讯共著）</option>
-                    <option value="plan_d">方案 D（仅一作，含共一首位）</option>
                     <option value="include_corresponding">包含通讯作者</option>
                     <option value="any">不限作者位置</option>
                   </select>
@@ -285,15 +283,15 @@
 
           <!-- Minimal Airy Single-Line Starter Pills -->
           <div class="starter-row">
-            <button type="button" class="starter-chip" data-scholar="俞凯" data-prompt="调研上海交通大学俞凯老师（0000-0002-7102-9826）2010-2026 年的代表作，重点核查高影响力同行引用与方法采用，开启开源生态">
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学俞凯老师（0000-0002-7102-9826）2010-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
               <span class="starter-ico" aria-hidden="true">✦</span>
               <span class="starter-title">俞凯 · 含通讯作者代表作</span>
             </button>
-            <button type="button" class="starter-chip" data-scholar="陈露" data-prompt="调研上海交通大学陈露老师（0000-0001-8687-4806）2015-2026 年的代表作，重点核查高影响力同行引用与方法采用，开启开源生态">
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学陈露老师（0000-0001-8687-4806）2015-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
               <span class="starter-ico" aria-hidden="true">↗</span>
               <span class="starter-title">陈露 · 含通讯作者代表作</span>
             </button>
-            <button type="button" class="starter-chip" data-scholar="王瑞" data-prompt="调研上海交通大学王瑞老师（0000-0001-8007-2503）2015-2026 年的代表作，重点核查高影响力同行引用与方法采用，开启开源生态">
+            <button type="button" class="starter-chip" data-prompt="调研上海交通大学王瑞老师（0000-0001-8007-2503）2015-2026 年的代表作，包含通讯作者，重点核查高影响力同行引用与方法采用，开启开源生态">
               <span class="starter-ico" aria-hidden="true">◈</span>
               <span class="starter-title">王瑞 · 含通讯作者代表作</span>
             </button>
@@ -904,7 +902,6 @@
               <span>代表作作者角色策略</span>
               <select id="setDefRolePolicy">
                 <option value="plan_c">方案 C（一作 / 非通讯共著）</option>
-                <option value="plan_d">方案 D（仅一作，含共一首位）</option>
                 <option value="include_corresponding">包含通讯作者</option>
                 <option value="any">不限作者位置</option>
               </select>

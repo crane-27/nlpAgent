@@ -261,7 +261,7 @@ ToolResult(
   `author_position=null`，由上层跳过（`WORK_AUTHOR_ROLE_UNKNOWN`），不猜角色。
 - 上层 `SelectingWorksPhase` 用角色字段做方案 C **逐作者**过滤：first 永远重要；非 first
   且 `is_corresponding=true` 的纯通讯作者排除；middle/last/未知位置且非通讯作者算共同作者。
-  方案 D（`plan_d`）只接受目标学者的 `author_position=first`，包括一作兼通讯及共同一作中排首位的作者。两种方案均在 `max_works` 截断之前过滤。
+  过滤发生在 `max_works` 截断之前。
 
 ### 3.4 `resolve_paper` / `get_paper`
 

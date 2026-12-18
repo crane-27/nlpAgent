@@ -1,0 +1,1027 @@
+{
+  "session_id": "ses_yukaizipFixed1812rfull",
+  "evidence": [
+    {
+      "evidence_id": "E0001",
+      "session_id": "ses_yukaizipFixed1812rfull",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2601.15621",
+        "title": "Qwen3-TTS Technical Report",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Qwen3-TTS 技术报告在 Seed-TTS 零样本语音生成评测（test-zh/test-en WER）表 5 中把 F5-TTS 列为对比基线之一（test-zh 1.56、test-en 1.83），仅作为性能对照，未描述方法采用或对其正面评价。",
+      "quote": "F5-TTS (Chen et al., 2024)\n1.56 | 1.83",
+      "quote_hash": "sha256:5419a559c1e4acc1da6f34185b401b8c7528e62beddc664c2d4f2f546585acf2",
+      "locator": {
+        "char_start": 25323,
+        "char_end": 25361,
+        "page": 8,
+        "section": "1.97 | 2.19",
+        "paragraph": 8
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/2601.15621",
+        "version": "submitted",
+        "pdf_sha256": "sha256:4a857188ba3478a410faacc0045cf00b40a00ecb0499617b4e9d70e7cf4b87c8",
+        "text_sha256": "sha256:57d1adbf3dc1fea99ccf13833f5def181043a31a747d2adc8c4fd83e8134ca6d",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T11:36:26.349Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": {
+        "authors": [
+          {
+            "name": "Hangrui Hu",
+            "author_id": "openalex:A5113284738",
+            "h_index": 4,
+            "cited_by_count": 1036,
+            "works_count": 5,
+            "affiliations": [
+              "Alibaba Group (China)"
+            ],
+            "author_position": "first",
+            "is_corresponding": false,
+            "role": "first"
+          },
+          {
+            "name": "Xinfa Zhu",
+            "author_id": "openalex:A5101883211",
+            "h_index": 19,
+            "cited_by_count": 1663,
+            "works_count": 55,
+            "affiliations": [
+              "The University of Texas at Dallas",
+              "Northwestern Polytechnical University",
+              "Hebei University of Technology",
+              "Chevron (United States)",
+              "State Key Laboratory of Reliability and Intelligence of Electrical Equipment",
+              "Alibaba Group (China)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Ting He",
+            "author_id": "openalex:A5140676041",
+            "h_index": 3,
+            "cited_by_count": 627,
+            "works_count": 7,
+            "affiliations": [
+              "Alibaba Group (China)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Dake Guo",
+            "author_id": "openalex:A5101377824",
+            "h_index": 9,
+            "cited_by_count": 610,
+            "works_count": 18,
+            "affiliations": [
+              "Northwestern Polytechnical University",
+              "Alibaba Group (China)",
+              "San Francisco Bay University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Bin Zhang",
+            "author_id": "openalex:A5123649751",
+            "h_index": 1,
+            "cited_by_count": 340,
+            "works_count": 18,
+            "affiliations": [
+              "Henan University",
+              "Fudan University",
+              "Zhejiang Ocean University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Xiong Wang",
+            "author_id": "openalex:A5123711955",
+            "h_index": 3,
+            "cited_by_count": 747,
+            "works_count": 6,
+            "affiliations": [
+              "University of Science and Technology of China"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Zhifang Guo",
+            "author_id": "openalex:A5022081273",
+            "h_index": 15,
+            "cited_by_count": 1710,
+            "works_count": 68,
+            "affiliations": [
+              "University of Science and Technology of China",
+              "Microsoft (United States)",
+              "Shenyang Institute of Automation",
+              "Shenyang University of Technology",
+              "Chinese Academy of Sciences",
+              "China University of Geosciences",
+              "China University of Geosciences (Beijing)",
+              "Institute of Computing Technology",
+              "Microsoft Research Asia (China)",
+              "Institute of Geology and Geophysics",
+              "Wuhan National Laboratory for Optoelectronics",
+              "National Astronomical Observatories",
+              "University of Chinese Academy of Sciences",
+              "State Key Laboratory of Robotics",
+              "State Grid Jiangsu Electric Power (China)",
+              "Alibaba Group (China)",
+              "Huazhong University of Science and Technology",
+              "Zhejiang University",
+              "Renmin University of China",
+              "Auburn University",
+              "Zhejiang University of Finance and Economics"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Ziyue Jiang",
+            "author_id": "openalex:A5123714596",
+            "h_index": 1,
+            "cited_by_count": 338,
+            "works_count": 1,
+            "affiliations": [],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Hongkun Hao",
+            "author_id": "openalex:A5111019859",
+            "h_index": 14,
+            "cited_by_count": 2620,
+            "works_count": 16,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Shanghai Jiao Tong University",
+              "Microsoft (Finland)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Zishan Guo",
+            "author_id": "openalex:A5100577038",
+            "h_index": 7,
+            "cited_by_count": 1909,
+            "works_count": 9,
+            "affiliations": [
+              "Tianjin University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Xinyu Zhang",
+            "author_id": "openalex:A5123690381",
+            "h_index": 3,
+            "cited_by_count": 353,
+            "works_count": 10,
+            "affiliations": [
+              "Xiamen University",
+              "Wuhan University of Technology",
+              "Vanderbilt University",
+              "Beijing Normal University",
+              "Yale University",
+              "Vanderbilt University Medical Center"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Pei Zhang",
+            "author_id": "openalex:A5123723137",
+            "h_index": 2,
+            "cited_by_count": 727,
+            "works_count": 2,
+            "affiliations": [],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Baosong Yang",
+            "author_id": "openalex:A5028040391",
+            "h_index": 34,
+            "cited_by_count": 48545,
+            "works_count": 102,
+            "affiliations": [
+              "Waseda University",
+              "Tianjin University",
+              "National University of Singapore",
+              "University of Macau",
+              "Sichuan University",
+              "Institute for Infocomm Research",
+              "Alibaba DAMO Academy (China)",
+              "Alibaba Group (China)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Jin Xu",
+            "author_id": "openalex:A5123649904",
+            "h_index": 3,
+            "cited_by_count": 736,
+            "works_count": 4,
+            "affiliations": [
+              "Shanxi Agricultural University",
+              "China North Industries Group Corporation (China)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Jingren Zhou",
+            "author_id": "openalex:A5123684556",
+            "h_index": 20,
+            "cited_by_count": 3806,
+            "works_count": 36,
+            "affiliations": [
+              "Sichuan University",
+              "State Key Laboratory of Hydraulics and Mountain River Engineering",
+              "Alibaba Group (China)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Junyang Lin",
+            "author_id": "openalex:A5146776515",
+            "h_index": 3,
+            "cited_by_count": 423,
+            "works_count": 3,
+            "affiliations": [
+              "Alibaba Group (China)"
+            ],
+            "author_position": "last",
+            "is_corresponding": false,
+            "role": "coauthor"
+          }
+        ],
+        "notable_authors": [
+          {
+            "name": "Baosong Yang",
+            "author_id": "openalex:A5028040391",
+            "role": "coauthor",
+            "h_index": 34,
+            "cited_by_count": 48545,
+            "affiliations": [
+              "Waseda University",
+              "Tianjin University",
+              "National University of Singapore",
+              "University of Macau",
+              "Sichuan University",
+              "Institute for Infocomm Research",
+              "Alibaba DAMO Academy (China)",
+              "Alibaba Group (China)"
+            ]
+          },
+          {
+            "name": "Jingren Zhou",
+            "author_id": "openalex:A5123684556",
+            "role": "coauthor",
+            "h_index": 20,
+            "cited_by_count": 3806,
+            "affiliations": [
+              "Sichuan University",
+              "State Key Laboratory of Hydraulics and Mountain River Engineering",
+              "Alibaba Group (China)"
+            ]
+          },
+          {
+            "name": "Xinfa Zhu",
+            "author_id": "openalex:A5101883211",
+            "role": "coauthor",
+            "h_index": 19,
+            "cited_by_count": 1663,
+            "affiliations": [
+              "The University of Texas at Dallas",
+              "Northwestern Polytechnical University",
+              "Hebei University of Technology",
+              "Chevron (United States)",
+              "State Key Laboratory of Reliability and Intelligence of Electrical Equipment",
+              "Alibaba Group (China)"
+            ]
+          }
+        ],
+        "paper": {
+          "cited_by_count": 350,
+          "cited_by_percentile_year": 100
+        },
+        "signals": [],
+        "rules_version": "impact-v1",
+        "source": "openalex",
+        "coauthor_caveat": "注意：某位知名学者出现在后续论文的共同作者或通讯作者名单中，只能说明其参与或指导了该论文，不能自动等同于该学者的个人显性评价。"
+      },
+      "created_at": "2026-12-18T02:45:59.754Z",
+      "notes": "引用语境为 Table 5 (Zero-shot speech generation on the Seed-TTS test set) 的基线行，属相关工作/基线列举型背景引用；正文未见对 F5-TTS 方法的采用或显性评价。",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2601.15621",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen3-TTS Technical Report",
+      "year": 2026,
+      "venue": "arXiv",
+      "fulltext_access": "acquired"
+    },
+    {
+      "evidence_id": "E0002",
+      "session_id": "ses_yukaizipFixed1812rfull",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2025.acl-long.313",
+        "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching"
+      },
+      "citing": {
+        "paper_id": "doi:10.48550/arxiv.2604.15804",
+        "title": "Qwen3.5-Omni Technical Report",
+        "year": 2026
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Qwen3.5-Omni 技术报告在 SEED-TTS 零样本语音生成评测表 8 中把 F5-TTS 列为对比基线之一（test-zh 1.56、test-en 1.83），属基线列举式背景引用，未涉及方法采用或显性评价。",
+      "quote": "F5-TTS (Chen et al., 2024c)\n1.56 | 1.83",
+      "quote_hash": "sha256:9d1c42674ceb7a6eba399360b47d524e0f0f84c676ec5dd90c3452b1c1cb33ee",
+      "locator": {
+        "char_start": 46699,
+        "char_end": 46738,
+        "page": 13,
+        "section": "1.97 | 2.19",
+        "paragraph": 13
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2604.15804",
+        "version": "submitted",
+        "pdf_sha256": "sha256:ddd68086e90fa908d65731effdc345a1ac2d9a0c8ef8a15fb73463de95bcf364",
+        "text_sha256": "sha256:5512838977dc75a664ac23d42fef1d216789a3c99e2103c8f93022762c2e10c4",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T02:05:45.229Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": {
+        "authors": [
+          {
+            "name": "Qwen Team",
+            "author_id": "openalex:A5134080926",
+            "h_index": 2,
+            "cited_by_count": 511,
+            "works_count": 5,
+            "affiliations": [],
+            "author_position": "first",
+            "is_corresponding": true,
+            "role": "first_and_corresponding"
+          }
+        ],
+        "notable_authors": [
+          {
+            "name": "Qwen Team",
+            "author_id": "openalex:A5134080926",
+            "role": "first_and_corresponding",
+            "h_index": 2,
+            "cited_by_count": 511,
+            "affiliations": []
+          }
+        ],
+        "paper": {
+          "cited_by_count": 497,
+          "cited_by_percentile_year": 100
+        },
+        "signals": [],
+        "rules_version": "impact-v1",
+        "source": "openalex",
+        "coauthor_caveat": "注意：某位知名学者出现在后续论文的共同作者或通讯作者名单中，只能说明其参与或指导了该论文，不能自动等同于该学者的个人显性评价。"
+      },
+      "created_at": "2026-12-18T02:45:59.886Z",
+      "notes": "表 8 为 SEED-TTS test set 零样本 WER 对比，F5-TTS 仅作为被比较的已有系统出现。",
+      "target_paper_id": "doi:10.18653/v1/2025.acl-long.313",
+      "citing_paper_id": "doi:10.48550/arxiv.2604.15804",
+      "target_title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+      "citing_title": "Qwen3.5-Omni Technical Report",
+      "year": 2026,
+      "venue": "arXiv",
+      "fulltext_access": "acquired"
+    },
+    {
+      "evidence_id": "E0003",
+      "session_id": "ses_yukaizipFixed1812rfull",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/icassp.2018.8461870",
+        "title": "The Microsoft 2017 Conversational Speech Recognition System",
+        "year": 2018
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Microsoft 2017 对话语音识别系统论文在引言中综述近年声学建模进展时，将 Qian 等人的噪声鲁棒极深卷积网络论文（编号 [15]）作为深度 CNN 声学建模工作之一笼统列举，属泛泛背景提及。",
+      "quote": "have produced steady\nadvances in both acoustic modeling [9, 10, 11, 12, 13, 14, 15]\nand language modeling [16, 17, 18, 19]. These systems typi-\ncally use deep convolutional neural network (CNN) architec-\ntures in acoustic modeling",
+      "quote_hash": "sha256:7670d8111f9c6a14e88811a6cc18d3fd53bc70877b5acac7a32aeae81e3edec4",
+      "locator": {
+        "char_start": 1450,
+        "char_end": 1680,
+        "page": 1,
+        "section": "1. INTRODUCTION",
+        "paragraph": 1
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://arxiv.org/pdf/1708.06073",
+        "version": "submitted",
+        "pdf_sha256": "sha256:fcd561264af8603d1cb1a6599a3f7144859d92eaca660322b4dfa03aba266d06",
+        "text_sha256": "sha256:2dc7bd82280a1665a9bb348157d957b31d398d1ada2653724d9d32fe9652aead",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:25:36.240Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": {
+        "authors": [
+          {
+            "name": "Wayne Xiong",
+            "author_id": "openalex:A5102020361",
+            "h_index": 13,
+            "cited_by_count": 3044,
+            "works_count": 17,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Shanghai Jiao Tong University"
+            ],
+            "author_position": "first",
+            "is_corresponding": false,
+            "role": "first"
+          },
+          {
+            "name": "L. Wu",
+            "author_id": null,
+            "h_index": null,
+            "cited_by_count": null,
+            "works_count": null,
+            "affiliations": [
+              "Microsoft (United States)"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Fileno A. Alleva",
+            "author_id": "openalex:A5110231261",
+            "h_index": 17,
+            "cited_by_count": 1867,
+            "works_count": 36,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Carnegie Mellon University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Jasha Droppo",
+            "author_id": "openalex:A5012153296",
+            "h_index": 40,
+            "cited_by_count": 7623,
+            "works_count": 166,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Environmental Protection Agency",
+              "Amazon (United States)",
+              "Battelle",
+              "Pacific Northwest National Laboratory",
+              "Shanghai Jiao Tong University",
+              "University of Washington"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Xuedong Huang",
+            "author_id": "openalex:A5103158343",
+            "h_index": 46,
+            "cited_by_count": 12222,
+            "works_count": 120,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Carnegie Mellon University",
+              "Beihang University",
+              "University of Edinburgh",
+              "Tsinghua University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Andreas Stolcke",
+            "author_id": "openalex:A5060979948",
+            "h_index": 70,
+            "cited_by_count": 24381,
+            "works_count": 304,
+            "affiliations": [
+              "Boston University",
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "SRI International",
+              "Georgia Institute of Technology",
+              "Amazon (United States)",
+              "Bar-Ilan University",
+              "University of Sussex",
+              "Technion – Israel Institute of Technology",
+              "University of Washington",
+              "University of Cambridge",
+              "Université Paris Sciences et Lettres",
+              "University of Colorado System",
+              "École Normale Supérieure - PSL",
+              "SRI",
+              "Microsoft (Finland)",
+              "Language Science (South Korea)",
+              "Philips (Netherlands)",
+              "Philips (United States)",
+              "Microsoft Research (United Kingdom)",
+              "New York University",
+              "Technical University of Munich",
+              "Columbia University",
+              "Analysis Group (United States)",
+              "University of California, Berkeley",
+              "Stanford University"
+            ],
+            "author_position": "last",
+            "is_corresponding": false,
+            "role": "coauthor"
+          }
+        ],
+        "notable_authors": [
+          {
+            "name": "Andreas Stolcke",
+            "author_id": "openalex:A5060979948",
+            "role": "coauthor",
+            "h_index": 70,
+            "cited_by_count": 24381,
+            "affiliations": [
+              "Boston University",
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "SRI International",
+              "Georgia Institute of Technology",
+              "Amazon (United States)",
+              "Bar-Ilan University",
+              "University of Sussex",
+              "Technion – Israel Institute of Technology",
+              "University of Washington",
+              "University of Cambridge",
+              "Université Paris Sciences et Lettres",
+              "University of Colorado System",
+              "École Normale Supérieure - PSL",
+              "SRI",
+              "Microsoft (Finland)",
+              "Language Science (South Korea)",
+              "Philips (Netherlands)",
+              "Philips (United States)",
+              "Microsoft Research (United Kingdom)",
+              "New York University",
+              "Technical University of Munich",
+              "Columbia University",
+              "Analysis Group (United States)",
+              "University of California, Berkeley",
+              "Stanford University"
+            ]
+          },
+          {
+            "name": "Xuedong Huang",
+            "author_id": "openalex:A5103158343",
+            "role": "coauthor",
+            "h_index": 46,
+            "cited_by_count": 12222,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Carnegie Mellon University",
+              "Beihang University",
+              "University of Edinburgh",
+              "Tsinghua University"
+            ]
+          },
+          {
+            "name": "Jasha Droppo",
+            "author_id": "openalex:A5012153296",
+            "role": "coauthor",
+            "h_index": 40,
+            "cited_by_count": 7623,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Environmental Protection Agency",
+              "Amazon (United States)",
+              "Battelle",
+              "Pacific Northwest National Laboratory",
+              "Shanghai Jiao Tong University",
+              "University of Washington"
+            ]
+          }
+        ],
+        "paper": {
+          "cited_by_count": 572,
+          "cited_by_percentile_year": 100
+        },
+        "signals": [],
+        "rules_version": "impact-v1",
+        "source": "openalex",
+        "coauthor_caveat": "注意：某位知名学者出现在后续论文的共同作者或通讯作者名单中，只能说明其参与或指导了该论文，不能自动等同于该学者的个人显性评价。"
+      },
+      "created_at": "2026-12-18T02:46:07.697Z",
+      "notes": "参考文献 [15] 为 Y. Qian, M. Bi, T. Tan, K. Yu, \"Very deep convolutional neural networks for noise robust speech recognition\", IEEE/ACM TASLP, vol. 24, pp. 2263-2276, Aug. 2016，与目标论文对应；正文为成组编号引用 [9]–[15]，无具体描述或评价。",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/icassp.2018.8461870",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "The Microsoft 2017 Conversational Speech Recognition System",
+      "year": 2018,
+      "venue": "IEEE International Conference on Acoustics Speech and Signal Processing",
+      "fulltext_access": "acquired"
+    },
+    {
+      "evidence_id": "E0004",
+      "session_id": "ses_yukaizipFixed1812rfull",
+      "target": {
+        "paper_id": "doi:10.1109/taslp.2016.2602884",
+        "title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/taslp.2017.2756440",
+        "title": "Toward Human Parity in Conversational Speech Recognition",
+        "year": 2017
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "Microsoft \"Toward Human Parity in Conversational Speech Recognition\" 论文在\"与先前工作关系\"一节中，把自己的更深卷积网络与 Qian 等人的极深卷积网络工作（编号 [33]）并列为\"精神上相似\"的近期工作，属背景性相关工作列举。",
+      "quote": "They are\nsimilar in spirit to those studied more recently by [31, 30,\n51, 32, 33].",
+      "quote_hash": "sha256:bac7e7bd6268d191b7312ec6ba92b2f309144d44831c5a587ae7f6b5c7387066",
+      "locator": {
+        "char_start": 40967,
+        "char_end": 41049,
+        "page": 9,
+        "section": "10. RELATION TO PRIOR WORK",
+        "paragraph": 9
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/1610.05256.pdf",
+        "version": "arxiv",
+        "pdf_sha256": "sha256:b8463250c8798581d34144f4b1b4a1acd5d7bf29921a13c722ead28c932a2eda",
+        "text_sha256": "sha256:ba51d8fe1eb3e3860b4e967d92338a9be66dc724dca6e662f419d1c82d132455",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-15T10:23:48.779Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": {
+        "authors": [
+          {
+            "name": "Wayne Xiong",
+            "author_id": "openalex:A5102020361",
+            "h_index": 13,
+            "cited_by_count": 3044,
+            "works_count": 17,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Shanghai Jiao Tong University"
+            ],
+            "author_position": "first",
+            "is_corresponding": false,
+            "role": "first"
+          },
+          {
+            "name": "Jasha Droppo",
+            "author_id": "openalex:A5012153296",
+            "h_index": 40,
+            "cited_by_count": 7623,
+            "works_count": 166,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Environmental Protection Agency",
+              "Amazon (United States)",
+              "Battelle",
+              "Pacific Northwest National Laboratory",
+              "Shanghai Jiao Tong University",
+              "University of Washington"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Xuedong Huang",
+            "author_id": "openalex:A5103158343",
+            "h_index": 46,
+            "cited_by_count": 12222,
+            "works_count": 120,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Carnegie Mellon University",
+              "Beihang University",
+              "University of Edinburgh",
+              "Tsinghua University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Frank Torsten Bernd Seide",
+            "author_id": "openalex:A5072932051",
+            "h_index": 33,
+            "cited_by_count": 43498,
+            "works_count": 122,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Microsoft Research Asia (China)",
+              "Meta (United States)",
+              "Philips (Germany)",
+              "Academia Sinica",
+              "Hamburg University of Technology"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Michael L. Seltzer",
+            "author_id": "openalex:A5041313589",
+            "h_index": 42,
+            "cited_by_count": 42949,
+            "works_count": 123,
+            "affiliations": [
+              "Microsoft (United States)",
+              "Institute of Electrical and Electronics Engineers",
+              "Meta (United States)",
+              "Carnegie Mellon University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Andreas Stolcke",
+            "author_id": "openalex:A5060979948",
+            "h_index": 70,
+            "cited_by_count": 24381,
+            "works_count": 304,
+            "affiliations": [
+              "Boston University",
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "SRI International",
+              "Georgia Institute of Technology",
+              "Amazon (United States)",
+              "Bar-Ilan University",
+              "University of Sussex",
+              "Technion – Israel Institute of Technology",
+              "University of Washington",
+              "University of Cambridge",
+              "Université Paris Sciences et Lettres",
+              "University of Colorado System",
+              "École Normale Supérieure - PSL",
+              "SRI",
+              "Microsoft (Finland)",
+              "Language Science (South Korea)",
+              "Philips (Netherlands)",
+              "Philips (United States)",
+              "Microsoft Research (United Kingdom)",
+              "New York University",
+              "Technical University of Munich",
+              "Columbia University",
+              "Analysis Group (United States)",
+              "University of California, Berkeley",
+              "Stanford University"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Dong Yu",
+            "author_id": "openalex:A5034476404",
+            "h_index": 97,
+            "cited_by_count": 58779,
+            "works_count": 544,
+            "affiliations": [
+              "University of Central Florida",
+              "University of North Carolina at Chapel Hill",
+              "Beijing Language and Culture University",
+              "University of Southern California",
+              "Microsoft (United States)",
+              "University of Shanghai for Science and Technology",
+              "University of Idaho",
+              "University of California, Los Angeles",
+              "Shanghai Jiao Tong University",
+              "Chinese Academy of Sciences",
+              "Hong Kong University of Science and Technology",
+              "University of Washington",
+              "Peking University",
+              "Beijing Jiaotong University",
+              "Tencent (China)",
+              "Shandong Normal University",
+              "Institute of Computing Technology",
+              "Microsoft (Finland)",
+              "Expedia Group (United States)",
+              "Institute of Automation",
+              "Taiwan AI Labs",
+              "Beijing Advanced Innovation Center for Language Resources",
+              "Southwest Jiaotong University",
+              "The Ohio State University",
+              "Carnegie Mellon University",
+              "Zhejiang University",
+              "Beijing Information Science & Technology University",
+              "University of Pennsylvania"
+            ],
+            "author_position": "middle",
+            "is_corresponding": false,
+            "role": "coauthor"
+          },
+          {
+            "name": "Geoffrey Zweig",
+            "author_id": "openalex:A5069954850",
+            "h_index": 48,
+            "cited_by_count": 17583,
+            "works_count": 176,
+            "affiliations": [
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "IBM (United States)",
+              "University of Washington",
+              "Meta (Israel)",
+              "Microsoft (Finland)",
+              "IBM Research - Thomas J. Watson Research Center",
+              "Meta (United States)",
+              "IBM Research (China)",
+              "Microsoft Research (United Kingdom)",
+              "University of California, Berkeley"
+            ],
+            "author_position": "last",
+            "is_corresponding": false,
+            "role": "coauthor"
+          }
+        ],
+        "notable_authors": [
+          {
+            "name": "Dong Yu",
+            "author_id": "openalex:A5034476404",
+            "role": "coauthor",
+            "h_index": 97,
+            "cited_by_count": 58779,
+            "affiliations": [
+              "University of Central Florida",
+              "University of North Carolina at Chapel Hill",
+              "Beijing Language and Culture University",
+              "University of Southern California",
+              "Microsoft (United States)",
+              "University of Shanghai for Science and Technology",
+              "University of Idaho",
+              "University of California, Los Angeles",
+              "Shanghai Jiao Tong University",
+              "Chinese Academy of Sciences",
+              "Hong Kong University of Science and Technology",
+              "University of Washington",
+              "Peking University",
+              "Beijing Jiaotong University",
+              "Tencent (China)",
+              "Shandong Normal University",
+              "Institute of Computing Technology",
+              "Microsoft (Finland)",
+              "Expedia Group (United States)",
+              "Institute of Automation",
+              "Taiwan AI Labs",
+              "Beijing Advanced Innovation Center for Language Resources",
+              "Southwest Jiaotong University",
+              "The Ohio State University",
+              "Carnegie Mellon University",
+              "Zhejiang University",
+              "Beijing Information Science & Technology University",
+              "University of Pennsylvania"
+            ]
+          },
+          {
+            "name": "Andreas Stolcke",
+            "author_id": "openalex:A5060979948",
+            "role": "coauthor",
+            "h_index": 70,
+            "cited_by_count": 24381,
+            "affiliations": [
+              "Boston University",
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "SRI International",
+              "Georgia Institute of Technology",
+              "Amazon (United States)",
+              "Bar-Ilan University",
+              "University of Sussex",
+              "Technion – Israel Institute of Technology",
+              "University of Washington",
+              "University of Cambridge",
+              "Université Paris Sciences et Lettres",
+              "University of Colorado System",
+              "École Normale Supérieure - PSL",
+              "SRI",
+              "Microsoft (Finland)",
+              "Language Science (South Korea)",
+              "Philips (Netherlands)",
+              "Philips (United States)",
+              "Microsoft Research (United Kingdom)",
+              "New York University",
+              "Technical University of Munich",
+              "Columbia University",
+              "Analysis Group (United States)",
+              "University of California, Berkeley",
+              "Stanford University"
+            ]
+          },
+          {
+            "name": "Geoffrey Zweig",
+            "author_id": "openalex:A5069954850",
+            "role": "coauthor",
+            "h_index": 48,
+            "cited_by_count": 17583,
+            "affiliations": [
+              "Microsoft (United States)",
+              "International Computer Science Institute",
+              "IBM (United States)",
+              "University of Washington",
+              "Meta (Israel)",
+              "Microsoft (Finland)",
+              "IBM Research - Thomas J. Watson Research Center",
+              "Meta (United States)",
+              "IBM Research (China)",
+              "Microsoft Research (United Kingdom)",
+              "University of California, Berkeley"
+            ]
+          }
+        ],
+        "paper": {
+          "cited_by_count": 796,
+          "cited_by_percentile_year": 100
+        },
+        "signals": [],
+        "rules_version": "impact-v1",
+        "source": "openalex",
+        "coauthor_caveat": "注意：某位知名学者出现在后续论文的共同作者或通讯作者名单中，只能说明其参与或指导了该论文，不能自动等同于该学者的个人显性评价。"
+      },
+      "created_at": "2026-12-18T02:46:07.789Z",
+      "notes": "参考文献 [33] 为 Y. Qian, M. Bi, T. Tan, K. Yu, \"Very deep convolutional neural networks for noise robust speech recognition\", IEEE/ACM TASLP, vol. 24, pp. 2263-2276, Aug. 2016，与目标论文对应；正文仅在同一句中以编号组 [31, 30, 51, 32, 33] 并列提及，并说明作者自己的 LACE 模型是对这类架构的改进（改进对象为其自家 LACE [46]）。",
+      "target_paper_id": "doi:10.1109/taslp.2016.2602884",
+      "citing_paper_id": "doi:10.1109/taslp.2017.2756440",
+      "target_title": "Very Deep Convolutional Neural Networks for Noise Robust Speech Recognition",
+      "citing_title": "Toward Human Parity in Conversational Speech Recognition",
+      "year": 2017,
+      "venue": "IEEE/ACM Transactions on Audio Speech and Language Processing",
+      "fulltext_access": "acquired"
+    }
+  ]
+}

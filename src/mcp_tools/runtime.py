@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -52,6 +53,8 @@ class RuntimeConfig:
     local_pdf_dir: Path | None = None
     session_id: str | None = None
     offline: bool = False
+    fulltext_cache_only: bool = False
+    archive_index: Path | None = None
     s2_enabled: bool = False
     s2_api_key: str | None = None
     openalex_enabled: bool = True
@@ -105,6 +108,8 @@ class RuntimeConfig:
             local_pdf_dir=Path(local_pdf).expanduser() if local_pdf else None,
             session_id=os.environ.get("CITEAGENT_SESSION_ID") or None,
             offline=_env_bool("CITEAGENT_OFFLINE"),
+            fulltext_cache_only=_env_bool("CITEAGENT_FULLTEXT_CACHE_ONLY"),
+            archive_index=Path(index) if (index := os.environ.get("CITEAGENT_ARCHIVE_INDEX")) else None,
             s2_enabled=s2_enabled,
             s2_api_key=s2_api_key,
             openalex_enabled=_env_bool("CITEAGENT_OPENALEX_ENABLED", True),
@@ -216,6 +221,7 @@ class Runtime:
         transport: Any | None = None,
     ) -> None:
         self.config = config
+        self.archive = json.loads(config.archive_index.read_text(encoding="utf-8")) if config.archive_index else None
         self.session_id = config.session_id
         self.cache = cache or Cache(
             config.cache_dir,

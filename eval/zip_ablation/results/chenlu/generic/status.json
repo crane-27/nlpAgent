@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ses_chenluzipFixed1812rgeneric",
+  "state": "completed",
+  "phase": "COMPLETED",
+  "provider_mode": "openalex_only",
+  "progress": {
+    "works_done": 2,
+    "works_total": 2,
+    "current_work": {
+      "paper_id": null,
+      "citations_done": 5,
+      "citations_total": 10
+    },
+    "citations_scanned": 20,
+    "citations_returned": 10,
+    "fulltexts_done": 4,
+    "fulltexts_total": 4,
+    "fulltext_cache_hits": 4,
+    "fulltext_download_attempts": 0,
+    "fulltext_failures": 0,
+    "evidence_count": 5
+  },
+  "budget": {
+    "elapsed_s": 306.031,
+    "llm_calls": 18,
+    "llm_tokens": 458314,
+    "tool_calls": 37,
+    "triage_llm_calls": 1,
+    "s2_requests": 0,
+    "arxiv_requests": 0,
+    "openalex_usd": 0.0
+  },
+  "last_error": null,
+  "candidates": [],
+  "selected_scholar": {
+    "author_id": "openalex:A5100605093",
+    "name": "Lu Chen",
+    "aliases": [
+      "Chen Lu",
+      "Chen, Lu"
+    ],
+    "orcid": "0000-0001-8687-4806",
+    "affiliations": [
+      "BGI Group (China)",
+      "East China Jiaotong University",
+      "Nanchang University",
+      "State Grid Corporation of China (China)",
+      "Shanghai Jiao Tong University",
+      "Wenzhou Medical University",
+      "Beijing Institute of Genomics",
+      "Sir Run Run Shaw Hospital",
+      "Shanghai Ninth People's Hospital",
+      "Group for Research in Decision Analysis",
+      "Peking University Third Hospital",
+      "École nationale supérieure des Mines de Nantes",
+      "Institut de recherche en communications et cybernétique de Nantes",
+      "Shanghai Innovation Institute",
+      "Polytechnique Montréal",
+      "Zhejiang University"
+    ],
+    "homepage": null,
+    "works_count": 32,
+    "cited_by_count": 1247,
+    "h_index": 16,
+    "sources": [
+      "openalex"
+    ],
+    "match": {
+      "confidence": "high",
+      "reasons": [
+        "ORCID 精确匹配"
+      ]
+    }
+  },
+  "heartbeat_at": "2026-12-18T02:49:56.373Z",
+  "seq": 69
+}

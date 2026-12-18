@@ -96,23 +96,6 @@ def test_parse_prompt_heuristic_chinese_with_orcid_and_scope():
     assert any("语音合成" in f for f in req["focus"])
 
 
-@pytest.mark.parametrize("phrase", ["方案D", "方案 D", "只看一作", "仅第一作者", "OpenAlex first"])
-def test_first_byline_prompt(phrase):
-    req = parse_prompt_heuristic(f"{phrase}，陈露")
-    assert req["scholar"]["name"] == "陈露"
-    assert req["scope"]["work_author_role_policy"] == "plan_d"
-
-
-def test_plan_d_defaults_and_explicit_role_override():
-    defaults = {"work_author_role_policy": "plan_d"}
-    assert parse_prompt_heuristic("陈露")["scope"]["work_author_role_policy"] == "plan_c"
-    assert parse_prompt_heuristic("陈露", defaults=defaults)["scope"]["work_author_role_policy"] == "plan_d"
-    req = parse_prompt_heuristic("陈露，方案 C", defaults=defaults)
-    assert req["scope"]["work_author_role_policy"] == "plan_c"
-    req = parse_prompt_heuristic("陈露，方案 D", overrides={"scope": {"work_author_role_policy": "plan_c"}})
-    assert req["scope"]["work_author_role_policy"] == "plan_c"
-
-
 def test_parse_prompt_heuristic_english_and_overrides():
     req = parse_prompt_heuristic(
         "Survey Kaiming He from MIT since 2019, top 4 works, without ecosystem",
@@ -127,43 +110,6 @@ def test_parse_prompt_heuristic_english_and_overrides():
     assert req["scope"]["include_ecosystem"] is False
     assert req["watchlist"] == ["Yann LeCun", "Geoffrey Hinton"]
     assert req["scope"]["max_fulltexts"] == 12
-
-
-@pytest.mark.parametrize(
-    "prompt",
-    [
-        "交大计算机 王瑞",
-        "交大 王瑞",
-        "上海交通大学计算机 王瑞",
-        "上海交大 计算机科学与工程系 王瑞",
-        "调研交大计算机学院王瑞老师",
-    ],
-)
-def test_parse_prompt_sjtu_computer_science_name(prompt: str):
-    scholar = parse_prompt_heuristic(prompt)["scholar"]
-    assert scholar["name"] == "王瑞"
-    assert scholar["affiliation"] == "Shanghai Jiao Tong University"
-
-
-def test_parse_prompt_plain_name_and_sjtu_alias_boundary():
-    scholar = parse_prompt_heuristic("王瑞")["scholar"]
-    assert scholar["name"] == "王瑞"
-    assert scholar.get("affiliation") is None
-    assert parse_prompt_heuristic("西安交大 王瑞")["scholar"].get("affiliation") is None
-
-
-def test_web_app_parses_sjtu_department_query(tmp_path: Path):
-    app = build_web_app(base_dir=tmp_path, auto_run=False)
-    status, _, raw = asyncio.run(
-        asgi_request(
-            app, "POST", "/api/sessions",
-            json_body={"prompt": "交大计算机 王瑞", "use_llm_parser": True},
-        )
-    )
-    assert status == 201
-    scholar = json.loads(raw)["request"]["scholar"]
-    assert scholar["name"] == "王瑞"
-    assert scholar["affiliation"] == "Shanghai Jiao Tong University"
 
 
 def test_parse_prompt_async_fallback_without_llm(tmp_path: Path):

@@ -1,0 +1,459 @@
+{
+  "session_id": "ses_wangruizipFixed1812rsingle",
+  "evidence": [
+    {
+      "evidence_id": "E0001",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v37i11.26535",
+        "title": "RESDSQL: Decoupling Schema Linking and Skeleton Parsing for Text-to-SQL",
+        "year": 2023
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该文在相关工作综述图编码器时，把 RGAT（Wang et al. 2020b，即本代表作）与 RGCN 并列作为关系图神经网络的代表工作，仅作技术路线背景列举，未在其方法中采用该模型。",
+      "quote": "relation-aware transformer net-\nworks (Shaw, Uszkoreit, and Vaswani 2018) or relational\ngraph neural networks, such as RGCN (Schlichtkrull et al.\n2018) and RGAT (Wang et al. 2020b), are applied to en-\ncode each node.",
+      "quote_hash": "sha256:b6d8834ba16c7d846584dcb11706696d12f8ed83e69265b7dc0d25098f2fbed8",
+      "locator": {
+        "char_start": 31408,
+        "char_end": 31624,
+        "page": 6,
+        "section": "Related Work",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/26535/26307",
+        "version": "published",
+        "pdf_sha256": "sha256:e14db0ac486afa99bf5970ef58e9baed35252d848925203277d3c1ad749db6d3",
+        "text_sha256": "sha256:3d653f692db9257132751fc7d1135a1aa471ffbe308fe2a3fa06e5ce9ab30d73",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T10:03:25.318Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:38.038Z",
+      "notes": "OpenAlex-only 模式无引用语境，经 get_fulltext + search_within_paper 在 Related Work 段落定位到该句。",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.1609/aaai.v37i11.26535",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "RESDSQL: Decoupling Schema Linking and Skeleton Parsing for Text-to-SQL",
+      "year": 2023,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0002",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2023.acl-short.101",
+        "title": "Reasoning Implicit Sentiment with Chain-of-Thought Prompting",
+        "year": 2023
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该文在实验设置中把 BERT+RGAT（Wang et al., 2020，即本代表作）列为其隐式情感分析任务的对比基线之一，用于与自身方法比较，未采用该模型作为自身框架组成部分。",
+      "quote": "We\ncompare with the current best-performing base-\nlines, including: BERT+SPC (Devlin et al., 2019),\nBERT+ADA (Rietzler et al., 2020), BERT+RGAT\n(Wang et al., 2020), BERTAsp+CEPT (Li et al.,\n2021), BERT+ISAIV (Wang et al., 2022a) and\nBERTAsp+SCAPT (Li et al., 2021).",
+      "quote_hash": "sha256:a97803357048462d402d16c959af640dbe6b8e355452d3abfae7836377c3d795",
+      "locator": {
+        "char_start": 14347,
+        "char_end": 14612,
+        "page": 3,
+        "section": "Experiments",
+        "paragraph": 3
+      },
+      "source": {
+        "provider": "acl_anthology_pdf",
+        "url": "https://aclanthology.org/2023.acl-short.101.pdf",
+        "version": "published",
+        "pdf_sha256": "sha256:8495cd464ac7e7397d475e35b60156e93af3fa0af6bfe32cbb04b3c471127a37",
+        "text_sha256": "sha256:243d5d547d1b417c9a0e1d3380f905f551fc8340d9311e008230d0ced9daf628",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:29:05.665Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:38.185Z",
+      "notes": "对应结果表行 BERT+RGAT (110M) 27.48 22.04 25.68 18.26 显示其作为基线被复现比较。",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2023.acl-short.101",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Reasoning Implicit Sentiment with Chain-of-Thought Prompting",
+      "year": 2023,
+      "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting"
+    },
+    {
+      "evidence_id": "E0003",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6510",
+        "title": "Semantics-Aware BERT for Language Understanding",
+        "year": 2020
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该文在 SQuAD 2.0 单模型结果表（Table 2）中把 SG-Net 列为提交时榜单前三的条目之一（EM 85.2 / F1 87.9），作为同期成绩对照列出，未采用 SG-Net 的结构。",
+      "quote": "Model\nEM\nF1\n#1 BERT + DAE + AoA†\n85.9\n88.6\n#2 SG-Net†\n85.2\n87.9\n#3 BERT + NGM + SST†\n85.2\n87.7",
+      "quote_hash": "sha256:b36f884459336d635178df32911f724963ce58e5fa5ceadcfaeac705703ed4ca",
+      "locator": {
+        "char_start": 24285,
+        "char_end": 24379,
+        "page": 6,
+        "section": "Experiments",
+        "paragraph": 6
+      },
+      "source": {
+        "provider": "openalex_pdf",
+        "url": "https://ojs.aaai.org/index.php/AAAI/article/download/6510/6366",
+        "version": "published",
+        "pdf_sha256": "sha256:c42655bb689a6eb36e3106d8e491d5c698d0ad8ba02c1e8a6517b8207f3d9d6d",
+        "text_sha256": "sha256:9011479214494f0a3bfedaccac070ef60814eef5d01793183e9c15cb440aacd1",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:38:41.633Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:46.638Z",
+      "notes": "表注说明 † 表示提交 SemBERT 时 SQuAD 榜单前 3 的单模型提交。",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v34i05.6510",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Semantics-Aware BERT for Language Understanding",
+      "year": 2020,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0004",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i16.17705",
+        "title": "Retrospective Reader for Machine Reading Comprehension",
+        "year": 2021
+      },
+      "relations": [
+        "background"
+      ],
+      "claim_zh": "该文在 SQuAD 2.0 结果对比表（Table 2）中把 SG-Net（Zhang et al. 2020c）列为既有系统之一并引用其官方成绩（EM 87.2 / F1 90.1）作对照，未采用 SG-Net 作为自身阅读器组件。",
+      "quote": "SG-Net (Zhang et al. 2020c)\n-\n-\n87.2\n90.1",
+      "quote_hash": "sha256:73bb118f1000a9e5004f6ac453d4d69885a156fa982d76dbdd6604e4abb280f8",
+      "locator": {
+        "char_start": 22640,
+        "char_end": 22681,
+        "page": 5,
+        "section": "Experiments",
+        "paragraph": 5
+      },
+      "source": {
+        "provider": "arxiv_pdf",
+        "url": "https://arxiv.org/pdf/2001.09694",
+        "version": "submitted",
+        "pdf_sha256": "sha256:a909551b63fac59d6e70de2eb1aa72504c2707759e9201245d62ceb6a71fcaae",
+        "text_sha256": "sha256:88abb491b5f3ba801ee71661bcc0a81a94dd84760f625ecbed920f7295adce20",
+        "abstract_sha256": null,
+        "record_sha256": null,
+        "parser": "pymupdf",
+        "parser_version": "2.2",
+        "retrieved_at": "2026-12-16T09:31:30.283Z"
+      },
+      "verification": "fulltext",
+      "status": "verified",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:46.726Z",
+      "notes": "引用语境为实验对比表中的既有系统条目，属对照性列举。",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v35i16.17705",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Retrospective Reader for Machine Reading Comprehension",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0005",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.acl-long.198",
+        "title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.acl-long.198",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4626541817fdcf8b2f870ed1e270b65553b9280367d921701963baf4dd066835",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T11:08:49.862Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:54.760Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.acl-long.198",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "LGESQL: Line Graph Enhanced Text-to-SQL Model with Mixed Local and Non-Local Relations",
+      "year": 2021,
+      "venue": null
+    },
+    {
+      "evidence_id": "E0006",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v37i11.26536",
+        "title": "Graphix-T5: Mixing Pre-trained Transformers with Graph-Aware Layers for Text-to-SQL Parsing",
+        "year": 2023
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v37i11.26536",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:4d23d9d5ef39fb52f09a7fdef38275026cf380c7707f3790d123f9292896ad98",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T09:58:08.796Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:54.818Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.1609/aaai.v37i11.26536",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Graphix-T5: Mixing Pre-trained Transformers with Graph-Aware Layers for Text-to-SQL Parsing",
+      "year": 2023,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0007",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.18653/v1/2020.acl-main.295",
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+      },
+      "citing": {
+        "paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+        "title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.18653/v1/2021.naacl-main.146",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:7d57c6111824a8affb35075bb942c7e8c993ddcc86242580babee97ab024c5c7",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T09:45:37.878Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:00:54.873Z",
+      "notes": "",
+      "target_paper_id": "doi:10.18653/v1/2020.acl-main.295",
+      "citing_paper_id": "doi:10.18653/v1/2021.naacl-main.146",
+      "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "citing_title": "Does syntax matter? A strong baseline for Aspect-based Sentiment Analysis with RoBERTa",
+      "year": 2021,
+      "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)"
+    },
+    {
+      "evidence_id": "E0008",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6502",
+        "title": "DCMN+: Dual Co-Matching Network for Multi-Choice Reading Comprehension",
+        "year": 2020
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v34i05.6502",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:7563312209a426934ba628f4777a4c8beef2cb15e49d815bae5ce9c77e619ef4",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T09:40:38.761Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:01:01.670Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v34i05.6502",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "DCMN+: Dual Co-Matching Network for Multi-Choice Reading Comprehension",
+      "year": 2020,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0009",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1609/aaai.v35i16.17668",
+        "title": "Topic-Aware Multi-turn Dialogue Modeling",
+        "year": 2021
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1609/aaai.v35i16.17668",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:5aa4eaf0238ad123a1c4560c01b70daa7da633aa9389419efcac1e92af8cf68a",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T09:30:42.772Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:01:01.726Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1609/aaai.v35i16.17668",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "Topic-Aware Multi-turn Dialogue Modeling",
+      "year": 2021,
+      "venue": "Proceedings of the AAAI Conference on Artificial Intelligence"
+    },
+    {
+      "evidence_id": "E0010",
+      "session_id": "ses_wangruizipFixed1812rsingle",
+      "target": {
+        "paper_id": "doi:10.1609/aaai.v34i05.6511",
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+      },
+      "citing": {
+        "paper_id": "doi:10.1109/access.2025.3554222",
+        "title": "End-to-End Deployment of the Educational AI Hub for Personalized Learning and Engagement: A Case Study on Environmental Science Education",
+        "year": 2025
+      },
+      "relations": [
+        "unknown"
+      ],
+      "claim_zh": "该文引用本代表作（列入后续引用记录），因未纳入全文核查额度、未取得正文语境，具体引用性质无法确认。",
+      "quote": "",
+      "quote_hash": null,
+      "locator": {},
+      "source": {
+        "provider": "openalex",
+        "url": "https://doi.org/10.1109/access.2025.3554222",
+        "version": "metadata_only",
+        "pdf_sha256": null,
+        "text_sha256": null,
+        "abstract_sha256": null,
+        "record_sha256": "sha256:232a3ae6dfe42f692a6adbcfcf4d24204076ca5b363cc07b4157e67f685fe581",
+        "parser": null,
+        "parser_version": null,
+        "retrieved_at": "2026-12-16T09:43:39.081Z"
+      },
+      "verification": "metadata_only",
+      "status": "needs_review",
+      "author_assessment": null,
+      "created_at": "2026-12-18T03:01:01.778Z",
+      "notes": "",
+      "target_paper_id": "doi:10.1609/aaai.v34i05.6511",
+      "citing_paper_id": "doi:10.1109/access.2025.3554222",
+      "target_title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "citing_title": "End-to-End Deployment of the Educational AI Hub for Personalized Learning and Engagement: A Case Study on Environmental Science Education",
+      "year": 2025,
+      "venue": "IEEE Access"
+    }
+  ]
+}

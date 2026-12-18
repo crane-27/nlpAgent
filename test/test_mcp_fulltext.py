@@ -98,6 +98,7 @@ def runtime_factory(tmp_path: Path):
         transport: FakeTransport | None = None,
         pdf_timeout_s: float = 5.0,
         max_pdf_bytes: int = 5 * 1024 * 1024,
+        fulltext_cache_only: bool = False,
     ) -> Runtime:
         cache_dir = tmp_path / "cache"
         runs_dir = tmp_path / "runs"
@@ -108,6 +109,7 @@ def runtime_factory(tmp_path: Path):
             local_pdf_dir=local_pdf_dir,
             pdf_timeout_s=pdf_timeout_s,
             max_pdf_bytes=max_pdf_bytes,
+            fulltext_cache_only=fulltext_cache_only,
         )
         cache = Cache(cache_dir)
         http = HttpClient(transport or FakeTransport())
@@ -188,8 +190,9 @@ async def test_local_pdf_double_hash_and_quote_locator(tmp_path: Path, runtime_f
 
 
 @pytest.mark.anyio
-async def test_source_sha256_selects_cached_version_before_provider(runtime_factory) -> None:
-    runtime = runtime_factory()
+@pytest.mark.parametrize("fulltext_cache_only", [False, True])
+async def test_cached_version_is_read_without_provider(runtime_factory, fulltext_cache_only) -> None:
+    runtime = runtime_factory(fulltext_cache_only=fulltext_cache_only)
     body = (
         "Cached body.\n\n"
         "We adopt the proposed method in our pipeline.\n"
@@ -211,13 +214,19 @@ async def test_source_sha256_selects_cached_version_before_provider(runtime_fact
     service = FulltextService(runtime, provider)
 
     result = await service.get_fulltext(
-        GetFulltextInput(paper_id=PAPER_ID, source_sha256=row["text_sha256"])
+        GetFulltextInput(
+            paper_id=PAPER_ID,
+            source_sha256=None if fulltext_cache_only else row["text_sha256"],
+        )
     )
     data = result.data
     assert data["version"] == "arxiv:v3"
     assert data["parser"] == "pdftotext"
     assert data["text_sha256"] == row["text_sha256"]
     assert result.cached is True
+    if fulltext_cache_only:
+        with pytest.raises(NotFound, match="supplied cache"):
+            await service.get_fulltext(GetFulltextInput(paper_id="doi:10.1000/missing"))
     assert provider.calls == []
 
 

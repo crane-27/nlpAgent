@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ses_yukaizipFixed1812rfull",
+  "state": "completed",
+  "phase": "COMPLETED",
+  "provider_mode": "openalex_only",
+  "progress": {
+    "works_done": 2,
+    "works_total": 2,
+    "current_work": {
+      "paper_id": null,
+      "citations_done": 5,
+      "citations_total": 15
+    },
+    "citations_scanned": 20,
+    "citations_returned": 10,
+    "fulltexts_done": 4,
+    "fulltexts_total": 4,
+    "fulltext_cache_hits": 4,
+    "fulltext_download_attempts": 0,
+    "fulltext_failures": 0,
+    "evidence_count": 4
+  },
+  "budget": {
+    "elapsed_s": 592.328,
+    "llm_calls": 20,
+    "llm_tokens": 481369,
+    "tool_calls": 39,
+    "triage_llm_calls": 1,
+    "s2_requests": 0,
+    "arxiv_requests": 0,
+    "openalex_usd": 0.0
+  },
+  "last_error": null,
+  "candidates": [],
+  "selected_scholar": {
+    "author_id": "openalex:A5043098653",
+    "name": "Kai Yu",
+    "aliases": [
+      "K. Yu",
+      "Yu Kai",
+      "Yu, Kai",
+      "俞凯"
+    ],
+    "orcid": "0000-0002-7102-9826",
+    "affiliations": [
+      "Shanghai Jiao Tong University",
+      "University of Cambridge",
+      "Shanghai Innovation Institute",
+      "Alibaba Group (China)",
+      "Nara Institute of Science and Technology"
+    ],
+    "homepage": null,
+    "works_count": 535,
+    "cited_by_count": 14920,
+    "h_index": 66,
+    "sources": [
+      "openalex"
+    ],
+    "match": {
+      "confidence": "high",
+      "reasons": [
+        "ORCID 精确匹配"
+      ]
+    }
+  },
+  "heartbeat_at": "2026-12-18T02:54:33.223Z",
+  "seq": 73
+}

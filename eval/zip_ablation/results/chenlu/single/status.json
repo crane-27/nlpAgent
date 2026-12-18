@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "session_id": "ses_chenluzipFixed1812rsingle",
+  "state": "completed",
+  "phase": "COMPLETED",
+  "provider_mode": "openalex_only",
+  "progress": {
+    "works_done": 0,
+    "works_total": 0,
+    "current_work": {
+      "paper_id": null,
+      "citations_done": 0,
+      "citations_total": 0
+    },
+    "citations_scanned": 0,
+    "citations_returned": 0,
+    "fulltexts_done": 0,
+    "fulltexts_total": 0,
+    "fulltext_cache_hits": 0,
+    "fulltext_download_attempts": 0,
+    "fulltext_failures": 0,
+    "evidence_count": 10
+  },
+  "budget": {
+    "elapsed_s": 182.859,
+    "llm_calls": 11,
+    "llm_tokens": 432733,
+    "tool_calls": 31,
+    "triage_llm_calls": 0,
+    "s2_requests": 0,
+    "arxiv_requests": 0,
+    "openalex_usd": 0.0
+  },
+  "last_error": null,
+  "candidates": [],
+  "selected_scholar": null,
+  "heartbeat_at": "2026-12-18T02:57:41.573Z",
+  "seq": 45
+}

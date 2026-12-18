@@ -202,11 +202,7 @@ list_author_works(
 - `year_to=2026`
 - `max_works=5`
 
-### 3.2 代表作作者角色过滤
-
-`scope.work_author_role_policy` 默认为方案 C（`plan_c`）。方案 D（`plan_d`）仅收录目标学者的 OpenAlex 署名位置为 `first` 的记录，包括一作兼通讯。共同一作中仅署名首位者符合条件，位置未知时跳过。两种方案都在代表作排序和截断前过滤，不改变引用论文的作者核验范围。
-
-**方案 C 的判定规则**
+### 3.2 作者角色过滤（方案 C）
 
 `_author_is_important(author_position, is_corresponding)`：
 
@@ -265,7 +261,7 @@ author_position / is_corresponding
 
 ### 3.4 实际含义
 
-> 年份范围内分页扫描最多 500 篇，按所选角色策略过滤，再按被引量排序、去重并选取最多 `max_works` 篇，默认 5 篇。
+> 年份范围内分页扫描最多 500 篇，只保留“目标是第一作者或非通讯共同作者”的论文，再按被引数取前 `max_works` 篇；默认 5 篇。
 
 没有主题过滤、相关性模型或 LLM 参与。
 

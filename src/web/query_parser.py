@@ -31,17 +31,11 @@ _MAX_WORKS_RE = re.compile(
     re.IGNORECASE,
 )
 _URL_RE = re.compile(r"https?://[^\s,，。;；]+", re.IGNORECASE)
-_ROLE_PLAN_RE = re.compile(r"方案\s*([CD])(?![a-zA-Z])", re.IGNORECASE)
-_FIRST_ONLY_RE = re.compile(
-    r"OpenAlex\s+first\b|(?:仅|只)(?:选取|选择|选|看|要|保留|统计|纳入)?(?:署名第一|第一作者|一作)",
-    re.IGNORECASE,
-)
 
 _KNOWN_AFFILIATIONS = (
     ("上海交通大学", "Shanghai Jiao Tong University"),
     ("上海交大", "Shanghai Jiao Tong University"),
     ("上交", "Shanghai Jiao Tong University"),
-    ("交大", "Shanghai Jiao Tong University"),
     ("清华大学", "Tsinghua University"),
     ("北京大学", "Peking University"),
     ("复旦大学", "Fudan University"),
@@ -56,10 +50,6 @@ _KNOWN_AFFILIATIONS = (
     ("Stanford University", "Stanford University"),
     ("MIT", "Massachusetts Institute of Technology"),
     ("CMU", "Carnegie Mellon University"),
-)
-
-_COMPUTER_SCIENCE_DEPARTMENT_RE = re.compile(
-    r"\s*计算机(?:科学(?:与(?:技术|工程))?)?(?:学院|学部|系)?"
 )
 
 _FOCUS_RE = re.compile(
@@ -130,24 +120,12 @@ def parse_prompt_heuristic(
     affiliation = None
     affiliation_raw = None
     for raw_key, canonical_aff in _KNOWN_AFFILIATIONS:
-        match = re.search(re.escape(raw_key), text, re.IGNORECASE)
-        if not match:
-            continue
-        if raw_key == "交大" and re.search(
-            r"[\u4e00-\u9fff]$", _FILLER_RE.sub(" ", text[:match.start()])
-        ):
-            # Avoid interpreting a suffix of another university name as SJTU.
-            continue
-        department = _COMPUTER_SCIENCE_DEPARTMENT_RE.match(text, match.end())
-        end = department.end() if department else match.end()
-        affiliation = canonical_aff
-        affiliation_raw = text[match.start():end]
-        break
+        if raw_key.lower() in text.lower():
+            affiliation = canonical_aff
+            affiliation_raw = raw_key
+            break
 
-    role_plan = _ROLE_PLAN_RE.search(text)
-    first_only = _FIRST_ONLY_RE.search(text)
-    name_text = _FIRST_ONLY_RE.sub(" ", _ROLE_PLAN_RE.sub(" ", text))
-    name = _extract_name_heuristic(name_text, affiliation_raw)
+    name = _extract_name_heuristic(text, affiliation_raw)
 
     year_from = int(base.get("year_from", 2015))
     year_to = int(base.get("year_to", 2026))
@@ -214,11 +192,7 @@ def parse_prompt_heuristic(
         enable_critic_review = True
 
     work_role_policy = str(base.get("work_author_role_policy", "plan_c"))
-    if role_plan:
-        work_role_policy = "plan_" + role_plan.group(1).lower()
-    elif first_only:
-        work_role_policy = "plan_d"
-    elif any(k in text for k in ("含通讯作者", "包含通讯作者", "包括通讯作者")):
+    if any(k in text for k in ("含通讯作者", "包含通讯作者", "包括通讯作者")):
         work_role_policy = "include_corresponding"
 
     focus: list[str] = []

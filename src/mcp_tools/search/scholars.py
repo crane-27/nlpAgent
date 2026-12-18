@@ -6,7 +6,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from ...core.errors import CiteAgentError, NotFound
-from ..contracts import ProviderUsage
+from ..contracts import ProviderUsage, ToolResult
 from ..ids import canonical_author_id, canonical_paper_id, normalize_title
 from ..providers.base import extract_usage, merge_usage, usage_to_dicts
 from ..schemas import (
@@ -338,6 +338,16 @@ class ScholarServiceImpl:
         self.providers = providers
 
     async def search_scholars(self, payload: SearchScholarsInput):
+        if archive := getattr(self.runtime, "archive", None):
+            scholar = archive["scholar"]
+            expected_name = {normalize_title(name) for name in [scholar["name"], *scholar.get("aliases", [])]}
+            if payload.orcid:
+                matches = payload.orcid.rstrip("/").split("/")[-1] == scholar.get("orcid")
+            else:
+                matches = normalize_title(payload.name or "") in expected_name
+            if not matches:
+                raise NotFound("scholar is outside the archive")
+            return ToolResult(data={"candidates": [scholar]}, provider="archive", cached=True)
         # Only adopt a single ORCID linked on a page bearing the named scholar.
         homepage_verified = False
         if payload.homepage and payload.name and not payload.orcid and _is_candidate_homepage(payload.homepage):
@@ -377,6 +387,10 @@ class ScholarServiceImpl:
 
     async def get_scholar(self, payload: GetScholarInput):
         canonical = canonical_author_id(payload.author_id)
+        if archive := getattr(self.runtime, "archive", None):
+            if canonical != canonical_author_id(archive["scholar"]["author_id"]):
+                raise NotFound("scholar is outside the archive")
+            return ToolResult(data=archive["scholar"], provider="archive", cached=True)
         response = await self.providers.get_author(canonical)
         data = dict(response.data) if isinstance(response.data, Mapping) else response.data
         if isinstance(data, dict):
@@ -397,6 +411,19 @@ class ScholarServiceImpl:
 
     async def list_author_works(self, payload: ListAuthorWorksInput):
         canonical = canonical_author_id(payload.author_id)
+        if archive := getattr(self.runtime, "archive", None):
+            if canonical != canonical_author_id(archive["scholar"]["author_id"]):
+                raise NotFound("scholar is outside the archive")
+            works = filter_and_sort_works(
+                archive["works"], year_from=payload.year_from, year_to=payload.year_to,
+                sort=payload.sort, order=payload.order,
+            )
+            start = int(payload.cursor or 0)
+            end = start + payload.limit
+            return ToolResult(data={
+                "author_id": canonical, "works": works[start:end], "total": len(works),
+                "next_cursor": str(end) if end < len(works) else None,
+            }, provider="archive", cached=True)
         response = await self.providers.list_author_works(
             canonical,
             year_from=payload.year_from,

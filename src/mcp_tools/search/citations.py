@@ -111,6 +111,22 @@ class CitationServiceImpl:
     async def list_citations(self, payload: ListCitationsInput) -> ToolResult:
         target = canonical_paper_id(payload.paper_id)
         limit = payload.limit
+        if archive := getattr(self.runtime, "archive", None):
+            candidates = [
+                citation for citation in archive["citations"].get(target, [])
+                if (payload.year_from is None or (citation["citing_paper"].get("year") or 0) >= payload.year_from)
+                and (payload.year_to is None or (citation["citing_paper"].get("year") or 9999) <= payload.year_to)
+            ]
+            if payload.sort != "provider":
+                candidates.sort(key=lambda item: _sort_key(item, payload.sort, payload.order))
+            start = int(payload.cursor or 0)
+            end = start + limit
+            return ToolResult(data={
+                "paper_id": target, "citations": candidates[start:end],
+                "next_cursor": str(end) if end < len(candidates) else None,
+                "total": len(candidates), "scanned": min(len(candidates) - min(start, len(candidates)), limit),
+                "returned": len(candidates[start:end]), "deduped": 0, "contexts_available": False,
+            }, provider="archive", cached=True)
         scan_limit = payload.scan_limit
         if scan_limit is None:
             scan_limit = min(4 * limit, 200)

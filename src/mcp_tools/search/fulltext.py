@@ -361,6 +361,19 @@ class FulltextService:
                 row, cached_versions, payload, provider="cache", api_usage=[]
             )
 
+        if self.runtime.config.fulltext_cache_only:
+            rows = self._cached_rows(paper_id)
+            versions = _sort_versions(rows)
+            requested_version = _normalize_version(payload.version) if payload.version else None
+            for version in versions:
+                row = rows[version]
+                if (requested_version is None or version == requested_version) and self._parser_ok(row, payload.parser):
+                    return self._cached_result(row, versions, payload, provider="cache", api_usage=[])
+            raise NotFound(
+                "no usable fulltext in the supplied cache",
+                details={"paper_id": paper_id, "available_versions": versions, "reason": "cache_only"},
+            )
+
         paper = self._get_paper(paper_id)
         local_source = self._local_source(paper_id, paper)
         cached_rows = {} if payload.refresh else self._cached_rows(paper_id)

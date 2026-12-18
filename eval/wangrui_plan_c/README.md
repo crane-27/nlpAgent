@@ -67,3 +67,7 @@ python -m eval.wangrui_plan_c.summarize ses_wangplanC2 --output runs/wangrui_pla
 ## 旧版基线复跑
 
 [查看 72452c1 加 OpenAlex 补丁的复跑结果](results-72452c1/README.md)。
+
+## 三份 ZIP 固定全文候选复现
+
+[最新三学者消融及验证说明](../zip_ablation/README.md)。
