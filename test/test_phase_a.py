@@ -101,15 +101,26 @@ def _runtime(tmp_path: Path, handler, **cfg_kwargs: Any) -> tuple[Runtime, Scrip
 # ---------------------------------------------------------------------------
 # 1. OpenAlex server-side sort & direct ACL/OpenReview/arXiv PDF derivation
 # ---------------------------------------------------------------------------
-async def test_openalex_list_citations_sends_server_side_sort(tmp_path: Path) -> None:
+async def test_openalex_list_citations_sends_year_filter_and_sort_without_text_search(
+    tmp_path: Path,
+) -> None:
     def handler(url: str, params: dict, headers: dict) -> HttpResponse:
         return _json_resp({"meta": {"count": 0, "next_cursor": None}, "results": []}, url=url)
 
     runtime, transport = _runtime(tmp_path, handler)
     try:
         provider = OpenAlexProvider(runtime)
-        await provider.list_citations("openalex:W123", sort="citation_count", order="desc")
-        assert transport.calls[-1]["params"]["sort"] == "cited_by_count:desc"
+        await provider.list_citations(
+            "openalex:W123",
+            year_from=2020,
+            year_to=2025,
+            sort="citation_count",
+            order="desc",
+            search="Knowledge Graph Augmented Network",
+        )
+        params = transport.calls[-1]["params"]
+        assert params["filter"] == "cites:W123,publication_year:2020-2025"
+        assert params["sort"] == "cited_by_count:desc"
 
         await provider.list_citations("openalex:W123", sort="year", order="asc")
         assert transport.calls[-1]["params"]["sort"] == "publication_year:asc"
