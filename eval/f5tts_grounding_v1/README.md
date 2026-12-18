@@ -21,7 +21,7 @@
 
 ### 复现
 
-在仓库根目录执行。使用项目的 `nlp` 环境和按[仓库运行说明](../../README.md)配置的 `config.local.json`。实验使用 OpenCode Go 的 `deepseek-v4.1-flash`、温度 0.2，限定每次生成 3500 tokens。摘要与 PDF 下载到本地缓存，完整模型输出和轨迹保存在 `runs/`。仓库的结果目录提供逐题计分和复核结论，原文片段可从准备好的固定版本 PDF 回查。
+在仓库根目录执行。使用项目的 `nlp` 环境，参考[配置模板](../../config.example.json)填写本机 `config.local.json` 中的模型地址、模型名及密钥环境变量名。实验使用 OpenCode Go 的 `deepseek-v4.1-flash`、温度 0.2，限定每次生成 3500 tokens。摘要与 PDF 下载到本地缓存，完整模型输出和轨迹保存在 `runs/`。仓库的结果目录提供逐题计分和复核结论，原文片段可从准备好的固定版本 PDF 回查。
 
 ```powershell
 $run = 'runs/f5tts_ablation_v1'

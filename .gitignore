@@ -1,15 +1,37 @@
-refs
-cache
-runs
-records
+# 会话、缓存、原始实验输入
+/refs/
+/cache/
+runs/
+records/
+/tmp/
+/chenlu.zip
+/wangrui.zip
+/yukai.zip
 
-*pycache*
-*pytest*
+# Python 与测试缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
 
+# 本机配置与密钥
 config.local.json
 .citeagent.secrets.json
 .citeagent.ui.json
 .citeagent.models.json
 .citeagent.projects.json
+
+# 课程原件与本地探索实验
+/docs/objective.docx
+/eval/sjtu_auto_metrics_v1/
+/eval/yukai_innovation_ablation/
 *.pdf
 
+# 在线调研与早期试跑的本地输出
+/eval/sjtu_e2e_v2/results/
+/eval/wangrui_plan_c/results*/
+/eval/harness_chenlu_results/
+/eval/zip_ablation/results/
+/eval/zip_ablation/paired_*/
+/eval/zip_ablation/continued_*/

@@ -1,81 +1,67 @@
-# 包内全文消融复现
+# P02 配对消融复现指南
 
-本分支以 `5e75fd5`（`old`）为代码基线。[P02 最终报告与 24 对正向分歧核查](continued2_P02/README.md)使用三位学者的原始 ZIP 和四个新条件，12 个会话均已完成。另保留[第一次中断记录](paired_P02/README.md)和[第二次中断记录](continued_P02/README.md)。旧的 [Plan C 小样本结果](results/README.md) 采用不同选文和额度，不应直接合并。
+[实验概览](../../README.md) · [最终结果](continued2_P02/README.md) · [误判复核](continued2_P02/positive_audit.md) · [离线报告包](../../P02_ablation_and_FPR.zip)
 
-## 配对实验
+以下命令均在仓库根目录的 `nlp` Conda 环境执行。只核对已发布的结果时，第一节就足够了。
 
-在项目根目录使用 `nlp` 环境、原始三个 ZIP 及配置好的 `config.local.json`。本轮使用 `deepseek-flash`。准备和统计均为离线操作。批量实验会实际调用模型并计费，默认最多同时运行三个会话。每次新实验选用新的输入目录和标签。
+## 1. 从已有标签复算假阳性率
 
 ```powershell
 conda activate nlp
-python -m eval.zip_ablation.prepare --zip-dir . --output runs/paired-new
+python -m eval.zip_ablation.recompute_fpr
+```
+
+[复算脚本](recompute_fpr.py)只依赖 Python 标准库，读取 [positive_audit.csv](continued2_P02/positive_audit.csv)。它统计已有复核标签，不重新判断论文。输出的前两行数据采用严格口径，后两行将 8 对集体评价也计作有支持。
+
+| 字段 | 样本与含义 |
+| --- | --- |
+| `matched_n`、TP、FP、TN、FN | 仅取 `both_verified=1` 的 160 对，严格口径以 `strict_reference` 为参照 |
+| `FPR`、`precision`、`recall`、`F1` | 同一批 160 对上计算，FPR 的分母为 FP + TN |
+| `all_*` | 覆盖各组所有正向预测，含仅 Generic 核实正文的额外 1 对；末列为未获支持数除以全部标正向数 |
+
+从复核表的 `pair_index` 可以定位到 [pairs.csv](continued2_P02/pairs.csv) 的对应数据行，首行为 1。再用学者、组别和证据编号查询 [evidence.csv](continued2_P02/evidence.csv)。同一编号可在不同会话中重复。
+
+## 2. 准备固定候选池
+
+重新运行需要项目依赖和三份原始全量调研包。将 `chenlu.zip`、`wangrui.zip`、`yukai.zip` 放在本地 `tmp/`。根目录的 P02 报告包供浏览和复算，缺少完整论文缓存与调用轨迹，无法替代这三份输入。
+
+```powershell
+python -m eval.zip_ablation.prepare --zip-dir tmp --output runs/paired-new
+```
+
+[prepare.py](prepare.py) 离线检查 [SHA-256 清单](zip-sha256.json)，并逐篇核对已选引用的正文哈希。原始轨迹保存在各学者目录的 `old/` 中供统计。回放使用单独的候选索引、作者和工具快照，排除旧报告和旧判断。预期俞凯 70 对、陈露 61 对、王瑞 49 对，每人 5 篇代表作。代表作年份为 2015–2026，引用论文年份不限。
+
+P02 直接使用 ZIP 请求中的范围和预算。`--legacy` 只适用于早期两篇代表作的试跑。
+
+## 3. 运行四组实验并汇总
+
+在已配置项目依赖的 `nlp` 环境中，按 [config.example.json](../../config.example.json) 准备本机 `config.local.json`，填写 `llm.base_url`、`llm.model` 和 `llm.api_key_env`，在对应环境变量中提供密钥。P02 使用 `deepseek-flash`。请为每轮实验使用新的输入目录、字母数字标签和输出目录。
+
+**运行 batch 会请求模型并计费。** 三位学者各四组，共 12 个会话。`--jobs` 限制并发数。下例使用新标签 P03。
+
+```powershell
 python -m eval.zip_ablation.batch runs/paired-new --tag P03 --jobs 3
-python -m eval.zip_ablation.compare runs/paired-new eval/zip_ablation/paired_P03 --tag P03
+python -m eval.zip_ablation.compare runs/paired-new runs/paired-results-P03 --tag P03
 ```
 
-准备程序检查 ZIP 哈希，提取原始缓存及工具快照。旧轨迹放在各学者目录的 `old/`，仅供离线统计。以 15 篇代表作和已获取正文的 180 个引用配对构建回放池。摘要组没有正文读取权限。比较程序对调用轨迹、实际来源和配对范围做检查，同时保留失败状态与缺测。只有状态完成、报告通过、证据和轨迹校验通过的组才算完整成功。正向指标只含已验证全文的采用、扩展及明确评价。
+[batch.py](batch.py) 为每个会话建立隔离缓存，结束后调用 [verify.py](verify.py) 核对来源、短引、报告和轨迹。[compare.py](compare.py) 离线生成 `metrics.csv`、`pairs.csv`、`evidence.csv` 和 `paired.json`。检查会话终态、报告及轨迹校验后再比较各组。缺测与未核实正文分别标记为 `missing`、`no_verified_fulltext`，均不能直接算作负例。
 
-## 本机 P02 最后一次续跑与最终汇总
+分歧表、复核标签及分析文字为 P02 的事后分析。新回放可能产生不同的预测，需要对新证据重新复核。
 
-第一条命令已经执行完毕，会调用模型并计费。复核现有结果只需使用第二条离线汇总命令，优先读取新目录中俞凯的两个会话，其余沿用已完成的 10 个会话。汇总生成 metrics.csv、pairs.csv、evidence.csv 和 paired.json。分歧复核表与报告为另行整理的分析。
+## 4. 中断恢复和 P02 原始记录
+
+[resume.py](resume.py) 支持因 HTTP 402 中断的已有检查点。下例第一行只检查本地会话，第二行复制检查点并**继续调用模型**，第三行离线汇总。会话编号、模型、工具和输入应与中断前一致，目标目录不能已有同名会话。已消耗的预算和已完成批次都会保留。
 
 ```powershell
-python -m eval.zip_ablation.batch runs/paired01 --tag P02 --source-runs runs/continued-P02 --resume-to runs/continued2-P02 --scholars yukai --conditions full generic --jobs 2
-python -m eval.zip_ablation.compare runs/paired01 eval/zip_ablation/continued2_P02 --tag P02 --runs runs/continued-P02 --resumed runs/continued2-P02
+python -m eval.zip_ablation.resume runs/paired-new/chenlu ses_chenluP03full
+python -m eval.zip_ablation.batch runs/paired-new --tag P03 --scholars chenlu --conditions full --resume-to runs/resumed-P03 --jobs 1
+python -m eval.zip_ablation.compare runs/paired-new runs/paired-results-resumed-P03 --tag P03 --runs runs --resumed runs/resumed-P03
 ```
 
-## 第一次续跑的命令记录
-
-恢复依赖本机原始 `runs/ses_*P02*` 会话、`runs/wangrui_plan_c/` 中的独立缓存和 `runs/paired01/` 输入。第一条命令仅离线检查一个会话。第二条命令会复制原会话、恢复已完成批次以及中断时的单对话，继续计入已有日志与预算，并实际请求模型。第三条命令在独立目录汇总结果。续跑前需确保同一模型可用并有足够额度。输出目录中不可已有同名会话。
+若持有原始 P02 会话及缓存，可直接执行下列离线命令。第二次续跑目录提供俞凯的 Full 和 Generic，其余 10 个会话取自第一次续跑目录。输出保存在本地 `runs/`，不会覆盖已发布结果。
 
 ```powershell
-python -m eval.zip_ablation.resume runs/paired01/chenlu ses_chenluP02full
-python -m eval.zip_ablation.batch runs/paired01 --tag P02 --resume-to runs/continued-P02 --jobs 2
-python -m eval.zip_ablation.compare runs/paired01 eval/zip_ablation/continued_P02 --tag P02 --runs runs/continued-P02
+python -m eval.zip_ablation.compare runs/paired01 runs/paired-results-P02 --tag P02 --runs runs/continued-P02 --resumed runs/continued2-P02
 ```
 
-可在 batch 指定 `--scholars chenlu` 或 `--conditions abstract` 先续跑一部分。仅当已提交的输入、工具和模型与检查点一致时才恢复已有对话。会话自身的步数、上下文和 Token 预算仍然有效。
-
-## 旧版两篇代表作实验
-
-### 所需输入
-
-准备课程组提供的 `chenlu.zip`、`wangrui.zip` 和 `yukai.zip`。原始 ZIP 随课程数据分发，仓库保留 [SHA-256 校验值](zip-sha256.json)。从仓库根目录运行，使用 `nlp` Conda 环境和项目依赖。配置正常的 `config.local.json`，选择 `deepseek-v4.1-flash` 并通过对应环境变量提供模型凭据。实验模型调用仍需连接模型服务，头衔等补充工具也可能查询其常规来源。
-
-```powershell
-conda activate nlp
-python -m eval.zip_ablation.prepare --legacy --zip-dir path/to/bundles --output runs/zip-inputs
-```
-
-准备脚本将缓存解到隔离目录，以 ZIP 内的学者与代表作记录构建发现索引。只有原引用记录中同时存在可校验全文的论文才能成为候选。旧的证据标签和报告不会进入运行输入。每组独立选择最多两篇代表作，保留 Plan C。三组允许读取正文的条件都只能使用各自 ZIP 缓存中的源文本。仅摘要组的正文调用额度是零。
-
-### 运行并核对
-
-以下命令按学者和条件串行执行，便于控制启动和服务限流。每次复跑使用新的会话编号。启动脚本实际执行 `python -m src run`，在每个会话的独立缓存副本中处理请求。
-
-```powershell
-foreach ($scholar in @("chenlu","wangrui","yukai")) {
-  foreach ($condition in @("full","abstract","generic","single")) {
-    $inputRoot = "runs/zip-inputs/$scholar"
-    $session = "ses_${scholar}ZipRepro01${condition}"
-    python eval/wangrui_plan_c/run.py $condition --request "$inputRoot/request.json" `
-      --seed-cache "$inputRoot/cache" --archive-index "$inputRoot/archive-index.json" --session-id $session
-    python -m eval.zip_ablation.verify --archive $inputRoot --session "runs/$session" `
-      --output "runs/zip-inputs/$session-metrics.json"
-  }
-}
-```
-
-验证脚本对照归档索引复核每条证据的引文配对，对照原始缓存核对引用文本哈希，再复用正式短引回查、报告和调用日志校验。独立运行的工具轨迹、分类标签和 token 消耗可能变化。运行状态单独记录，预算耗尽且已有可校验报告的会话可保留原始产物并注明状态。
-
-[本轮结果表、原始报告、证据与输入](results/README.md)
-
-### 直接验证已归档结果
-
-完成准备后，可用 ZIP 的原文复核已提交的报告和证据，无需再次调用模型。下例检查王瑞完整组的引用配对、短引、页码、哈希和报告规则。
-
-```powershell
-python -m eval.zip_ablation.verify --published --archive runs/zip-inputs/wangrui --session eval/zip_ablation/results/wangrui/full
-```
-
-`--published` 复核归档中的报告与原文证据。默认模式另外验证新运行的原始调用日志。
+[第一次中断快照](https://github.com/crane-27/nlpAgent/tree/cf6da16d0c173426f0cf6a42a7d6e37ef5d110b4/eval/zip_ablation/paired_P02) · [第二次中断快照](https://github.com/crane-27/nlpAgent/tree/cf6da16d0c173426f0cf6a42a7d6e37ef5d110b4/eval/zip_ablation/continued_P02) · [早期小样本](https://github.com/crane-27/nlpAgent/tree/cf6da16d0c173426f0cf6a42a7d6e37ef5d110b4/eval/zip_ablation/results)

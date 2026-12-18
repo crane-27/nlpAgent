@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 926 220" width="926" height="220" role="img" aria-label="CiteTrace Logo">
-  
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="37 -18 852 218" width="852" height="218" role="img" aria-label="CiteTrace 与引宝">
+  <title>CiteTrace 与引宝</title>
+
 
   <!-- Graceful Citation Trace Arc from 'i' crimson node to Lance-'T' crossbar -->
   <path d="M 219.0 74.0 C 272.0 34.0, 358.0 36.0, 415.0 70.0" fill="none" stroke="#D64855" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 5"/>
@@ -8,12 +9,11 @@
   <!-- Letter 'C': SJTU X-LANCE 16-tooth Cogwheel Seal Arc + Citation Marks -->
   <path d="M 174.83 157.02 A 48.80 48.80 0 0 1 171.59 160.40 L 169.26 162.48 L 171.48 168.13 L 167.33 171.06 L 162.76 167.05 L 160.01 168.55 L 157.18 169.87 L 157.69 175.93 L 152.87 177.54 L 149.64 172.39 L 146.58 173.04 L 143.49 173.49 L 142.24 179.44 L 137.15 179.59 L 135.54 173.74 L 132.42 173.48 L 129.33 173.02 L 126.43 178.36 L 121.51 177.05 L 121.65 170.98 L 118.74 169.84 L 115.91 168.51 L 111.59 172.79 L 107.26 170.12 L 109.13 164.35 L 106.67 162.42 L 104.34 160.33 L 98.98 163.19 L 95.60 159.40 L 99.05 154.40 L 97.25 151.85 L 95.61 149.18 L 89.66 150.38 L 87.51 145.77 L 92.25 141.98 L 91.26 139.01 L 90.45 135.99 L 84.41 135.43 L 83.67 130.40 L 89.30 128.12 L 89.20 125.00 L 89.30 121.88 L 83.67 119.60 L 84.41 114.57 L 90.45 114.01 L 91.26 110.99 L 92.25 108.02 L 87.51 104.23 L 89.66 99.62 L 95.61 100.82 L 97.25 98.15 L 99.05 95.60 L 95.60 90.60 L 98.98 86.81 L 104.34 89.67 L 106.67 87.58 L 109.13 85.65 L 107.26 79.88 L 111.59 77.21 L 115.91 81.49 L 118.74 80.16 L 121.65 79.02 L 121.51 72.95 L 126.43 71.64 L 129.33 76.98 L 132.42 76.52 L 135.54 76.26 L 137.15 70.41 L 142.24 70.56 L 143.49 76.51 L 146.58 76.96 L 149.64 77.61 L 152.87 72.46 L 157.69 74.07 L 157.18 80.13 L 160.01 81.45 L 162.76 82.95 L 167.33 78.94 L 171.48 81.87 L 169.26 87.52 L 171.59 89.60 A 48.80 48.80 0 0 1 174.83 92.98 L 164.79 101.71 A 35.50 35.50 0 1 0 164.79 148.29 Z" fill="#B5192C"/>
   <path d="M 157.74 146.92 A 29.50 29.50 0 1 1 157.74 103.08" fill="none" stroke="#EFA0A7" stroke-width="1.8" stroke-linecap="round"/>
-  
-      <g transform="translate(135.5, 125)">
-        <path d="M -16 -3 C -16 -10, -11 -15, -5 -15 C 0 -15, 3 -11, 3 -6 C 3 3, -3 10, -12 14 L -15 9 C -9 6, -6 2, -6 -2 L -8 -2 C -13 -2, -16 0, -16 -3 Z" fill="#7B1113"/>
-        <path d="M 4 -3 C 4 -10, 9 -15, 15 -15 C 20 -15, 23 -11, 23 -6 C 23 3, 17 10, 8 14 L 5 9 C 11 6, 14 2, 14 -2 L 12 -2 C 7 -2, 4 0, 4 -3 Z" fill="#B5192C"/>
-      </g>
-    
+
+  <g transform="translate(135.5, 125)">
+    <path d="M -16 -3 C -16 -10, -11 -15, -5 -15 C 0 -15, 3 -11, 3 -6 C 3 3, -3 10, -12 14 L -15 9 C -9 6, -6 2, -6 -2 L -8 -2 C -13 -2, -16 0, -16 -3 Z" fill="#7B1113"/>
+    <path d="M 4 -3 C 4 -10, 9 -15, 15 -15 C 20 -15, 23 -11, 23 -6 C 23 3, 17 10, 8 14 L 5 9 C 11 6, 14 2, 14 -2 L 12 -2 C 7 -2, 4 0, 4 -3 Z" fill="#B5192C"/>
+  </g>
 
   <!-- 'i', 't', 'e' in Deep Academic Ink -->
   <circle cx="211" cy="80" r="12.5" fill="none" stroke="#EFA0A7" stroke-width="1.8"/>
@@ -32,13 +32,75 @@
   <path d="M 765.0 142 C 765.0 118, 752.0 104, 732.0 104 C 711.0 104, 697.0 118, 697.0 138 C 697.0 159, 712.0 173, 734.0 173 C 749.0 173, 759.0 166, 764.0 156 L 753.0 150 C 749.0 157, 743.0 161, 734.0 161 C 721.0 161, 712.0 154, 711.0 143 L 765.0 143 Z M 711.0 132 C 713.0 121, 721.0 115, 732.0 115 C 743.0 115, 750.0 121, 752.0 132 Z" fill="#B5192C" fill-rule="evenodd"/>
 
   <!-- X-LANCE Cross-Media Speech Waveform Signature -->
-  
-      <g>
-        <rect x="792" y="131" width="5.5" height="16" rx="2.75" fill="#D64855"/>
-        <rect x="803" y="119" width="5.5" height="40" rx="2.75" fill="#B5192C"/>
-        <rect x="814" y="108" width="5.5" height="62" rx="2.75" fill="#7B1113"/>
-        <rect x="825" y="122" width="5.5" height="34" rx="2.75" fill="#B5192C"/>
-        <rect x="836" y="132" width="5.5" height="14" rx="2.75" fill="#D64855"/>
+
+  <g>
+    <rect x="792" y="131" width="5.5" height="16" rx="2.75" fill="#D64855"/>
+    <rect x="803" y="119" width="5.5" height="40" rx="2.75" fill="#B5192C"/>
+    <rect x="814" y="108" width="5.5" height="62" rx="2.75" fill="#7B1113"/>
+    <rect x="825" y="122" width="5.5" height="34" rx="2.75" fill="#B5192C"/>
+    <rect x="836" y="132" width="5.5" height="14" rx="2.75" fill="#D64855"/>
+  </g>
+
+  <!-- 引宝站在 Trace 的末尾字母 e 上。 -->
+  <g transform="translate(732 108) scale(1.06) translate(-60 -113)">
+
+    <path d="M 28 36 C 23 19, 32 14, 43 26 Z" fill="#e9dfd5" stroke="#d6c8bc" stroke-width="1.2" />
+    <path d="M 92 36 C 97 19, 88 14, 77 26 Z" fill="#e9dfd5" stroke="#d6c8bc" stroke-width="1.2" />
+
+    <path fill="#e9dfd5" stroke="#d6c8bc" stroke-width="1.2" d="M 25 60 C 11 66, 11 89, 25 94 C 28 84, 29 72, 25 60 Z" />
+    <path fill="#e9dfd5" stroke="#d6c8bc" stroke-width="1.2" d="M 95 60 C 109 66, 109 89, 95 94 C 92 84, 91 72, 95 60 Z" />
+
+    <ellipse cx="60" cy="65" rx="39" ry="43" fill="#fffaf5" stroke="#e3dcd4" stroke-width="1.4" />
+
+    <ellipse cx="60" cy="79" rx="26" ry="25" fill="#fff" />
+
+    <path d="M 46 77 Q 50 81 54 77 M 56 79 Q 60 83 64 79 M 66 77 Q 70 81 74 77" fill="none" stroke="#d7c9bc" stroke-width="2" stroke-linecap="round" />
+    <path d="M 51 88 Q 55 92 59 88 M 61 88 Q 65 92 69 88" fill="none" stroke="#d7c9bc" stroke-width="2" stroke-linecap="round" />
+
+    <g transform="translate(60, 68)">
+      <path d="M -2 0 L -11 -5 L -11 5 Z" fill="#b5192c" />
+      <path d="M 2 0 L 11 -5 L 11 5 Z" fill="#b5192c" />
+      <circle cx="0" cy="0" r="3" fill="#7B1113" />
+    </g>
+
+    <g>
+      <g transform="translate(60, 21) rotate(-7)">
+        <polygon points="0,-10 24,-2 0,6 -24,-2" fill="#18212F" />
+        <path d="M -13 1 L -13 8 C -6 11, 6 11, 13 8 L 13 1 Z" fill="#273246" />
+
+        <path d="M 0 -2 Q 15 0 18 11" fill="none" stroke="#b5192c" stroke-width="2.1" stroke-linecap="round" />
+        <circle cx="18.5" cy="12.5" r="2.6" fill="#b5192c" />
       </g>
-    
+    </g>
+
+    <circle cx="44" cy="49" r="14.5" fill="#f5ede4" />
+    <circle cx="76" cy="49" r="14.5" fill="#f5ede4" />
+
+    <g>
+      <circle cx="44" cy="49" r="10.2" fill="#FFFFFF" />
+      <circle cx="76" cy="49" r="10.2" fill="#FFFFFF" />
+      <g>
+        <circle cx="45" cy="49" r="6.3" fill="#1A202C" />
+        <circle cx="47.2" cy="46.4" r="2.2" fill="#FFFFFF" />
+        <circle cx="43.2" cy="51.2" r="1.0" fill="#FFFFFF" opacity="0.8" />
+      </g>
+      <g>
+        <circle cx="75" cy="49" r="6.3" fill="#1A202C" />
+        <circle cx="77.2" cy="46.4" r="2.2" fill="#FFFFFF" />
+        <circle cx="73.2" cy="51.2" r="1.0" fill="#FFFFFF" opacity="0.8" />
+      </g>
+    </g>
+
+    <circle cx="44" cy="49" r="12.2" fill="none" stroke="#b5192c" stroke-width="1.9" opacity="0.88" />
+    <circle cx="76" cy="49" r="12.2" fill="none" stroke="#b5192c" stroke-width="1.9" opacity="0.88" />
+    <path d="M 56.2 49 Q 60 47 63.8 49" fill="none" stroke="#b5192c" stroke-width="1.9" stroke-linecap="round" />
+
+    <ellipse cx="32" cy="58" rx="5.2" ry="3.1" fill="#F48A96" opacity="0.55" />
+    <ellipse cx="88" cy="58" rx="5.2" ry="3.1" fill="#F48A96" opacity="0.55" />
+
+    <path d="M 55.5 55.5 Q 60 53.5 64.5 55.5 L 60 63 Z" fill="#F59E0B" />
+
+    <path d="M 44 106 L 41 112 M 47 106 L 47 113 M 50 106 L 52 112" stroke="#E5920A" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M 70 106 L 68 112 M 73 106 L 73 113 M 76 106 L 79 112" stroke="#E5920A" stroke-width="2.5" stroke-linecap="round" />
+  </g>
 </svg>
