@@ -63,3 +63,7 @@ python -m eval.wangrui_plan_c.summarize ses_wangplanC2 --output runs/wangrui_pla
 - [???????](results/abstract/)
 - [???????](results/generic/)
 - [?? Harness](results/single/)
+
+## 旧版基线复跑
+
+[查看 72452c1 加 OpenAlex 补丁的复跑结果](results-72452c1/README.md)。

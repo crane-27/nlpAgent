@@ -1,0 +1,242 @@
+{
+  "full": {
+    "session": "ses_wangplanC724fullretry",
+    "phase": "COMPLETED",
+    "error": null,
+    "models": [
+      "deepseek-v4.1-flash"
+    ],
+    "elapsed_seconds": 648.141,
+    "llm_calls": 29,
+    "llm_tokens": 1565482,
+    "tool_calls": 60,
+    "max_tools_visible_in_one_llm_call": 7,
+    "fulltext_tool_calls": 39,
+    "successful_get_fulltext_papers": [
+      "doi:10.1109/tkde.2023.3250499",
+      "doi:10.1609/aaai.v35i16.17705",
+      "doi:10.1609/aaai.v37i11.26535",
+      "doi:10.18653/v1/2021.acl-long.494"
+    ],
+    "prestige_calls": 4,
+    "representative_works": {
+      "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+    },
+    "role_policy_verified": {
+      "doi:10.18653/v1/2020.acl-main.295": true,
+      "doi:10.1609/aaai.v34i05.6511": true
+    },
+    "per_work": {
+      "doi:10.18653/v1/2020.acl-main.295": {
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+        "evidence": 3,
+        "verified_fulltext": 3,
+        "positive_citing_papers": 0
+      },
+      "doi:10.1609/aaai.v34i05.6511": {
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+        "evidence": 2,
+        "verified_fulltext": 1,
+        "positive_citing_papers": 0
+      }
+    },
+    "evidence_count": 5,
+    "evidence_by_verification": {
+      "fulltext": 4,
+      "metadata_only": 1
+    },
+    "verified_fulltext_count": 4,
+    "positive_pairs": 0,
+    "positive_evidence": [],
+    "report_validation_passed": true,
+    "source_quote_total": 4,
+    "source_quote_relocated": 4,
+    "source_quote_unavailable": 0,
+    "trace_validation_passed": true,
+    "trace_error_codes": {}
+  },
+  "abstract": {
+    "session": "ses_wangplanC724abstract",
+    "phase": "COMPLETED",
+    "error": null,
+    "models": [
+      "deepseek-v4.1-flash"
+    ],
+    "elapsed_seconds": 195.188,
+    "llm_calls": 12,
+    "llm_tokens": 296930,
+    "tool_calls": 23,
+    "max_tools_visible_in_one_llm_call": 7,
+    "fulltext_tool_calls": 0,
+    "successful_get_fulltext_papers": [],
+    "prestige_calls": 5,
+    "representative_works": {
+      "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "doi:10.18653/v1/d17-1155": "Instance Weighting for Neural Machine Translation Domain Adaptation"
+    },
+    "role_policy_verified": {
+      "doi:10.18653/v1/2020.acl-main.295": true,
+      "doi:10.18653/v1/d17-1155": true
+    },
+    "per_work": {
+      "doi:10.18653/v1/2020.acl-main.295": {
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+        "evidence": 2,
+        "verified_fulltext": 0,
+        "positive_citing_papers": 0
+      },
+      "doi:10.18653/v1/d17-1155": {
+        "title": "Instance Weighting for Neural Machine Translation Domain Adaptation",
+        "evidence": 2,
+        "verified_fulltext": 0,
+        "positive_citing_papers": 0
+      }
+    },
+    "evidence_count": 4,
+    "evidence_by_verification": {
+      "abstract": 1,
+      "metadata_only": 3
+    },
+    "verified_fulltext_count": 0,
+    "positive_pairs": 0,
+    "positive_evidence": [],
+    "report_validation_passed": true,
+    "source_quote_total": 0,
+    "source_quote_relocated": 0,
+    "source_quote_unavailable": 0,
+    "trace_validation_passed": true,
+    "trace_error_codes": {}
+  },
+  "generic": {
+    "session": "ses_wangplanC724generic",
+    "phase": "COMPLETED",
+    "error": null,
+    "models": [
+      "deepseek-v4.1-flash"
+    ],
+    "elapsed_seconds": 312.64,
+    "llm_calls": 19,
+    "llm_tokens": 725140,
+    "tool_calls": 54,
+    "max_tools_visible_in_one_llm_call": 7,
+    "fulltext_tool_calls": 23,
+    "successful_get_fulltext_papers": [
+      "doi:10.1109/tkde.2023.3250499",
+      "doi:10.1609/aaai.v35i16.17705",
+      "doi:10.1609/aaai.v37i11.26535",
+      "doi:10.18653/v1/2021.acl-long.494"
+    ],
+    "prestige_calls": 0,
+    "representative_works": {
+      "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+      "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension"
+    },
+    "role_policy_verified": {
+      "doi:10.18653/v1/2020.acl-main.295": true,
+      "doi:10.1609/aaai.v34i05.6511": true
+    },
+    "per_work": {
+      "doi:10.18653/v1/2020.acl-main.295": {
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+        "evidence": 5,
+        "verified_fulltext": 5,
+        "positive_citing_papers": 1
+      },
+      "doi:10.1609/aaai.v34i05.6511": {
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+        "evidence": 2,
+        "verified_fulltext": 2,
+        "positive_citing_papers": 0
+      }
+    },
+    "evidence_count": 7,
+    "evidence_by_verification": {
+      "fulltext": 7
+    },
+    "verified_fulltext_count": 7,
+    "positive_pairs": 1,
+    "positive_evidence": [
+      {
+        "evidence_id": "E0006",
+        "target_title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+        "citing_title": "Dual Graph Convolutional Networks for Aspect-based Sentiment Analysis",
+        "relations": [
+          "positive_evaluation"
+        ],
+        "claim_zh": "DualGCN 在结果讨论中承认 R-GAT 等语法方法的性能优于注意力方法，构成对 R-GAT 的正向评价。",
+        "quote": "the syntax-\nbased methods, such as ASGCN, CDT, R-GAT and\nso on, achieve better performance than attention-\nbased methods",
+        "locator": {
+          "char_start": 24827,
+          "char_end": 24947,
+          "page": 7,
+          "section": "15) DGEDT+BERT (Tang et al., 2020) is the",
+          "paragraph": 8
+        }
+      }
+    ],
+    "report_validation_passed": true,
+    "source_quote_total": 7,
+    "source_quote_relocated": 7,
+    "source_quote_unavailable": 0,
+    "trace_validation_passed": true,
+    "trace_error_codes": {}
+  },
+  "single": {
+    "session": "ses_wangplanC724single",
+    "phase": "COMPLETED",
+    "error": null,
+    "models": [
+      "deepseek-v4.1-flash"
+    ],
+    "elapsed_seconds": 536.469,
+    "llm_calls": 34,
+    "llm_tokens": 2588453,
+    "tool_calls": 46,
+    "max_tools_visible_in_one_llm_call": 17,
+    "fulltext_tool_calls": 15,
+    "successful_get_fulltext_papers": [
+      "doi:10.1109/tkde.2023.3250499",
+      "doi:10.1609/aaai.v35i16.17705",
+      "doi:10.18653/v1/2020.emnlp-main.451",
+      "doi:10.18653/v1/2021.acl-long.494"
+    ],
+    "prestige_calls": 2,
+    "representative_works": {
+      "doi:10.1609/aaai.v34i05.6511": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+      "doi:10.18653/v1/2020.acl-main.295": "Relational Graph Attention Network for Aspect-based Sentiment Analysis"
+    },
+    "role_policy_verified": {
+      "doi:10.1609/aaai.v34i05.6511": true,
+      "doi:10.18653/v1/2020.acl-main.295": true
+    },
+    "per_work": {
+      "doi:10.1609/aaai.v34i05.6511": {
+        "title": "SG-Net: Syntax-Guided Machine Reading Comprehension",
+        "evidence": 5,
+        "verified_fulltext": 1,
+        "positive_citing_papers": 0
+      },
+      "doi:10.18653/v1/2020.acl-main.295": {
+        "title": "Relational Graph Attention Network for Aspect-based Sentiment Analysis",
+        "evidence": 7,
+        "verified_fulltext": 4,
+        "positive_citing_papers": 0
+      }
+    },
+    "evidence_count": 12,
+    "evidence_by_verification": {
+      "fulltext": 5,
+      "metadata_only": 7
+    },
+    "verified_fulltext_count": 5,
+    "positive_pairs": 0,
+    "positive_evidence": [],
+    "report_validation_passed": true,
+    "source_quote_total": 5,
+    "source_quote_relocated": 5,
+    "source_quote_unavailable": 0,
+    "trace_validation_passed": true,
+    "trace_error_codes": {}
+  }
+}
