@@ -1,0 +1,97 @@
+{
+  "old+full+abstract+generic+single": {
+    "n": 40,
+    "by_scholar": {
+      "chenlu": 16,
+      "wangrui": 13,
+      "yukai": 11
+    },
+    "verified_fulltext_pairs": {
+      "old": 38,
+      "full": 38,
+      "abstract": 0,
+      "generic": 39,
+      "single": 22
+    },
+    "positive_pairs": {
+      "old": 4,
+      "full": 8,
+      "abstract": 0,
+      "generic": 13,
+      "single": 1
+    },
+    "positive_overlap_with_old": {
+      "old": 4,
+      "full": 4,
+      "abstract": 0,
+      "generic": 4,
+      "single": 0
+    }
+  },
+  "old+full+generic+abstract": {
+    "n": 48,
+    "by_scholar": {
+      "chenlu": 16,
+      "wangrui": 16,
+      "yukai": 16
+    },
+    "verified_fulltext_pairs": {
+      "old": 46,
+      "full": 45,
+      "generic": 47,
+      "abstract": 0
+    },
+    "positive_pairs": {
+      "old": 6,
+      "full": 10,
+      "generic": 16,
+      "abstract": 0
+    },
+    "positive_overlap_with_old": {
+      "old": 6,
+      "full": 6,
+      "generic": 6,
+      "abstract": 0
+    }
+  },
+  "old+single": {
+    "n": 100,
+    "by_scholar": {
+      "chenlu": 40,
+      "wangrui": 26,
+      "yukai": 34
+    },
+    "verified_fulltext_pairs": {
+      "old": 94,
+      "single": 46
+    },
+    "positive_pairs": {
+      "old": 18,
+      "single": 6
+    },
+    "positive_overlap_with_old": {
+      "old": 18,
+      "single": 5
+    }
+  },
+  "old+abstract": {
+    "n": 173,
+    "by_scholar": {
+      "chenlu": 61,
+      "wangrui": 49,
+      "yukai": 63
+    },
+    "verified_fulltext_pairs": {
+      "old": 158,
+      "abstract": 0
+    },
+    "positive_pairs": {
+      "old": 22,
+      "abstract": 0
+    },
+    "positive_overlap_with_old": {
+      "old": 22,
+      "abstract": 0
+    }
+  }
+}

@@ -1,0 +1,16 @@
+﻿scholar,group,session,phase,stop,report_valid,model,pool,covered,outside,verified_pairs,positive_pairs,positive_papers,quotes,abstract_rows,trace_ok,warnings,llm_calls,tokens,cached_input_tokens,tools,fulltext_tools,fulltext_papers_accessed,targets_queried
+chenlu,old,ses_chenlu5whv,COMPLETED,,True,deepseek-flash,61,61,2,56,4,4,58,0,True,0,159,10173487,9231104,468,344,54,5
+chenlu,full,ses_chenluP02full,COMPLETED,,True,deepseek-flash,61,61,0,58,5,5,62,0,True,0,139,9114787,8211072,408,295,54,5
+chenlu,abstract,ses_chenluP02abstract,COMPLETED,,True,deepseek-flash,61,61,0,0,0,0,0,1,True,0,36,3681268,3198848,112,0,0,5
+chenlu,generic,ses_chenluP02generic,COMPLETED,,True,deepseek-flash,61,61,0,59,8,8,70,0,True,0,139,10834873,9896064,389,271,54,5
+chenlu,single,ses_chenluP02single,COMPLETED,,True,deepseek-flash,61,61,0,8,0,0,8,0,True,0,53,7260301,7041536,128,31,24,5
+wangrui,old,ses_wangrui5whv,COMPLETED,,True,deepseek-flash,49,49,0,42,6,6,49,0,True,0,139,9717434,8867328,443,326,49,5
+wangrui,full,ses_wangruiP02full,COMPLETED,,True,deepseek-flash,49,49,0,43,9,9,44,0,True,0,130,8217461,7436416,354,260,49,5
+wangrui,abstract,ses_wangruiP02abstract,COMPLETED,,True,deepseek-flash,49,49,0,0,0,0,0,6,True,0,30,1823838,1403136,85,0,0,5
+wangrui,generic,ses_wangruiP02generic,COMPLETED,,True,deepseek-flash,49,49,0,43,9,9,50,0,True,0,140,9050736,8286592,358,268,49,5
+wangrui,single,ses_wangruiP02single,COMPLETED,,True,deepseek-flash,49,40,0,19,2,2,22,0,True,0,48,7376961,7076096,145,64,40,5
+yukai,old,ses_yukai5whv,COMPLETED,,True,deepseek-flash,70,70,4,66,12,12,70,0,True,0,201,15793535,14440832,601,436,70,5
+yukai,full,ses_yukaiP02full,COMPLETED,,True,deepseek-flash,70,70,0,65,13,13,70,0,True,0,182,14556955,13286272,604,453,70,5
+yukai,abstract,ses_yukaiP02abstract,COMPLETED,,True,deepseek-flash,70,69,0,0,0,0,0,4,True,0,46,3116354,2558720,136,0,0,5
+yukai,generic,ses_yukaiP02generic,COMPLETED,,True,deepseek-flash,70,70,0,61,22,22,87,0,True,0,203,15502840,14180096,561,428,70,5
+yukai,single,ses_yukaiP02single,COMPLETED,,True,deepseek-flash,70,70,0,21,4,4,21,0,True,0,78,12082615,11800448,166,55,28,5

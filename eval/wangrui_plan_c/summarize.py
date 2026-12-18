@@ -7,12 +7,11 @@ from pathlib import Path
 
 from src.core.phases import _work_matches_role_policy
 from src.mcp_tools.ids import canonical_paper_id
-from src.mcp_tools.report_rules import validate_report
+from src.mcp_tools.report_rules import POSITIVE_RELATIONS, validate_report
 from src.verify import verify_session
 
 
 CONDITIONS = ("full", "abstract", "generic", "single")
-POSITIVE = {"method_use", "extension", "positive_evaluation", "data_reuse"}
 
 
 def read_json(path: Path) -> dict:
@@ -52,7 +51,7 @@ def summarize(root: Path, cache: Path) -> dict:
         for pid in works
     }
     fulltext = [row for row in evidence if row["verification"] == "fulltext" and row["status"] == "verified"]
-    positive = [row for row in fulltext if POSITIVE.intersection(row["relations"])]
+    positive = [row for row in fulltext if POSITIVE_RELATIONS.intersection(row["relations"])]
     per_work = {}
     for pid, title in works.items():
         key = canonical_paper_id(pid)
@@ -67,7 +66,7 @@ def summarize(root: Path, cache: Path) -> dict:
     report = report_path.read_text(encoding="utf-8") if report_path.is_file() else None
     report_verdict = validate_report(report, evidence) if report is not None else None
     trace = verify_session(root, cache_dir=cache)
-    counts = Counter(tuple(row.get(key) for key in ("target_paper_id", "citing_paper_id"))
+    counts = Counter(tuple(canonical_paper_id(row[key]) for key in ("target_paper_id", "citing_paper_id"))
                      for row in positive)
     return {
         "session": root.name,
@@ -89,6 +88,7 @@ def summarize(root: Path, cache: Path) -> dict:
         "evidence_by_verification": Counter(row["verification"] for row in evidence),
         "verified_fulltext_count": len(fulltext),
         "positive_pairs": len(counts),
+        "positive_papers": len({pid for _, pid in counts}),
         "positive_evidence": [{key: row.get(key) for key in (
             "evidence_id", "target_title", "citing_title", "relations", "claim_zh", "quote", "locator",
         )} for row in positive],

@@ -1,0 +1,163 @@
+{
+  "old+full+abstract+generic+single": {
+    "n": 170,
+    "by_scholar": {
+      "chenlu": 61,
+      "wangrui": 40,
+      "yukai": 69
+    },
+    "verified_fulltext_pairs": {
+      "old": 157,
+      "full": 159,
+      "abstract": 0,
+      "generic": 156,
+      "single": 48
+    },
+    "positive_pairs": {
+      "old": 21,
+      "full": 26,
+      "abstract": 0,
+      "generic": 37,
+      "single": 6
+    },
+    "positive_overlap_with_old": {
+      "old": 21,
+      "full": 19,
+      "abstract": 0,
+      "generic": 19,
+      "single": 5
+    }
+  },
+  "old+full+generic+abstract": {
+    "n": 179,
+    "by_scholar": {
+      "chenlu": 61,
+      "wangrui": 49,
+      "yukai": 69
+    },
+    "verified_fulltext_pairs": {
+      "old": 163,
+      "full": 165,
+      "generic": 162,
+      "abstract": 0
+    },
+    "positive_pairs": {
+      "old": 22,
+      "full": 27,
+      "generic": 38,
+      "abstract": 0
+    },
+    "positive_overlap_with_old": {
+      "old": 22,
+      "full": 20,
+      "generic": 20,
+      "abstract": 0
+    }
+  },
+  "old+single": {
+    "n": 171,
+    "by_scholar": {
+      "chenlu": 61,
+      "wangrui": 40,
+      "yukai": 70
+    },
+    "verified_fulltext_pairs": {
+      "old": 158,
+      "single": 48
+    },
+    "positive_pairs": {
+      "old": 21,
+      "single": 6
+    },
+    "positive_overlap_with_old": {
+      "old": 21,
+      "single": 5
+    }
+  },
+  "old+abstract": {
+    "n": 179,
+    "by_scholar": {
+      "chenlu": 61,
+      "wangrui": 49,
+      "yukai": 69
+    },
+    "verified_fulltext_pairs": {
+      "old": 163,
+      "abstract": 0
+    },
+    "positive_pairs": {
+      "old": 22,
+      "abstract": 0
+    },
+    "positive_overlap_with_old": {
+      "old": 22,
+      "abstract": 0
+    }
+  },
+  "pairwise": {
+    "old_vs_full": {
+      "registered": {
+        "n": 180,
+        "positive_both": 20,
+        "positive_left_only": 2,
+        "positive_right_only": 7,
+        "positive_neither": 151
+      },
+      "both_verified": {
+        "n": 163,
+        "positive_both": 20,
+        "positive_left_only": 2,
+        "positive_right_only": 7,
+        "positive_neither": 134
+      }
+    },
+    "full_vs_generic": {
+      "registered": {
+        "n": 180,
+        "positive_both": 21,
+        "positive_left_only": 6,
+        "positive_right_only": 18,
+        "positive_neither": 135
+      },
+      "both_verified": {
+        "n": 160,
+        "positive_both": 21,
+        "positive_left_only": 6,
+        "positive_right_only": 17,
+        "positive_neither": 116
+      }
+    },
+    "full_vs_single": {
+      "registered": {
+        "n": 171,
+        "positive_both": 6,
+        "positive_left_only": 20,
+        "positive_right_only": 0,
+        "positive_neither": 145
+      },
+      "both_verified": {
+        "n": 48,
+        "positive_both": 6,
+        "positive_left_only": 6,
+        "positive_right_only": 0,
+        "positive_neither": 36
+      }
+    },
+    "full_vs_abstract": {
+      "registered": {
+        "n": 179,
+        "positive_both": 0,
+        "positive_left_only": 27,
+        "positive_right_only": 0,
+        "positive_neither": 152
+      },
+      "both_verified": {
+        "n": 0,
+        "positive_both": 0,
+        "positive_left_only": 0,
+        "positive_right_only": 0,
+        "positive_neither": 0
+      }
+    }
+  }
+}

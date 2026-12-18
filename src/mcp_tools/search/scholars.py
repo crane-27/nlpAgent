@@ -398,6 +398,12 @@ class ScholarServiceImpl:
         return provider_tool_result(response, data)
 
     async def get_authors(self, payload: GetAuthorsInput):
+        if (archive := getattr(self.runtime, "archive", None)) and "snapshots" in archive:
+            authors = archive["snapshots"]["get_authors"]
+            ids = [canonical_author_id(key) for key in payload.author_ids]
+            return ToolResult(data={"authors": [authors[key] for key in ids if key in authors],
+                                    "missing": [key for key in ids if key not in authors],
+                                    "requested": ids}, provider="archive", cached=True)
         response = await self.providers.get_authors(list(payload.author_ids))
         data = response.data if isinstance(response.data, Mapping) else {}
         return provider_tool_result(
@@ -545,9 +551,19 @@ class ScholarServiceImpl:
         return provider_tool_result(response, response.data)
 
     async def verify_scholar_prestige(self, payload: VerifyScholarPrestigeInput):
+        if (archive := getattr(self.runtime, "archive", None)) and "snapshots" in archive:
+            data = archive["snapshots"]["verify_scholar_prestige"].get(payload.author_id)
+            if not data or normalize_title(data["name"]) != normalize_title(payload.name):
+                raise NotFound("No matching prestige record in the fixed archive")
+            return ToolResult(data=data, provider="archive", cached=True)
         verifier = ScholarPrestigeVerifier(self.runtime, self.providers)
         return await verifier.verify(payload)
 
     async def analyze_open_source_impact(self, payload: AnalyzeOpenSourceImpactInput):
+        if (archive := getattr(self.runtime, "archive", None)) and "snapshots" in archive:
+            data = archive["snapshots"]["analyze_open_source_impact"].get(payload.paper_id)
+            if not data:
+                raise NotFound("No matching ecosystem record in the fixed archive")
+            return ToolResult(data=data, provider="archive", cached=True)
         analyzer = EcosystemImpactAnalyzer(self.runtime)
         return await analyzer.analyze(payload)

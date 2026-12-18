@@ -261,6 +261,7 @@ class Orchestrator:
         session_id: str | None = None,
         *,
         stop_after: Phase | None = None,
+        archive_recovery: Any = None,
     ) -> SessionStatus:
         sid = session_id or self._last_session_id
         if not sid:
@@ -273,6 +274,13 @@ class Orchestrator:
         status = store.read_status()
         status.provider_mode = self.config.provider_mode
 
+        if archive_recovery is not None:
+            if (status.phase != Phase.FAILED or not status.last_error
+                    or "402" not in status.last_error.message):
+                raise InvalidArgument("expected an interrupted archive session")
+            status.phase = Phase(status.last_error.phase)
+            store.append_event({"type": "state", "phase": status.phase,
+                                "state": LifecycleState.RUNNING, "message": "resume archived 402 checkpoint"})
         if status.phase in (Phase.COMPLETED, Phase.CANCELLED, Phase.FAILED, Phase.BUDGET_EXHAUSTED):
             return status
         if status.phase == Phase.NEEDS_DISAMBIGUATION:
@@ -295,6 +303,10 @@ class Orchestrator:
             selected_scholar=status.selected_scholar,
             citations={},
         )
+        if archive_recovery is not None:
+            ctx.state["archive_recovery"] = archive_recovery
+            budget.started_at -= status.budget.elapsed_s
+            ctx._sync_budget_from_events()
 
         try:
             try:

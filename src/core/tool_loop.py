@@ -234,6 +234,7 @@ class ToolLoop:
         user_prompt: str,
         allowed_tools: Iterable[str] | None = None,
         max_steps: int | None = None,
+        archive_recovery: Any = None,
     ) -> ToolLoopResult:
         allowed_set = set(allowed_tools) if allowed_tools is not None else None
         tools = await self.mcp.openai_tools(allowed_set)
@@ -250,7 +251,14 @@ class ToolLoop:
         llm_seqs: list[int] = []
         tool_results: list[dict[str, Any]] = []
 
-        for step in range(1, steps_limit + 1):
+        prior_steps = 0
+        if archive_recovery is not None:
+            prior_steps, complete = archive_recovery.restore(self, conversation, tools)
+            if complete:
+                final = conversation.messages[-1]
+                return ToolLoopResult(final_text=final.get("content") or "", final_message=final,
+                                      steps=prior_steps, conversation=conversation)
+        for step in range(prior_steps + 1, steps_limit + 1):
             # A provider may reject reasoning_content. Retry once with it
             # stripped, but keep the original text in the raw trajectory.
             try:

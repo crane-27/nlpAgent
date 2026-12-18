@@ -2364,6 +2364,13 @@ class RecordingEvidencePhase:
         return ids
 
     async def _record_candidates(self, ctx: PhaseContext, candidates: list[dict]) -> None:
+        if ctx.request.evidence_harness == "abstract":
+            # Same eight pairs per batch as the paired cached-fulltext condition.
+            if ctx.request.scope.max_fulltexts or any(c["fulltext_allowed"] for c in candidates):
+                raise InvalidArgument("abstract condition cannot have fulltext access")
+            for i in range(0, len(candidates), 8):
+                await self._record_batch(ctx, candidates[i:i+8])
+            return
         # Focus LLM budget on fulltext-accessible candidates and candidates with
         # explicit contexts/clues; avoid burning dozens of LLM turns mechanically
         # recording metadata-only unknown placeholders when a work already has
@@ -2410,6 +2417,13 @@ class RecordingEvidencePhase:
         if watchlist:
             extra_guidance += f"\n可选关注引用者/机构名单：{json_dumps(watchlist)}"
         user_prompt = self._candidate_prompt(ctx, summary, extra_guidance)
+        prompt, tools = self.system_prompt, self.allowed_tools
+        if ctx.request.evidence_harness == "abstract":
+            tools = tools - {"get_fulltext", "search_within_paper"}
+            prompt += ("\n本组仅摘要，取代规则 6、7 和所有读正文指令。逐对检查摘要。摘要直接提及目标且能支持"
+                       "背景或数据复用时，用 abstract 和逐字短引。否则用 metadata_only + unknown。"
+                       "不得将摘要中引用论文自身的成果当成对目标的评价。")
+            user_prompt = f"session_id: {ctx.store.session_id}{extra_guidance}\n仅核查以下候选。\n" + json_dumps(summary)
         loop = ToolLoop(
             llm=ctx.llm,
             mcp=ctx.mcp,
@@ -2423,9 +2437,10 @@ class RecordingEvidencePhase:
         loop.evidence_pairs = {(_canonical_paper_id(c["target_paper_id"]),
                                 _canonical_paper_id(c["citing_paper_id"])) for c in summary}
         await loop.run(
-            system_prompt=self.system_prompt,
+            system_prompt=prompt,
             user_prompt=user_prompt,
-            allowed_tools=self.allowed_tools,
+            allowed_tools=tools,
+            archive_recovery=ctx.state.get("archive_recovery"),
         )
 
     def _candidate_prompt(self, ctx: PhaseContext, summary: list[dict], extra_guidance: str) -> str:
@@ -2938,6 +2953,7 @@ class WritingReportPhase:
             system_prompt=self.system_prompt,
             user_prompt=user_prompt,
             allowed_tools=self.allowed_tools,
+            archive_recovery=ctx.state.get("archive_recovery"),
         )
         if ctx.citations.get("selection") and (ctx.store.root / "report.md").exists():
             report = ctx.store.read_document("report.md")
