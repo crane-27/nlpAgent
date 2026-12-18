@@ -3,7 +3,7 @@
     <source media="(prefers-color-scheme: dark)" srcset="src/web/static/assets/citetrace-logo-dark.svg">
     <img src="src/web/static/assets/citetrace-logo-light.svg" alt="CiteTrace" width="360">
   </picture>
-  <p><b>可溯源的学者引用调研智能体</b><br>从一位学者出发，找到使用、扩展和评价其工作的后续论文，回到原文核对每一条判断。</p>
+  <p><b>面向真实学术影响力的学者引用调研智能体</b><br>从一位学者出发，找到使用、扩展和评价其工作的后续论文，回到原文核对每一条判断。</p>
   <p>
     <a href="#demo">演示视频</a> ·
     <a href="#design">系统架构</a> ·
