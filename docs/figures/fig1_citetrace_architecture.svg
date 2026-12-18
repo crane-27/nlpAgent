@@ -1,0 +1,377 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 740" width="1240" height="740">
+  <defs>
+    <style>
+      .sans { font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", "Inter", "Helvetica Neue", sans-serif; }
+      .mono { font-family: "JetBrains Mono", "Cascadia Code", "Consolas", monospace; }
+      .t-h1 { font-size: 16.5px; font-weight: 700; fill: #141C2B; letter-spacing: 0.2px; }
+      .t-h1-c { font-size: 16.5px; font-weight: 700; fill: #141C2B; text-anchor: middle; dominant-baseline: central; }
+      .t-h1-red { font-size: 16.5px; font-weight: 700; fill: #7B1113; text-anchor: middle; dominant-baseline: central; }
+      .t-h1-w { font-size: 16.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+      .t-sub { font-size: 11.8px; font-weight: 500; fill: #526071; text-anchor: middle; dominant-baseline: central; }
+      .t-sub-l { font-size: 11.8px; font-weight: 500; fill: #526071; }
+      .t-sub-red { font-size: 11.8px; font-weight: 500; fill: #9F1239; text-anchor: middle; dominant-baseline: central; }
+      .t-sub-w { font-size: 11.8px; font-weight: 400; fill: #CBD5E1; text-anchor: middle; dominant-baseline: central; }
+      .t-tier-num { font-size: 11px; font-weight: 700; fill: #B5192C; letter-spacing: 1px; }
+      .t-tier-name { font-size: 11px; font-weight: 700; fill: #64748B; letter-spacing: 1.2px; }
+      .t-pill { font-size: 11.2px; font-weight: 600; fill: #334155; text-anchor: middle; dominant-baseline: central; }
+      .t-pill-red { font-size: 11.5px; font-weight: 600; fill: #9F1239; text-anchor: middle; dominant-baseline: central; }
+      .t-badge-w { font-size: 10.5px; font-weight: 600; fill: #FDA4AF; text-anchor: middle; dominant-baseline: central; }
+      .t-tag { font-size: 10.5px; font-weight: 600; fill: #64748B; letter-spacing: 0.6px; }
+    </style>
+
+    <!-- Subtle Editorial Elevation Shadows -->
+    <filter id="elevSm" x="-6%" y="-8%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.065"/>
+    </filter>
+    <filter id="elevMd" x="-8%" y="-10%" width="116%" height="128%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <filter id="elevCrimson" x="-8%" y="-10%" width="116%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#9F1239" flood-opacity="0.14"/>
+    </filter>
+
+    <!-- Fine Architectural Gradients -->
+    <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FAFBFD"/>
+    </linearGradient>
+    <linearGradient id="inkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141C2B"/>
+      <stop offset="55%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#28354A"/>
+    </linearGradient>
+    <linearGradient id="crimsonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C41E32"/>
+      <stop offset="100%" stop-color="#8C1221"/>
+    </linearGradient>
+    <linearGradient id="agentCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7F8"/>
+      <stop offset="100%" stop-color="#FDE8EC"/>
+    </linearGradient>
+    <linearGradient id="ctrlCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F5F9"/>
+    </linearGradient>
+    <linearGradient id="ruleCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EDF2F7"/>
+    </linearGradient>
+    <linearGradient id="mcpShell" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#F1F4F8"/>
+    </linearGradient>
+
+    <!-- Subtle Dot Grid Pattern for Architectural Depth -->
+    <pattern id="dotGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.85" fill="#CBD5E1" opacity="0.45"/>
+    </pattern>
+
+    <!-- Crisp Arrowheads -->
+    <marker id="arrInk" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 1 1.6 L 8.8 5 L 1 8.4 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 1 1.6 L 8.8 5 L 1 8.4 z" fill="#B5192C"/>
+    </marker>
+    <marker id="arrMuted" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+      <path d="M 1 1.6 L 8.8 5 L 1 8.4 z" fill="#64748B"/>
+    </marker>
+
+    <!-- Clip paths for clean rounded accent bars -->
+    <clipPath id="clipCtrl"><rect x="266" y="122" width="308" height="72" rx="13"/></clipPath>
+    <clipPath id="clipGuard"><rect x="336" y="630" width="350" height="74" rx="14"/></clipPath>
+    <clipPath id="clipWeb"><rect x="974" y="486" width="226" height="122" rx="14"/></clipPath>
+  </defs>
+
+  <!-- Crisp Editorial Canvas + Ultra-Faint Engineering Dot Grid -->
+  <rect width="1240" height="740" fill="url(#canvasBg)"/>
+  <rect x="24" y="18" width="1192" height="704" rx="18" fill="url(#dotGrid)" opacity="0.45"/>
+
+  <!-- Subtle Horizontal Architectural Tier Bands (Gives NeurIPS/ACL Structural Grandeur) -->
+  <!-- Tier 1: Control Plane Band -->
+  <rect x="36" y="106" width="1168" height="104" rx="12" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="54" y="132" class="mono t-tier-num">01</text>
+  <text x="54" y="150" class="sans t-tier-name">控制编排</text>
+  <text x="54" y="166" class="mono t-tag">CONTROL</text>
+
+  <!-- Tier 2: Dual Execution Engines Band -->
+  <rect x="36" y="226" width="1168" height="110" rx="12" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="54" y="254" class="mono t-tier-num">02</text>
+  <text x="54" y="272" class="sans t-tier-name">双引擎执行</text>
+  <text x="54" y="288" class="mono t-tag">EXECUTION</text>
+
+  <!-- Tier 3: Standardized MCP Tool Band -->
+  <rect x="36" y="352" width="1168" height="122" rx="12" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="54" y="384" class="mono t-tier-num">03</text>
+  <text x="54" y="402" class="sans t-tier-name">契约工具层</text>
+  <text x="54" y="418" class="mono t-tag">MCP TOOLS</text>
+
+  <!-- Tier 4: Artifacts, Verification & Frontend Band -->
+  <rect x="36" y="490" width="1168" height="226" rx="12" fill="#FFFFFF" fill-opacity="0.72" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="54" y="522" class="mono t-tier-num">04</text>
+  <text x="54" y="540" class="sans t-tier-name">存储·校验</text>
+  <text x="54" y="556" class="sans t-tier-name">与前端呈现</text>
+  <text x="54" y="574" class="mono t-tag">ARTIFACTS</text>
+
+  <!-- ======================================================================= -->
+  <!-- TOP-RIGHT OFFICIAL CITETRACE x X-LANCE BRAND HEADER                     -->
+  <!-- ======================================================================= -->
+  <g transform="translate(966, 20) scale(0.255)">
+    <path d="M 219.0 74.0 C 272.0 34.0, 358.0 36.0, 415.0 70.0" fill="none" stroke="#D64855" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 5"/>
+    <circle cx="315.50" cy="44.25" r="3.4" fill="#B5192C"/>
+    <path d="M 174.83 157.02 A 48.80 48.80 0 0 1 171.59 160.40 L 169.26 162.48 L 171.48 168.13 L 167.33 171.06 L 162.76 167.05 L 160.01 168.55 L 157.18 169.87 L 157.69 175.93 L 152.87 177.54 L 149.64 172.39 L 146.58 173.04 L 143.49 173.49 L 142.24 179.44 L 137.15 179.59 L 135.54 173.74 L 132.42 173.48 L 129.33 173.02 L 126.43 178.36 L 121.51 177.05 L 121.65 170.98 L 118.74 169.84 L 115.91 168.51 L 111.59 172.79 L 107.26 170.12 L 109.13 164.35 L 106.67 162.42 L 104.34 160.33 L 98.98 163.19 L 95.60 159.40 L 99.05 154.40 L 97.25 151.85 L 95.61 149.18 L 89.66 150.38 L 87.51 145.77 L 92.25 141.98 L 91.26 139.01 L 90.45 135.99 L 84.41 135.43 L 83.67 130.40 L 89.30 128.12 L 89.20 125.00 L 89.30 121.88 L 83.67 119.60 L 84.41 114.57 L 90.45 114.01 L 91.26 110.99 L 92.25 108.02 L 87.51 104.23 L 89.66 99.62 L 95.61 100.82 L 97.25 98.15 L 99.05 95.60 L 95.60 90.60 L 98.98 86.81 L 104.34 89.67 L 106.67 87.58 L 109.13 85.65 L 107.26 79.88 L 111.59 77.21 L 115.91 81.49 L 118.74 80.16 L 121.65 79.02 L 121.51 72.95 L 126.43 71.64 L 129.33 76.98 L 132.42 76.52 L 135.54 76.26 L 137.15 70.41 L 142.24 70.56 L 143.49 76.51 L 146.58 76.96 L 149.64 77.61 L 152.87 72.46 L 157.69 74.07 L 157.18 80.13 L 160.01 81.45 L 162.76 82.95 L 167.33 78.94 L 171.48 81.87 L 169.26 87.52 L 171.59 89.60 A 48.80 48.80 0 0 1 174.83 92.98 L 164.79 101.71 A 35.50 35.50 0 1 0 164.79 148.29 Z" fill="#B5192C"/>
+    <path d="M 157.74 146.92 A 29.50 29.50 0 1 1 157.74 103.08" fill="none" stroke="#EFA0A7" stroke-width="1.8" stroke-linecap="round"/>
+    <g transform="translate(135.5, 125)">
+      <path d="M -16 -3 C -16 -10, -11 -15, -5 -15 C 0 -15, 3 -11, 3 -6 C 3 3, -3 10, -12 14 L -15 9 C -9 6, -6 2, -6 -2 L -8 -2 C -13 -2, -16 0, -16 -3 Z" fill="#7B1113"/>
+      <path d="M 4 -3 C 4 -10, 9 -15, 15 -15 C 20 -15, 23 -11, 23 -6 C 23 3, 17 10, 8 14 L 5 9 C 11 6, 14 2, 14 -2 L 12 -2 C 7 -2, 4 0, 4 -3 Z" fill="#B5192C"/>
+    </g>
+    <circle cx="211" cy="80" r="12.5" fill="none" stroke="#EFA0A7" stroke-width="1.8"/>
+    <circle cx="211" cy="80" r="7.4" fill="#B5192C"/>
+    <path d="M 204 105 L 218 105 L 218 172 L 204 172 Z" fill="#18212F"/>
+    <path d="M 246 82 L 260 82 L 260 105 L 280 105 L 280 117 L 260 117 L 260 152 C 260 158, 263 161, 270 161 C 274 161, 277 160, 280 159 L 282 170 C 278 172, 272 173, 266 173 C 252 173, 246 166, 246 152 L 246 117 L 233 117 L 233 105 L 246 105 Z" fill="#18212F"/>
+    <path d="M 361.0 142 C 361.0 118, 348.0 104, 328.0 104 C 307.0 104, 293.0 118, 293.0 138 C 293.0 159, 308.0 173, 330.0 173 C 345.0 173, 355.0 166, 360.0 156 L 349.0 150 C 345.0 157, 339.0 161, 330.0 161 C 317.0 161, 308.0 154, 307.0 143 L 361.0 143 Z M 307.0 132 C 309.0 121, 317.0 115, 328.0 115 C 339.0 115, 346.0 121, 348.0 132 Z" fill="#18212F" fill-rule="evenodd"/>
+    <path d="M 416 88 L 431 88 L 431 172 L 416 172 Z" fill="#7B1113"/>
+    <path d="M 381 74 L 470 74 L 467 67.5 L 498 81 L 467 94.5 L 470 88 L 375 88 Z" fill="#B5192C"/>
+    <circle cx="423.5" cy="81" r="3.2" fill="#FFFFFF"/>
+    <path d="M 480 105 L 493 105 L 493 118 C 497 109, 506 104, 517 104 C 521 104, 524 104.5, 527 105.5 L 524 118.5 C 521 117.5, 518 117, 514 117 C 502 117, 494 125, 494 139 L 494 172 L 480 172 Z" fill="#B5192C"/>
+    <path d="M 593.0 105 L 606.0 105 L 606.0 172 L 593.0 172 L 593.0 162 C 587.0 169, 578.0 173, 568.0 173 C 549.0 173, 536.0 159, 536.0 138 C 536.0 118, 549.0 104, 568.0 104 C 578.0 104, 587.0 108, 593.0 115 Z M 571.0 116 C 558.0 116, 550.0 125, 550.0 138 C 550.0 152, 558.0 161, 571.0 161 C 584.0 161, 593.0 152, 593.0 138 C 593.0 125, 584.0 116, 571.0 116 Z" fill="#B5192C" fill-rule="evenodd"/>
+    <path d="M 685.0 121 C 680.0 110, 670.0 104, 657.0 104 C 636.0 104, 622.0 118, 622.0 138 C 622.0 159, 636.0 173, 657.0 173 C 671.0 173, 681.0 166, 686.0 155 L 674.0 149 C 671.0 156, 665.0 160, 657.0 160 C 644.0 160, 636.0 151, 636.0 138 C 636.0 125, 644.0 116, 657.0 116 C 665.0 116, 671.0 120, 674.0 127 Z" fill="#B5192C"/>
+    <path d="M 765.0 142 C 765.0 118, 752.0 104, 732.0 104 C 711.0 104, 697.0 118, 697.0 138 C 697.0 159, 712.0 173, 734.0 173 C 749.0 173, 759.0 166, 764.0 156 L 753.0 150 C 749.0 157, 743.0 161, 734.0 161 C 721.0 161, 712.0 154, 711.0 143 L 765.0 143 Z M 711.0 132 C 713.0 121, 721.0 115, 732.0 115 C 743.0 115, 750.0 121, 752.0 132 Z" fill="#B5192C" fill-rule="evenodd"/>
+    <g>
+      <rect x="792" y="131" width="5.5" height="16" rx="2.75" fill="#D64855"/>
+      <rect x="803" y="119" width="5.5" height="40" rx="2.75" fill="#B5192C"/>
+      <rect x="814" y="108" width="5.5" height="62" rx="2.75" fill="#7B1113"/>
+      <rect x="825" y="122" width="5.5" height="34" rx="2.75" fill="#B5192C"/>
+      <rect x="836" y="132" width="5.5" height="14" rx="2.75" fill="#D64855"/>
+    </g>
+  </g>
+  <text x="1182" y="84" class="mono" style="font-size:10.5px;font-weight:600;fill:#94A3B8;letter-spacing:2.4px;text-anchor:end;">SYSTEM ARCHITECTURE</text>
+
+  <!-- ======================================================================= -->
+  <!-- NODE 0: 用户 (Top Capsule with Clean Vector User Icon)                   -->
+  <!-- ======================================================================= -->
+  <g filter="url(#elevMd)">
+    <rect x="330" y="30" width="180" height="50" rx="25" fill="url(#inkGrad)"/>
+    <!-- Crisp User Glyph -->
+    <g transform="translate(381, 55)" fill="none" stroke="#FDA4AF" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="0" cy="-5" r="4.2"/>
+      <path d="M -7.5 7.5 C -7.5 2.8, 7.5 2.8, 7.5 7.5"/>
+    </g>
+    <text x="434" y="55" class="sans t-h1-w" style="letter-spacing:2px;">用 户</text>
+  </g>
+
+  <!-- Arrow: 用户 -> 状态机控制器 -->
+  <path d="M 420 80 L 420 118" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arrInk)"/>
+
+  <!-- ======================================================================= -->
+  <!-- TIER 01: 状态机控制器 (Orchestrator)                                     -->
+  <!-- ======================================================================= -->
+  <g filter="url(#elevSm)">
+    <rect x="266" y="122" width="308" height="72" rx="13" fill="url(#ctrlCard)" stroke="#334155" stroke-width="1.6"/>
+    <g clip-path="url(#clipCtrl)">
+      <rect x="266" y="122" width="7" height="72" fill="url(#crimsonGrad)"/>
+    </g>
+    <!-- State-Machine Node Icon -->
+    <g transform="translate(302, 158)" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-12" y="-12" width="24" height="24" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <circle cx="-5" cy="-4" r="2.4" fill="#B5192C" stroke="none"/>
+      <circle cx="5" cy="-4" r="2.4" stroke="#334155"/>
+      <circle cx="0" cy="5.5" r="2.4" stroke="#334155"/>
+      <path d="M -2.5 -4 L 2.5 -4 M 3.8 -2 L 1.2 3.2 M -3.8 -2 L -1.2 3.2" stroke-width="1.2"/>
+    </g>
+    <text x="432" y="147" class="sans t-h1-c">状态机控制器</text>
+    <text x="432" y="171" class="sans t-sub">Orchestrator · 阶段调度与预算熔断</text>
+  </g>
+
+  <!-- Control Flow Branches -->
+  <!-- Left: 状态机控制器 -> 基于规则的系统 -->
+  <path d="M 266 158 L 242 158 L 242 240" fill="none" stroke="#1E293B" stroke-width="1.8" marker-end="url(#arrInk)"/>
+  <!-- Right: 状态机控制器 -> 探究 Agent -->
+  <path d="M 574 158 L 622 158 L 622 240" fill="none" stroke="#1E293B" stroke-width="1.8" marker-end="url(#arrInk)"/>
+
+  <!-- Far-Right Dashed Tool-Scope Control Line: 控制提供的工具种类 -->
+  <path d="M 574 158 L 938 158 L 938 416 L 898 416" fill="none" stroke="#B5192C" stroke-width="1.75" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <rect x="656" y="145" width="246" height="26" rx="13" fill="#FFF5F6" stroke="#FDA4AF" stroke-width="1.1"/>
+  <text x="779" y="158.5" class="sans t-pill-red">控制提供的工具种类（allowed_tools）</text>
+
+  <!-- ======================================================================= -->
+  <!-- TIER 02: 双引擎执行（基于规则的系统 + 探究 Agent）                        -->
+  <!-- ======================================================================= -->
+  <!-- Left: 基于规则的系统 -->
+  <g filter="url(#elevSm)">
+    <rect x="138" y="244" width="212" height="76" rx="13" fill="url(#ruleCard)" stroke="#475569" stroke-width="1.5"/>
+    <!-- Deterministic Rules Sliders Icon -->
+    <g transform="translate(168, 282)" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round">
+      <rect x="-12" y="-12" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <line x1="-7" y1="-5" x2="7" y2="-5"/>
+      <line x1="-7" y1="0" x2="7" y2="0"/>
+      <line x1="-7" y1="5" x2="7" y2="5"/>
+      <circle cx="-2" cy="-5" r="2" fill="#475569" stroke="none"/>
+      <circle cx="3" cy="0" r="2" fill="#475569" stroke="none"/>
+      <circle cx="-3" cy="5" r="2" fill="#475569" stroke="none"/>
+    </g>
+    <text x="260" y="270" class="sans t-h1-c">基于规则的系统</text>
+    <text x="260" y="294" class="sans t-sub">召回 · 去偏 · 分诊 · 全文</text>
+  </g>
+
+  <!-- Right: 探究 Agent (Crimson Focal Engine) -->
+  <g filter="url(#elevCrimson)">
+    <rect x="464" y="244" width="316" height="76" rx="13" fill="url(#agentCard)" stroke="#B5192C" stroke-width="1.8"/>
+    <!-- Autonomous Agent Spark Icon -->
+    <g transform="translate(500, 282)">
+      <rect x="-13" y="-13" width="26" height="26" rx="7" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.1"/>
+      <path d="M 0 -8 L 2.2 -2.2 L 8 0 L 2.2 2.2 L 0 8 L -2.2 2.2 L -8 0 L -2.2 -2.2 Z" fill="#B5192C"/>
+      <circle cx="6.5" cy="-6.5" r="1.5" fill="#E11D48"/>
+    </g>
+    <text x="636" y="270" class="sans t-h1-red">探究 Agent</text>
+    <text x="636" y="294" class="sans t-sub-red">学者消歧 · 扩窗核查 · 红蓝审稿 · 写作</text>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- TIER 03: MCP 工具层（三大命名空间 MCP）                                  -->
+  <!-- ======================================================================= -->
+  <rect x="314" y="366" width="580" height="96" rx="15" fill="url(#mcpShell)" stroke="#CBD5E1" stroke-width="1.4"/>
+  <!-- Floating Clean Pill Badge centered between left & mid arrows (zero collision!) -->
+  <rect x="444" y="355" width="152" height="22" rx="11" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.1"/>
+  <text x="520" y="366.5" class="sans t-pill">MCP 工具层 · 17 Tools</text>
+
+  <!-- MCP 1: 搜索抓取 MCP -->
+  <g filter="url(#elevSm)">
+    <rect x="336" y="388" width="164" height="62" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
+    <g transform="translate(360, 419)" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round">
+      <circle cx="-1.5" cy="-1.5" r="5.5"/>
+      <line x1="2.8" y1="2.8" x2="6.8" y2="6.8"/>
+    </g>
+    <text x="430" y="410" class="sans t-h1-c" style="font-size:14.5px;">搜索抓取 MCP</text>
+    <text x="430" y="431" class="sans t-sub">学术 · 全文 · 生态</text>
+  </g>
+
+  <!-- MCP 2: 结果记录 MCP -->
+  <g filter="url(#elevSm)">
+    <rect x="522" y="388" width="164" height="62" rx="10" fill="#FFFFFF" stroke="#64748B" stroke-width="1.4"/>
+    <g transform="translate(546, 419)" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-6" y="-7.5" width="12" height="15" rx="2"/>
+      <line x1="-3" y1="-2.5" x2="3" y2="-2.5"/>
+      <line x1="-3" y1="1.5" x2="3" y2="1.5"/>
+      <line x1="-3" y1="5" x2="1" y2="5"/>
+    </g>
+    <text x="616" y="410" class="sans t-h1-c" style="font-size:14.5px;">结果记录 MCP</text>
+    <text x="616" y="431" class="sans t-sub">证据账本 [E####]</text>
+  </g>
+
+  <!-- MCP 3: 回答写入 MCP -->
+  <g filter="url(#elevSm)">
+    <rect x="708" y="388" width="164" height="62" rx="10" fill="#FFF7F8" stroke="#B5192C" stroke-width="1.5"/>
+    <g transform="translate(732, 419)" fill="none" stroke="#B5192C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -5 5 L -4 1 L 3 -6 L 7 -2 L 0 5 Z"/>
+      <line x1="-6" y1="7.5" x2="6" y2="7.5"/>
+    </g>
+    <text x="802" y="410" class="sans t-h1-red" style="font-size:14.5px;">回答写入 MCP</text>
+    <text x="802" y="431" class="sans t-sub-red">报告写入 · 矩阵校验</text>
+  </g>
+
+  <!-- Bidirectional arrows: 基于规则的系统 <-> 搜索抓取 MCP -->
+  <path d="M 242 324 L 242 419 L 332 419" fill="none" stroke="#1E293B" stroke-width="1.75" marker-start="url(#arrInk)" marker-end="url(#arrInk)"/>
+
+  <!-- Bidirectional arrows: 探究 Agent <-> 3 MCPs -->
+  <path d="M 460 282 L 418 282 L 418 384" fill="none" stroke="#1E293B" stroke-width="1.75" marker-start="url(#arrInk)" marker-end="url(#arrInk)"/>
+  <path d="M 604 324 L 604 384" fill="none" stroke="#1E293B" stroke-width="1.75" marker-start="url(#arrInk)" marker-end="url(#arrInk)"/>
+  <path d="M 784 282 L 790 282 L 790 384" fill="none" stroke="#1E293B" stroke-width="1.75" marker-start="url(#arrInk)" marker-end="url(#arrInk)"/>
+
+  <!-- ======================================================================= -->
+  <!-- TIER 04: 持久化产物 + 比对验证抑制幻觉 + CiteTrace 前端展示               -->
+  <!-- ======================================================================= -->
+  <!-- Dashed Crimson Container grouping 内容记录 + 完整调研报告 (clean 7px clearance from arrow at x=511) -->
+  <rect x="518" y="502" width="372" height="84" rx="14" fill="#FFF8F9" stroke="#E11D48" stroke-width="1.25" stroke-dasharray="5,3"/>
+
+  <!-- 结果缓存 (x=336..498, w=162; flush left with Guard) -->
+  <g filter="url(#elevSm)">
+    <rect x="336" y="516" width="162" height="56" rx="11" fill="url(#ruleCard)" stroke="#475569" stroke-width="1.4"/>
+    <g transform="translate(360, 544)" fill="none" stroke="#475569" stroke-width="1.4">
+      <ellipse cx="0" cy="-6" rx="6.5" ry="2.6"/>
+      <path d="M -6.5 -6 L -6.5 6 C -6.5 7.6, 6.5 7.6, 6.5 6 L 6.5 -6"/>
+      <path d="M -6.5 0 C -6.5 1.6, 6.5 1.6, 6.5 0"/>
+    </g>
+    <text x="429" y="536" class="sans t-h1-c" style="font-size:14.2px;">结果缓存</text>
+    <text x="429" y="556" class="mono t-sub" style="font-size:10.5px;">SQLite + PDF</text>
+  </g>
+
+  <!-- 内容记录 (x=524..686, w=162; flush right with Guard) -->
+  <g filter="url(#elevSm)">
+    <rect x="524" y="516" width="162" height="56" rx="11" fill="url(#neutralSurface)" stroke="#64748B" stroke-width="1.4"/>
+    <g transform="translate(548, 544)" fill="none" stroke="#475569" stroke-width="1.4" stroke-linecap="round">
+      <rect x="-6.5" y="-6.5" width="13" height="13" rx="2"/>
+      <line x1="-6.5" y1="-1.5" x2="6.5" y2="-1.5"/>
+      <line x1="-1.5" y1="-1.5" x2="-1.5" y2="6.5"/>
+    </g>
+    <text x="617" y="536" class="sans t-h1-c" style="font-size:14.2px;">内容记录</text>
+    <text x="617" y="556" class="mono t-sub" style="font-size:10.5px;">evidence.json</text>
+  </g>
+
+  <!-- 完整调研报告 (Signature Deep X-LANCE Crimson Hero Card) -->
+  <g filter="url(#elevCrimson)">
+    <rect x="708" y="516" width="164" height="56" rx="11" fill="url(#crimsonGrad)"/>
+    <g transform="translate(732, 544)" fill="none" stroke="#FFE4E6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -5 -7.5 L 2.5 -7.5 L 6 -4 L 6 7.5 L -5 7.5 Z"/>
+      <path d="M 2.5 -7.5 L 2.5 -4 L 6 -4"/>
+      <line x1="-2" y1="0.5" x2="3" y2="0.5"/>
+      <line x1="-2" y1="3.8" x2="2" y2="3.8"/>
+    </g>
+    <text x="802" y="536" class="sans t-h1-w" style="font-size:14.2px;">完整调研报告</text>
+    <text x="802" y="556" class="mono t-sub-w" style="font-size:10.5px;">HTML / PDF / MD</text>
+  </g>
+
+  <!-- Dashed Drop Arrows from 3 MCPs -> 3 Artifacts -->
+  <path d="M 418 450 L 418 512" fill="none" stroke="#64748B" stroke-width="1.55" stroke-dasharray="4,3" marker-end="url(#arrMuted)"/>
+  <path d="M 604 450 L 604 512" fill="none" stroke="#64748B" stroke-width="1.55" stroke-dasharray="4,3" marker-end="url(#arrMuted)"/>
+  <path d="M 790 450 L 790 512" fill="none" stroke="#B5192C" stroke-width="1.55" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM FOUNDATION: 比对验证 · 抑制幻觉 (Obsidian Shield Guard)           -->
+  <!-- ======================================================================= -->
+  <!-- Join bridge between 结果缓存 (x=498) & 内容记录 (x=524) -> dead center x=511 -->
+  <line x1="498" y1="544" x2="524" y2="544" stroke="#1E293B" stroke-width="1.7"/>
+  <circle cx="511" cy="544" r="3.2" fill="#B5192C"/>
+  <path d="M 511 547 L 511 626" fill="none" stroke="#B5192C" stroke-width="2.0" marker-end="url(#arrRed)"/>
+
+  <g filter="url(#elevMd)">
+    <rect x="336" y="630" width="350" height="74" rx="14" fill="url(#inkGrad)"/>
+    <g clip-path="url(#clipGuard)">
+      <rect x="336" y="630" width="350" height="5" fill="url(#crimsonGrad)"/>
+    </g>
+    <!-- Shield Check Icon -->
+    <g transform="translate(376, 669)" fill="none" stroke="#FDA4AF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 0 -11 L 9.5 -7 L 9.5 1 C 9.5 6.8, 5.2 10.6, 0 12.2 C -5.2 10.6, -9.5 6.8, -9.5 1 L -9.5 -7 Z" fill="rgba(181,25,44,0.22)"/>
+      <path d="M -3.8 0.5 L -1 3.4 L 4.4 -2.6" stroke="#FFFFFF" stroke-width="2"/>
+    </g>
+    <text x="526" y="657" class="sans t-h1-w">比对验证 · 抑制幻觉</text>
+    <text x="526" y="681" class="sans t-sub-w">逐字原文核验 · SHA-256 哈希 · 证据状态矩阵</text>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- RIGHT SHOWCASE CARD: CiteTrace 前端展示 (Mini Browser Window Aesthetic)  -->
+  <!-- ======================================================================= -->
+  <path d="M 890 544 L 968 544" fill="none" stroke="#1E293B" stroke-width="2.0" marker-end="url(#arrInk)"/>
+
+  <g filter="url(#elevMd)">
+    <rect x="974" y="486" width="212" height="122" rx="14" fill="#FFFFFF" stroke="#B5192C" stroke-width="1.6"/>
+    <!-- Subtle Mini Browser Top Chrome Strip -->
+    <g clip-path="url(#clipWeb)">
+      <rect x="974" y="486" width="212" height="24" fill="#F8FAFC"/>
+      <line x1="974" y1="510" x2="1186" y2="510" stroke="#E2E8F0" stroke-width="1"/>
+    </g>
+    <circle cx="989" cy="498" r="3" fill="#E11D48" opacity="0.8"/>
+    <circle cx="999" cy="498" r="3" fill="#F59E0B" opacity="0.8"/>
+    <circle cx="1009" cy="498" r="3" fill="#10B981" opacity="0.8"/>
+    <text x="1096" y="501.5" class="mono" style="font-size:9.5px;fill:#94A3B8;text-anchor:middle;">CiteTrace Web</text>
+
+    <text x="1080" y="534" class="sans t-h1-red" style="font-size:15.5px;">CiteTrace 前端展示</text>
+    <!-- Crisp Feature Pills Inside Frontend Card -->
+    <rect x="990" y="551" width="88" height="21" rx="6" fill="#F1F5F9"/>
+    <text x="1034" y="562" class="sans" style="font-size:10.5px;font-weight:600;fill:#334155;text-anchor:middle;dominant-baseline:central;">关系图谱·时间轴</text>
+    <rect x="1084" y="551" width="86" height="21" rx="6" fill="#F1F5F9"/>
+    <text x="1127" y="562" class="sans" style="font-size:10.5px;font-weight:600;fill:#334155;text-anchor:middle;dominant-baseline:central;">五维雷达对标</text>
+    <rect x="990" y="578" width="180" height="21" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="0.9"/>
+    <text x="1080" y="589" class="sans" style="font-size:10.5px;font-weight:600;fill:#9F1239;text-anchor:middle;dominant-baseline:central;">原文溯源 · 划词 Copilot</text>
+  </g>
+</svg>

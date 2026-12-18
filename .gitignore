@@ -1,13 +1,32 @@
-refs
-cache
-runs
+# 本地会话、全文缓存与原始实验包
+/refs/
+/cache/
+runs/
+/tmp/
 
-*pycache*
-*pytest*
+# 演示成片和配乐保留，录制临时文件不跟踪
+/demo/node_modules/
+/demo/qa_frames/
+/demo/.frames/
+/demo/citetrace_bgm_raw.wav
+/demo/citetrace_yukai_demo_silent.mp4
 
+# Python 与测试缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 本机配置与密钥
 config.local.json
 .citeagent.secrets.json
 .citeagent.ui.json
 .citeagent.models.json
 .citeagent.projects.json
+
+# 课程原件和未发布的探索性实验
+/docs/objective.docx
+/eval/sjtu_auto_metrics_v1/
+/eval/yukai_innovation_ablation/
 *.pdf

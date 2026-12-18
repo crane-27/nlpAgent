@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 580" width="1340" height="580">
+  <defs>
+    <style>
+      .sans { font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif; }
+      .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+      .node-title { font-size: 16px; font-weight: 700; fill: #1E293B; text-anchor: middle; dominant-baseline: central; }
+      .node-title-red { font-size: 16px; font-weight: 700; fill: #6B1020; text-anchor: middle; dominant-baseline: central; }
+      .node-sub { font-size: 11.5px; font-weight: 500; fill: #475569; text-anchor: middle; dominant-baseline: central; }
+      .node-sub-red { font-size: 11.5px; font-weight: 500; fill: #9F1239; text-anchor: middle; dominant-baseline: central; }
+      .mini-title { font-size: 13.5px; font-weight: 600; fill: #1E293B; text-anchor: middle; dominant-baseline: central; }
+      .mini-title-red { font-size: 13.5px; font-weight: 600; fill: #6B1020; text-anchor: middle; dominant-baseline: central; }
+      .edge-lbl { font-size: 11.5px; font-weight: 600; fill: #334155; }
+      .edge-lbl-red { font-size: 11.5px; font-weight: 600; fill: #B5192C; }
+      .legend-txt { font-size: 13.5px; font-weight: 600; fill: #1E293B; }
+      .inset-head { font-size: 13px; font-weight: 700; fill: #475569; }
+    </style>
+
+    <linearGradient id="fireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#B5192C"/>
+      <stop offset="55%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill="#1E293B"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.8 5 L 1 8.5 z" fill="#B5192C"/>
+    </marker>
+
+    <!-- Crisp Vector Fire Badge -->
+    <g id="fire">
+      <circle cx="0" cy="0" r="13" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.3"/>
+      <path d="M 0.5 -8.8 C 3.8 -5.2, 6.4 -1.9, 6.0 2.3 C 5.7 5.8, 3.1 8.2, 0.0 8.2 C -3.5 8.2, -6.0 5.7, -6.0 2.0 C -6.0 -0.9, -4.4 -3.3, -2.8 -4.9 C -2.9 -2.5, -1.8 -1.4, -1.2 -1.3 C -2.2 -3.9, -1.4 -6.8, 0.5 -8.8 Z" fill="url(#fireGrad)"/>
+      <path d="M 0.2 -1.2 C 1.8 0.5, 2.7 2.1, 2.4 4.0 C 2.1 5.8, 1.1 6.7, 0.0 6.7 C -1.4 6.7, -2.6 5.4, -2.4 3.7 C -2.3 2.1, -1.2 0.8, 0.2 -1.2 Z" fill="#FEF08A"/>
+    </g>
+
+    <!-- Crisp Vector Ice Badge -->
+    <g id="ice">
+      <circle cx="0" cy="0" r="13" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.3"/>
+      <g stroke="url(#iceGrad)" stroke-width="1.65" stroke-linecap="round" fill="none">
+        <line x1="0" y1="-7.6" x2="0" y2="7.6"/>
+        <line x1="-6.6" y1="-3.8" x2="6.6" y2="3.8"/>
+        <line x1="-6.6" y1="3.8" x2="6.6" y2="-3.8"/>
+        <path d="M -2.2 -5.4 L 0 -3.5 L 2.2 -5.4"/>
+        <path d="M -2.2 5.4 L 0 3.5 L 2.2 5.4"/>
+        <path d="M -5.6 -0.8 L -3.1 -1.9 L -3.6 -4.5"/>
+        <path d="M 5.6 0.8 L 3.1 1.9 L 3.6 4.5"/>
+        <path d="M -5.6 0.8 L -3.1 1.9 L -3.6 4.5"/>
+        <path d="M 5.6 -0.8 L 3.1 -1.9 L 3.6 -4.5"/>
+      </g>
+      <circle cx="0" cy="0" r="1.8" fill="#0284C7"/>
+    </g>
+
+    <!-- Small inline icons for Zoom-In Inset -->
+    <g id="fireSm" transform="scale(0.76)"><use href="#fire"/></g>
+    <g id="iceSm" transform="scale(0.76)"><use href="#ice"/></g>
+  </defs>
+
+  <!-- Pure White Academic Canvas -->
+  <rect width="1340" height="580" fill="#FFFFFF"/>
+
+  <!-- Minimal Clean Legend (Top-Right) -->
+  <use href="#fire" x="880" y="34" transform="translate(880,34) scale(0.84) translate(-880,-34)"/>
+  <text x="900" y="38.5" class="sans legend-txt">调用 LLM</text>
+  <use href="#ice" x="996" y="34" transform="translate(996,34) scale(0.84) translate(-996,-34)"/>
+  <text x="1016" y="38.5" class="sans legend-txt">不调用 LLM（确定性规则）</text>
+  <line x1="1202" y1="34" x2="1236" y2="34" stroke="#B5192C" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+  <text x="1244" y="38.5" class="sans legend-txt">自主闭环</text>
+
+  <!-- ======================================================================= -->
+  <!-- ROW 1 (LEFT -> RIGHT): 5 Concise Rounded Blocks                         -->
+  <!-- ======================================================================= -->
+  <!-- 1. 学者检索与消歧 (🔥) -->
+  <rect x="44" y="88" width="212" height="74" rx="11" fill="#FADCE1" stroke="#B5192C" stroke-width="1.6"/>
+  <text x="150" y="116" class="sans node-title-red">① 学者检索与消歧</text>
+  <text x="150" y="140" class="sans node-sub-red">ORCID / 机构置信裁决</text>
+  <use href="#fire" x="44" y="88"/>
+
+  <!-- Disambiguation Pause Pill below Node 1 -->
+  <rect x="64" y="196" width="172" height="34" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="150" y="213" class="sans mini-title" style="fill:#92400E;font-size:12.5px;">⏸ 同名冲突 · 人工确认</text>
+  <path d="M 126 162 L 126 192" fill="none" stroke="#B5192C" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+  <path d="M 174 196 L 174 166" fill="none" stroke="#B5192C" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+
+  <!-- 1 -> 2 -->
+  <path d="M 256 125 L 298 125" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 2. 代表作筛选 (❄️+🔥) -->
+  <rect x="302" y="88" width="212" height="74" rx="11" fill="#FDECEF" stroke="#9F1239" stroke-width="1.5"/>
+  <text x="408" y="116" class="sans node-title-red">② 代表作筛选</text>
+  <text x="408" y="140" class="sans node-sub-red">角色过滤 + 多样性择优</text>
+  <use href="#ice" x="302" y="88"/>
+  <use href="#fire" x="328" y="88"/>
+
+  <!-- 2 -> 3 -->
+  <path d="M 514 125 L 556 125" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 3. 后续被引拉取 (❄️) -->
+  <rect x="560" y="88" width="212" height="74" rx="11" fill="#DCE6F2" stroke="#475569" stroke-width="1.5"/>
+  <text x="666" y="116" class="sans node-title">③ 后续被引拉取</text>
+  <text x="666" y="140" class="sans node-sub">OpenAlex 双通道召回</text>
+  <use href="#ice" x="560" y="88"/>
+
+  <!-- 3 -> 4 -->
+  <path d="M 772 125 L 814 125" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 4. 指标富集·去偏·开源生态 (❄️) -->
+  <rect x="818" y="88" width="224" height="74" rx="11" fill="#DCE6F2" stroke="#0284C7" stroke-width="1.6"/>
+  <text x="930" y="116" class="sans node-title">④ 富集·去偏·开源生态</text>
+  <text x="930" y="140" class="sans node-sub" style="fill:#0369A1;">独立他引去偏 · GitHub/HF</text>
+  <use href="#ice" x="818" y="88"/>
+
+  <!-- 4 -> 5 -->
+  <path d="M 1042 125 L 1084 125" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 5. 智能分诊排序 (❄️) -->
+  <rect x="1088" y="88" width="204" height="74" rx="11" fill="#DCE6F2" stroke="#475569" stroke-width="1.5"/>
+  <text x="1190" y="116" class="sans node-title">⑤ 智能分诊排序</text>
+  <text x="1190" y="140" class="sans node-sub">正向提权 · 泛综述降权</text>
+  <use href="#ice" x="1088" y="88"/>
+
+  <!-- ======================================================================= -->
+  <!-- S-TURN CONNECTOR: 5 -> 6                                                -->
+  <!-- ======================================================================= -->
+  <path d="M 1190 162 L 1190 256" fill="none" stroke="#1E293B" stroke-width="2.0" marker-end="url(#arr)"/>
+
+  <!-- ======================================================================= -->
+  <!-- ROW 2 (RIGHT -> LEFT): 4 Concise Rounded Blocks                         -->
+  <!-- ======================================================================= -->
+  <!-- 6. 跨源全文获取 (❄️) -->
+  <rect x="1056" y="260" width="236" height="74" rx="11" fill="#DCE6F2" stroke="#475569" stroke-width="1.5"/>
+  <text x="1174" y="288" class="sans node-title">⑥ 跨源全文获取</text>
+  <text x="1174" y="312" class="sans node-sub">双层限额 · 7 级 OA 降级</text>
+  <use href="#ice" x="1056" y="260"/>
+
+  <!-- Fallback self-loop below Node 6 -->
+  <path d="M 1230 334 L 1230 364 L 1118 364 L 1118 338" fill="none" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="1138" y="381" class="sans edge-lbl" style="fill:#0369A1;">失败自动候补</text>
+
+  <!-- 6 -> 7 -->
+  <path d="M 1056 297 L 992 297" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 7. 证据核查与审稿 (🔥 — Focal Block with Crisp Border & F5-TTS Zoom-In!) -->
+  <rect x="720" y="260" width="268" height="74" rx="11" fill="#FADCE1" stroke="#1E293B" stroke-width="2.0"/>
+  <text x="854" y="288" class="sans node-title-red">⑦ 证据核查与红蓝审稿</text>
+  <text x="854" y="312" class="sans node-sub-red">7 类意图 · 逐字溯源 [E####]</text>
+  <use href="#fire" x="720" y="260"/>
+
+  <!-- 7 -> 8 -->
+  <path d="M 720 297 L 656 297" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 8. 报告撰写 (🔥) -->
+  <rect x="384" y="260" width="268" height="74" rx="11" fill="#FADCE1" stroke="#B5192C" stroke-width="1.6"/>
+  <text x="518" y="288" class="sans node-title-red">⑧ 调研报告撰写</text>
+  <text x="518" y="312" class="sans node-sub-red">Academic Writer Skill</text>
+  <use href="#fire" x="384" y="260"/>
+
+  <!-- Matrix self-check loop above/below Node 8 -->
+  <path d="M 466 260 L 466 226 L 570 226 L 570 256" fill="none" stroke="#B5192C" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+  <text x="454" y="218" class="sans edge-lbl-red">矩阵拒写 → 自动修正重写</text>
+
+  <!-- 8 -> 9 -->
+  <path d="M 384 297 L 316 297" fill="none" stroke="#1E293B" stroke-width="1.9" marker-end="url(#arr)"/>
+
+  <!-- 9. 报告复检与导出 (❄️) -->
+  <rect x="44" y="260" width="268" height="74" rx="11" fill="#DCE6F2" stroke="#334155" stroke-width="1.6"/>
+  <text x="178" y="288" class="sans node-title">⑨ 报告复检与多端导出</text>
+  <text x="178" y="312" class="sans node-sub">轨迹审计 · HTML / PDF / 看板</text>
+  <use href="#ice" x="44" y="260"/>
+
+  <!-- ======================================================================= -->
+  <!-- F5-TTS STYLE ZOOM-IN INSET FOR NODE 7 (中间证据触发的自主决策闭环)        -->
+  <!-- ======================================================================= -->
+  <!-- Dashed projection lines from Node 7 -> Inset -->
+  <line x1="728" y1="334" x2="296" y2="412" stroke="#475569" stroke-width="1.3" stroke-dasharray="5,4"/>
+  <line x1="980" y1="334" x2="1044" y2="412" stroke="#475569" stroke-width="1.3" stroke-dasharray="5,4"/>
+
+  <rect x="290" y="408" width="760" height="148" rx="16" fill="#F3F4F6" stroke="#334155" stroke-width="1.5"/>
+  <text x="314" y="434" class="sans inset-head">⑦ 内部自主决策闭环（中间证据触发）</text>
+
+  <!-- Mini Step A: 文内检索 -->
+  <rect x="314" y="454" width="122" height="52" rx="9" fill="#DCE6F2" stroke="#64748B" stroke-width="1.2"/>
+  <text x="375" y="480" class="sans mini-title">文内检索</text>
+  <use href="#iceSm" x="314" y="454"/>
+
+  <path d="M 436 480 L 464 480" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Mini Step B: 扩窗补查 -->
+  <rect x="468" y="454" width="134" height="52" rx="9" fill="#FADCE1" stroke="#B5192C" stroke-width="1.2"/>
+  <text x="535" y="480" class="sans mini-title-red">600字扩窗补查</text>
+  <use href="#fireSm" x="468" y="454"/>
+
+  <path d="M 602 480 L 630 480" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Mini Step C: 头衔核验 -->
+  <rect x="634" y="454" width="134" height="52" rx="9" fill="#DCE6F2" stroke="#0284C7" stroke-width="1.3"/>
+  <text x="701" y="480" class="sans mini-title">学者头衔核验</text>
+  <use href="#iceSm" x="634" y="454"/>
+
+  <path d="M 768 480 L 796 480" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Mini Step D: 红蓝审稿人 -->
+  <rect x="800" y="454" width="132" height="52" rx="9" fill="#FADCE1" stroke="#B5192C" stroke-width="1.4"/>
+  <text x="866" y="480" class="sans mini-title-red">红蓝审稿复核</text>
+  <use href="#fireSm" x="800" y="454"/>
+
+  <path d="M 932 480 L 958 480" fill="none" stroke="#1E293B" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Mini Step E: 入账 -->
+  <rect x="962" y="454" width="68" height="52" rx="9" fill="#1E293B" stroke="#0F172A" stroke-width="1.2"/>
+  <text x="996" y="472" class="sans" style="font-size:12px;font-weight:700;fill:#FFFFFF;text-anchor:middle;">入账</text>
+  <text x="996" y="492" class="mono" style="font-size:10.5px;fill:#FDA4AF;text-anchor:middle;">[E####]</text>
+
+  <!-- Subtle bottom branch inside Inset: 无正文 -> 降级止损 & 二轮补读 -->
+  <path d="M 535 506 L 535 534 L 748 534" fill="none" stroke="#B5192C" stroke-width="1.4" stroke-dasharray="4,3"/>
+  <text x="550" y="528" class="sans edge-lbl-red">未定位正文 → 降级 metadata_only 止损</text>
+
+  <!-- Second-round supplement dashed arrow from Inset back up to Node 6 -->
+  <path d="M 1050 480 L 1174 480 L 1174 396" fill="none" stroke="#B5192C" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrRed)"/>
+  <text x="1068" y="472" class="sans edge-lbl-red">按需二轮补读</text>
+</svg>
